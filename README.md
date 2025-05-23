@@ -124,3 +124,4 @@ npm run dev
 - Cardano wallet integration with Blockfrost API
 - Profile management with Supabase
 - Content creation for bounties, projects, grants, and hackathons
+# Gigsy
