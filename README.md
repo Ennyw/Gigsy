@@ -1,46 +1,126 @@
-# Getting Started with Create React App
+# BountyBoard - Blockchain Job & Bounty Platform
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+![BountyBoard Logo](public/favicon.ico)
 
-## Available Scripts
+BountyBoard is a modern, responsive web application built with React that connects blockchain projects with talented professionals. Post bounties, browse opportunities, and build your career in the blockchain ecosystem!
 
-In the project directory, you can run:
+## 🌟 Features
 
-### `npm start`
+- **Modern UI Design**: Sleek and responsive interface built with Chakra UI
+- **Bounty Listings**: Browse job postings with advanced filtering options
+- **Detailed Job Pages**: Comprehensive job details and application options
+- **Post New Bounties**: Easily create and publish new job listings
+- **Responsive Design**: Optimized for all devices from mobile to desktop
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+## 🚀 Getting Started
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+### Prerequisites
 
-### `npm test`
+- Node.js (v14 or higher)
+- npm (v6 or higher)
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### Installation
 
-### `npm run build`
+1. Clone the repository:
+   ```
+   git clone https://github.com/yourusername/bounty-board.git
+   cd bounty-board
+   ```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+2. Install dependencies:
+   ```
+   npm install
+   ```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+3. Start the development server:
+   ```
+   npm start
+   ```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+4. Open your browser and navigate to:
+   ```
+   http://localhost:3000
+   ```
 
-### `npm run eject`
+## 🛠️ Built With
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+- [React](https://reactjs.org/) - Frontend library
+- [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
+- [Chakra UI](https://chakra-ui.com/) - Component library
+- [React Router](https://reactrouter.com/) - Navigation and routing
+- [React Icons](https://react-icons.github.io/react-icons/) - Icon library
+- [Framer Motion](https://www.framer.com/motion/) - Animation library
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## 📋 Project Structure
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+```
+src/
+├── components/       # Reusable UI components
+│   ├── layout/       # Layout components (Header, Footer)
+│   ├── jobs/         # Job-related components
+│   ├── ui/           # Generic UI components
+│   └── auth/         # Authentication components
+├── pages/            # Page components
+├── context/          # React context providers
+├── types/            # TypeScript type definitions
+├── utils/            # Utility functions
+└── assets/           # Static assets
+```
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## 🔮 Future Enhancements
 
-## Learn More
+- User authentication and profiles
+- Real-time notifications
+- Blockchain wallet integration
+- Escrow and payment system
+- Reviews and ratings
+- Advanced search with AI recommendations
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## 📄 License
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## 🙏 Acknowledgments
+
+- Inspired by platforms like Gitcoin, Upwork, and other bounty/job boards
+- Special thanks to the open-source community and all the amazing libraries that made this project possible
+
+---
+
+Made with ❤️ for the blockchain community
+
+# Cardano Create
+
+A platform for Cardano blockchain integration and project creation.
+
+## Setup Database Columns for Wallet Integration
+
+You need to run the following SQL commands in your Supabase SQL Editor:
+
+```sql
+-- Add columns to the profiles table
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cardano_wallet TEXT;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cardano_address TEXT;
+
+-- Verify columns were added
+SELECT column_name, data_type 
+FROM information_schema.columns 
+WHERE table_name = 'profiles' 
+AND column_name IN ('cardano_wallet', 'cardano_address');
+```
+
+## Development
+
+```bash
+# Install dependencies
+npm install
+
+# Run the development server
+npm run dev
+```
+
+## Features
+
+- Cardano wallet integration with Blockfrost API
+- Profile management with Supabase
+- Content creation for bounties, projects, grants, and hackathons
