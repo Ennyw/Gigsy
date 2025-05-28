@@ -386,48 +386,27 @@ const HomePage = () => {
     <Box bg="background.secondary" minH="100vh">
       {/* Main Container */}
       <Container maxW="container.xl" py={8}>
-        {/* Modern Hero Section */}
+        {/* Compact Professional Hero Section */}
         <Box
           position="relative"
-          borderRadius="2xl"
+          borderRadius="xl"
           overflow="hidden"
           mb={8}
-          minH={{ base: "400px", md: "500px" }}
-          bgGradient="linear(135deg, #667eea 0%, #764ba2 100%)"
-          _before={{
-            content: '""',
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            bgImage: "radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 50%), radial-gradient(circle at 40% 40%, rgba(120, 119, 198, 0.2) 0%, transparent 50%)",
-            zIndex: 1
-          }}
+          minH={{ base: "280px", md: "320px" }}
+          bgGradient="linear(135deg, #1a202c 0%, #2d3748 100%)"
+          border="1px solid"
+          borderColor="gray.200"
         >
-          {/* Animated background elements */}
+          {/* Subtle background pattern */}
           <Box
             position="absolute"
-            top="10%"
-            right="10%"
-            width="300px"
-            height="300px"
-            borderRadius="full"
-            bg="rgba(255, 255, 255, 0.05)"
-            filter="blur(40px)"
-            animation={`${float} 6s ease-in-out infinite`}
-            zIndex={1}
-          />
-          <Box
-            position="absolute"
-            bottom="20%"
-            left="5%"
-            width="200px"
-            height="200px"
-            borderRadius="full"
-            bg="rgba(255, 255, 255, 0.03)"
-            filter="blur(30px)"
-            animation={`${float} 8s ease-in-out infinite reverse`}
+            top="0"
+            left="0"
+            right="0"
+            bottom="0"
+            opacity="0.03"
+            bgImage="radial-gradient(circle at 25% 25%, white 2px, transparent 2px)"
+            bgSize="24px 24px"
             zIndex={1}
           />
           
@@ -439,223 +418,157 @@ const HomePage = () => {
             align="center"
             justify="space-between"
             h="100%"
-            p={{ base: 8, md: 12 }}
-            gap={8}
+            p={{ base: 6, md: 8 }}
+            gap={6}
           >
             {/* Left side - Main content */}
-            <Box flex="1" maxW={{ lg: "600px" }}>
+            <Box flex="1" maxW={{ lg: "500px" }}>
               <Badge
-                bg="rgba(255, 255, 255, 0.2)"
+                bg="rgba(255, 255, 255, 0.15)"
                 color="white"
-                px={4}
-                py={2}
+                px={3}
+                py={1}
                 borderRadius="full"
-                fontSize="sm"
+                fontSize="xs"
                 fontWeight="600"
-                mb={6}
-                backdropFilter="blur(10px)"
+                mb={4}
                 border="1px solid rgba(255, 255, 255, 0.1)"
               >
-                🚀 Premium Blockchain Platform
+                Professional Blockchain Platform
               </Badge>
               
               <Heading
                 as="h1"
-                size={{ base: "xl", md: "2xl" }}
+                size={{ base: "lg", md: "xl" }}
                 color="white"
-                mb={6}
-                fontWeight="800"
-                lineHeight="1.1"
-                letterSpacing="-0.02em"
+                mb={4}
+                fontWeight="700"
+                lineHeight="1.2"
+                letterSpacing="-0.01em"
               >
-                Elite Opportunities in{" "}
-                <Text
-                  as="span"
-                  bgGradient="linear(to-r, #ffd89b, #19547b)"
-                  bgClip="text"
-                  fontWeight="900"
-                >
-                  Blockchain
-                </Text>
+                Premium Cardano Opportunities
               </Heading>
               
               <Text
-                fontSize={{ base: "lg", md: "xl" }}
-                color="rgba(255, 255, 255, 0.9)"
-                mb={8}
-                lineHeight="1.6"
-                maxW="500px"
+                fontSize={{ base: "md", md: "lg" }}
+                color="rgba(255, 255, 255, 0.85)"
+                mb={6}
+                lineHeight="1.5"
+                maxW="400px"
               >
-                Connect with world-class crypto companies through premium bounties, 
-                exclusive projects, and high-value freelance opportunities.
+                Connect with elite crypto companies through verified bounties and high-value projects.
               </Text>
               
-              <HStack spacing={4} mb={8}>
+              <HStack spacing={3} mb={4}>
                 <Button
-                  size="lg"
+                  size="md"
                   bg="white"
                   color="gray.800"
                   _hover={{
                     bg: "gray.50",
-                    transform: "translateY(-2px)",
-                    boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)"
+                    transform: "translateY(-1px)"
                   }}
-                  transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+                  transition="all 0.2s"
                   as={RouterLink}
                   to="/signup"
-                  fontWeight="700"
-                  px={8}
-                  borderRadius="xl"
-                  boxShadow="0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)"
+                  fontWeight="600"
+                  px={6}
+                  borderRadius="lg"
                   rightIcon={<FiArrowRight />}
                 >
                   Get Started
                 </Button>
                 
                 <Button
-                  size="lg"
+                  size="md"
                   variant="ghost"
                   color="white"
                   _hover={{
-                    bg: "rgba(255, 255, 255, 0.1)",
-                    transform: "translateY(-2px)"
+                    bg: "rgba(255, 255, 255, 0.1)"
                   }}
-                  transition="all 0.3s"
-                  fontWeight="600"
-                  px={6}
-                  borderRadius="xl"
+                  fontWeight="500"
+                  px={4}
+                  borderRadius="lg"
                   border="1px solid rgba(255, 255, 255, 0.2)"
-                  backdropFilter="blur(10px)"
                 >
                   Learn More
                 </Button>
               </HStack>
               
               {/* Trust indicators */}
-              <HStack spacing={6} color="rgba(255, 255, 255, 0.8)">
-                <HStack spacing={2}>
-                  <Icon as={FiCheckCircle} color="green.300" />
-                  <Text fontSize="sm" fontWeight="500">Verified Companies</Text>
+              <HStack spacing={4} color="rgba(255, 255, 255, 0.7)" fontSize="sm">
+                <HStack spacing={1}>
+                  <Icon as={FiCheckCircle} color="green.300" boxSize={4} />
+                  <Text fontWeight="500">Verified</Text>
                 </HStack>
-                <HStack spacing={2}>
-                  <Icon as={FiCheckCircle} color="green.300" />
-                  <Text fontSize="sm" fontWeight="500">Secure Payments</Text>
+                <HStack spacing={1}>
+                  <Icon as={FiCheckCircle} color="green.300" boxSize={4} />
+                  <Text fontWeight="500">Secure</Text>
                 </HStack>
-                <HStack spacing={2}>
-                  <Icon as={FiCheckCircle} color="green.300" />
-                  <Text fontSize="sm" fontWeight="500">Global Network</Text>
+                <HStack spacing={1}>
+                  <Icon as={FiCheckCircle} color="green.300" boxSize={4} />
+                  <Text fontWeight="500">Global</Text>
                 </HStack>
               </HStack>
             </Box>
             
-            {/* Right side - Stats */}
+            {/* Right side - Compact Stats */}
             <Box
-              flex="0.8"
-              bg="rgba(255, 255, 255, 0.1)"
-              backdropFilter="blur(20px)"
-              borderRadius="2xl"
-              p={8}
-              border="1px solid rgba(255, 255, 255, 0.2)"
-              boxShadow="0 25px 50px -12px rgba(0, 0, 0, 0.25)"
+              flex="0.6"
+              bg="rgba(255, 255, 255, 0.08)"
+              backdropFilter="blur(10px)"
+              borderRadius="xl"
+              p={6}
+              border="1px solid rgba(255, 255, 255, 0.1)"
+              maxW={{ lg: "300px" }}
             >
               <Text
                 color="rgba(255, 255, 255, 0.9)"
-                fontSize="lg"
-                fontWeight="700"
-                mb={6}
+                fontSize="md"
+                fontWeight="600"
+                mb={4}
                 textAlign="center"
               >
-                Platform Metrics
+                Platform Stats
               </Text>
               
-              <SimpleGrid columns={2} spacing={6}>
+              <SimpleGrid columns={2} spacing={4}>
                 <Box textAlign="center">
-                  <Icon as={FiBriefcase} color="white" boxSize={8} mb={3} />
-                  <Heading size="xl" color="white" fontWeight="800" mb={1}>
+                  <Heading size="lg" color="white" fontWeight="700" mb={1}>
                     543
                   </Heading>
-                  <Text color="rgba(255, 255, 255, 0.8)" fontSize="sm" fontWeight="500">
+                  <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
                     Active Bounties
                   </Text>
-                  <Text color="green.300" fontSize="xs" fontWeight="600" mt={1}>
-                    +12% this month
-                  </Text>
                 </Box>
                 
                 <Box textAlign="center">
-                  <Icon as={FiDollarSign} color="white" boxSize={8} mb={3} />
-                  <Heading size="xl" color="white" fontWeight="800" mb={1}>
+                  <Heading size="lg" color="white" fontWeight="700" mb={1}>
                     $2.4M
                   </Heading>
-                  <Text color="rgba(255, 255, 255, 0.8)" fontSize="sm" fontWeight="500">
+                  <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
                     Total Value
                   </Text>
-                  <Text color="green.300" fontSize="xs" fontWeight="600" mt={1}>
-                    +8% this month
-                  </Text>
                 </Box>
                 
                 <Box textAlign="center">
-                  <Icon as={FiUsers} color="white" boxSize={8} mb={3} />
-                  <Heading size="xl" color="white" fontWeight="800" mb={1}>
+                  <Heading size="lg" color="white" fontWeight="700" mb={1}>
                     12.5k
                   </Heading>
-                  <Text color="rgba(255, 255, 255, 0.8)" fontSize="sm" fontWeight="500">
+                  <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
                     Developers
-                  </Text>
-                  <Text color="green.300" fontSize="xs" fontWeight="600" mt={1}>
-                    +15% this month
                   </Text>
                 </Box>
                 
                 <Box textAlign="center">
-                  <Icon as={FiLayers} color="white" boxSize={8} mb={3} />
-                  <Heading size="xl" color="white" fontWeight="800" mb={1}>
-                    230
+                  <Heading size="lg" color="white" fontWeight="700" mb={1}>
+                    98%
                   </Heading>
-                  <Text color="rgba(255, 255, 255, 0.8)" fontSize="sm" fontWeight="500">
-                    Projects
-                  </Text>
-                  <Text color="green.300" fontSize="xs" fontWeight="600" mt={1}>
-                    +5% this month
+                  <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
+                    Success Rate
                   </Text>
                 </Box>
               </SimpleGrid>
-              
-              {/* Additional metric */}
-              <Box
-                mt={6}
-                pt={6}
-                borderTop="1px solid rgba(255, 255, 255, 0.2)"
-                textAlign="center"
-              >
-                <HStack justify="center" spacing={4}>
-                  <Box>
-                    <Text color="white" fontSize="2xl" fontWeight="800">
-                      98%
-                    </Text>
-                    <Text color="rgba(255, 255, 255, 0.8)" fontSize="xs">
-                      Success Rate
-                    </Text>
-                  </Box>
-                  <Box>
-                    <Text color="white" fontSize="2xl" fontWeight="800">
-                      24h
-                    </Text>
-                    <Text color="rgba(255, 255, 255, 0.8)" fontSize="xs">
-                      Avg Response
-                    </Text>
-                  </Box>
-                  <Box>
-                    <Text color="white" fontSize="2xl" fontWeight="800">
-                      4.9
-                    </Text>
-                    <Text color="rgba(255, 255, 255, 0.8)" fontSize="xs">
-                      Rating
-                    </Text>
-                  </Box>
-                </HStack>
-              </Box>
             </Box>
           </Flex>
         </Box>
