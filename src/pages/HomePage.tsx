@@ -65,6 +65,12 @@ import { getBounties, Bounty as DBBounty } from '../supabase/content';
 import { getHackathons, Hackathon as DBHackathon } from '../supabase/content';
 import AdaPrice from '../components/AdaPrice';
 
+// Add floating animation
+const float = keyframes`
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(180deg); }
+`;
+
 // Color Swatch Component
 interface ColorSwatchProps {
   name: string;
@@ -380,322 +386,279 @@ const HomePage = () => {
     <Box bg="background.secondary" minH="100vh">
       {/* Main Container */}
       <Container maxW="container.xl" py={8}>
-        {/* Hero and Stats Section - Floating side by side */}
-        <Flex 
-          direction={{ base: 'column', lg: 'row' }}
+        {/* Modern Hero Section */}
+        <Box
+          position="relative"
+          borderRadius="2xl"
+          overflow="hidden"
           mb={8}
-          gap={{ base: 6, lg: 8 }}
+          minH={{ base: "400px", md: "500px" }}
+          bgGradient="linear(135deg, #667eea 0%, #764ba2 100%)"
+          _before={{
+            content: '""',
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            bgImage: "radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 50%), radial-gradient(circle at 40% 40%, rgba(120, 119, 198, 0.2) 0%, transparent 50%)",
+            zIndex: 1
+          }}
         >
-          {/* Hero Image Section */}
+          {/* Animated background elements */}
           <Box
-            flex={{ lg: '1.5' }}
-            borderRadius="xl"
-            height={{ base: "240px", md: "280px" }}
-            minH={{ base: "240px", md: "280px" }}
-            maxH={{ base: "240px", md: "280px" }}
+            position="absolute"
+            top="10%"
+            right="10%"
+            width="300px"
+            height="300px"
+            borderRadius="full"
+            bg="rgba(255, 255, 255, 0.05)"
+            filter="blur(40px)"
+            animation={`${float} 6s ease-in-out infinite`}
+            zIndex={1}
+          />
+          <Box
+            position="absolute"
+            bottom="20%"
+            left="5%"
+            width="200px"
+            height="200px"
+            borderRadius="full"
+            bg="rgba(255, 255, 255, 0.03)"
+            filter="blur(30px)"
+            animation={`${float} 8s ease-in-out infinite reverse`}
+            zIndex={1}
+          />
+          
+          {/* Content */}
+          <Flex
             position="relative"
-            overflow="hidden"
-            boxShadow="0 20px 30px -12px rgba(0, 0, 0, 0.15), 0 18px 20px -15px rgba(0, 0, 0, 0.1)"
-            transform="translateZ(0)"
+            zIndex={2}
+            direction={{ base: "column", lg: "row" }}
+            align="center"
+            justify="space-between"
+            h="100%"
+            p={{ base: 8, md: 12 }}
+            gap={8}
           >
-            {/* First hero image */}
-            <Box
-              position="absolute"
-              top={0}
-              left={0}
-              right={0}
-              bottom={0}
-              bgImage="url('/Hero.png')"
-              bgSize="cover"
-              bgPosition="center"
-              transition={`transform ${slideTransitionTime}s, opacity ${slideTransitionTime}s`}
-              opacity={currentImageIndex === 0 ? 1 : 0}
-              transform={currentImageIndex === 0 ? 'translateX(0) scale(1)' : 'translateX(-100%) scale(0.9)'}
-              zIndex={1}
-            />
-            
-            {/* Second hero image */}
-            <Box
-              position="absolute"
-              top={0}
-              left={0}
-              right={0}
-              bottom={0}
-              bgImage="url('/Hero-2.png')"
-              bgSize="cover"
-              bgPosition="center"
-              transition={`transform ${slideTransitionTime}s, opacity ${slideTransitionTime}s`}
-              opacity={currentImageIndex === 1 ? 1 : 0}
-              transform={currentImageIndex === 1 ? 'translateX(0) scale(1)' : 'translateX(100%) scale(1.1)'}
-              zIndex={1}
-            />
-
-            {/* Overlay elements */}
-            <Box
-              position="absolute"
-              top={0}
-              left={0}
-              right={0}
-              bottom={0}
-              bgGradient="linear(to-r, rgba(0,0,0,0.5), rgba(0,0,0,0.3))"
-              zIndex={2}
-            />
-            <Box
-              position="absolute"
-              bottom={0}
-              left={0}
-              right={0}
-              height="70%"
-              bgGradient="linear(to-t, rgba(0,0,0,0.6), transparent)"
-              zIndex={2}
-            />
-            <Box
-              position="absolute"
-              top={0}
-              left={0}
-              width="full"
-              height="full"
-              bgImage="url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1IiBoZWlnaHQ9IjUiPgo8cmVjdCB3aWR0aD0iNSIgaGVpZ2h0PSI1IiBmaWxsPSIjZmZmIj48L3JlY3Q+CjxwYXRoIGQ9Ik0wIDVMNSAwWk02IDRMNCA2Wk0tMSAxTDEgLTFaIiBzdHJva2U9IiNmMGYwZjAiIHN0cm9rZS13aWR0aD0iMSI+PC9wYXRoPgo8L3N2Zz4=')"
-              opacity={0.3}
-              zIndex={2}
-            />
-            <Flex 
-              position="relative" 
-              zIndex={3} 
-              direction="column" 
-              align="center" 
-              justify="center" 
-              textAlign="center" 
-              p={{ base: 4, md: 6 }} 
-              height="100%"
-              width="100%"
-              color="white"
-            >
-              {/* Slideshow indicators */}
-              <HStack 
-                position="absolute" 
-                bottom="4" 
-                spacing={2}
+            {/* Left side - Main content */}
+            <Box flex="1" maxW={{ lg: "600px" }}>
+              <Badge
+                bg="rgba(255, 255, 255, 0.2)"
+                color="white"
+                px={4}
+                py={2}
+                borderRadius="full"
+                fontSize="sm"
+                fontWeight="600"
+                mb={6}
+                backdropFilter="blur(10px)"
+                border="1px solid rgba(255, 255, 255, 0.1)"
               >
-                {heroImages.map((_, index) => (
-                  <Box
-                    key={index}
-                    w="8px"
-                    h="8px"
-                    borderRadius="full"
-                    bg={currentImageIndex === index ? "white" : "rgba(255,255,255,0.4)"}
-                    cursor="pointer"
-                    onClick={() => changeImage(index)}
-                    transition="all 0.2s"
-                    _hover={{ transform: "scale(1.2)" }}
-                  />
-                ))}
+                🚀 Premium Blockchain Platform
+              </Badge>
+              
+              <Heading
+                as="h1"
+                size={{ base: "xl", md: "2xl" }}
+                color="white"
+                mb={6}
+                fontWeight="800"
+                lineHeight="1.1"
+                letterSpacing="-0.02em"
+              >
+                Elite Opportunities in{" "}
+                <Text
+                  as="span"
+                  bgGradient="linear(to-r, #ffd89b, #19547b)"
+                  bgClip="text"
+                  fontWeight="900"
+                >
+                  Blockchain
+                </Text>
+              </Heading>
+              
+              <Text
+                fontSize={{ base: "lg", md: "xl" }}
+                color="rgba(255, 255, 255, 0.9)"
+                mb={8}
+                lineHeight="1.6"
+                maxW="500px"
+              >
+                Connect with world-class crypto companies through premium bounties, 
+                exclusive projects, and high-value freelance opportunities.
+              </Text>
+              
+              <HStack spacing={4} mb={8}>
+                <Button
+                  size="lg"
+                  bg="white"
+                  color="gray.800"
+                  _hover={{
+                    bg: "gray.50",
+                    transform: "translateY(-2px)",
+                    boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)"
+                  }}
+                  transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+                  as={RouterLink}
+                  to="/signup"
+                  fontWeight="700"
+                  px={8}
+                  borderRadius="xl"
+                  boxShadow="0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)"
+                  rightIcon={<FiArrowRight />}
+                >
+                  Get Started
+                </Button>
+                
+                <Button
+                  size="lg"
+                  variant="ghost"
+                  color="white"
+                  _hover={{
+                    bg: "rgba(255, 255, 255, 0.1)",
+                    transform: "translateY(-2px)"
+                  }}
+                  transition="all 0.3s"
+                  fontWeight="600"
+                  px={6}
+                  borderRadius="xl"
+                  border="1px solid rgba(255, 255, 255, 0.2)"
+                  backdropFilter="blur(10px)"
+                >
+                  Learn More
+                </Button>
               </HStack>
               
-              {/* Content for first slide - Hero.png */}
-              {currentImageIndex === 0 && (
-                <Box height="100%" width="100%" display="flex" flexDirection="column" justifyContent="center" alignItems="center">
-                  <Heading 
-                    size={{ base: "sm", md: "md" }}
-                    mb={2}
-                    fontWeight="800"
-                    lineHeight="1.05"
-                    whiteSpace="nowrap"
-                    w="100%"
-                    maxW="100%"
-                    textAlign="center"
-                    bgGradient="linear(to-r, white, gray.200)"
-                    bgClip="text"
-                    letterSpacing="-0.02em"
-                  >
-                    Premium Blockchain Opportunities
-                  </Heading>
-                  <Text
-                    fontSize={{ base: "xs", md: "sm" }}
-                    mb={4}
-                    maxW="550px"
-                    fontWeight="400"
-                    lineHeight="1.6"
-                    textAlign="center"
-                    textShadow="0 1px 3px rgba(0,0,0,0.3)"
-                  >
-                    Participate in bounties or apply to freelance gigs of world-class crypto companies, all with a single profile.
-                  </Text>
-                  <Flex direction={{ base: "column", sm: "row" }} align="center" justify="center" width="100%">
-                    <Button
-                      size={{ base: "sm", md: "md" }}
-                      bgGradient="linear(to-r, white, gray.100)"
-                      color="black"
-                      _hover={{
-                        bgGradient: "linear(to-r, white, gray.200)",
-                        transform: "translateY(-2px)",
-                        boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)"
-                      }}
-                      transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-                      as={RouterLink}
-                      to="/signup"
-                      mb={{ base: 4, sm: 0 }}
-                      mr={{ base: 0, sm: 4 }}
-                      fontSize={{ base: "sm", md: "md" }}
-                      fontWeight="600"
-                      px={6}
-                      borderRadius="xl"
-                      boxShadow="0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)"
-                    >
-                      Sign Up
-                    </Button>
-                    <Flex 
-                      align="center" 
-                      bg="rgba(0,0,0,0.2)" 
-                      p={2} 
-                      pl={3} 
-                      borderRadius="full"
-                      backdropFilter="blur(10px)"
-                    >
-                      <HStack spacing="-3" mr={3}>
-                        <Avatar size="xs" name="User 1" bg="accent.500" border="2px solid white" />
-                        <Avatar size="xs" name="User 2" bg="gray.700" border="2px solid white" />
-                        <Avatar size="xs" name="User 3" bg="accent.400" border="2px solid white" />
-                      </HStack>
-                      <Text color="gray.100" fontWeight="500" fontSize="xs">Growing community</Text>
-                    </Flex>
-                  </Flex>
-                </Box>
-              )}
-
-              {/* Content for second slide - Hero-2.png */}
-              {currentImageIndex === 1 && (
-                <Box height="100%" width="100%" display="flex" flexDirection="column" justifyContent="center" alignItems="center">
-                  <Heading 
-                    size={{ base: "sm", md: "md" }}
-                    mb={2}
-                    fontWeight="800"
-                    lineHeight="1.05"
-                    whiteSpace="nowrap"
-                    w="100%"
-                    maxW="100%"
-                    textAlign="center"
-                    bgGradient="linear(to-r, white, gray.200)"
-                    bgClip="text"
-                    letterSpacing="-0.02em"
-                  >
-                    Become a Gigsy Partner
-                  </Heading>
-                  <Text
-                    fontSize={{ base: "xs", md: "sm" }}
-                    mb={4}
-                    maxW="550px"
-                    fontWeight="400"
-                    lineHeight="1.6"
-                    textAlign="center"
-                    textShadow="0 1px 3px rgba(0,0,0,0.3)"
-                  >
-                    Get unlimited bounty posts, featured listings, and priority access to top talent. Grow your project with our partner program.
-                  </Text>
-                  <Flex direction={{ base: "column", sm: "row" }} align="center" justify="center" width="100%">
-                    <Button
-                      size={{ base: "sm", md: "md" }}
-                      bgGradient="linear(to-r, white, gray.100)"
-                      color="black"
-                      _hover={{
-                        bgGradient: "linear(to-r, white, gray.200)",
-                        transform: "translateY(-2px)",
-                        boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)"
-                      }}
-                      transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-                      as={RouterLink}
-                      to="/partners"
-                      mb={{ base: 4, sm: 0 }}
-                      mr={{ base: 0, sm: 4 }}
-                      fontSize={{ base: "sm", md: "md" }}
-                      fontWeight="600"
-                      px={6}
-                      borderRadius="xl"
-                      boxShadow="0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)"
-                    >
-                      Partner With Us
-                    </Button>
-                    <Flex 
-                      align="center" 
-                      bg="rgba(0,0,0,0.2)" 
-                      p={2} 
-                      pl={3} 
-                      borderRadius="full"
-                      backdropFilter="blur(10px)"
-                    >
-                      <HStack spacing="-3" mr={3}>
-                        <Avatar size="xs" name="Partner 1" bg="accent.600" border="2px solid white" />
-                        <Avatar size="xs" name="Partner 2" bg="gray.800" border="2px solid white" />
-                        <Avatar size="xs" name="Partner 3" bg="accent.500" border="2px solid white" />
-                      </HStack>
-                      <Text color="gray.100" fontWeight="500" fontSize="xs">Trusted partners</Text>
-                    </Flex>
-                  </Flex>
-                </Box>
-              )}
-            </Flex>
-          </Box>
-
-          {/* Platform Stats */}
-          <Box
-            flex={{ lg: '1' }}
-            borderRadius="xl"
-            p={{ base: 5, md: 6 }}
-            display="flex"
-            flexDirection="column"
-            justifyContent="center"
-            position="relative"
-            overflow="hidden"
-          >
-            <Flex 
-              direction="column" 
-              position="relative" 
-              zIndex={1} 
-              py={2}
-              px={0}
-            >  
-              <SimpleGrid 
-                columns={2} 
-                spacing={8} 
-                alignItems="center"
-                justifyContent="center"
+              {/* Trust indicators */}
+              <HStack spacing={6} color="rgba(255, 255, 255, 0.8)">
+                <HStack spacing={2}>
+                  <Icon as={FiCheckCircle} color="green.300" />
+                  <Text fontSize="sm" fontWeight="500">Verified Companies</Text>
+                </HStack>
+                <HStack spacing={2}>
+                  <Icon as={FiCheckCircle} color="green.300" />
+                  <Text fontSize="sm" fontWeight="500">Secure Payments</Text>
+                </HStack>
+                <HStack spacing={2}>
+                  <Icon as={FiCheckCircle} color="green.300" />
+                  <Text fontSize="sm" fontWeight="500">Global Network</Text>
+                </HStack>
+              </HStack>
+            </Box>
+            
+            {/* Right side - Stats */}
+            <Box
+              flex="0.8"
+              bg="rgba(255, 255, 255, 0.1)"
+              backdropFilter="blur(20px)"
+              borderRadius="2xl"
+              p={8}
+              border="1px solid rgba(255, 255, 255, 0.2)"
+              boxShadow="0 25px 50px -12px rgba(0, 0, 0, 0.25)"
+            >
+              <Text
+                color="rgba(255, 255, 255, 0.9)"
+                fontSize="lg"
+                fontWeight="700"
+                mb={6}
+                textAlign="center"
               >
-                <StatBox 
-                  label="Active Bounties" 
-                  value="543" 
-                  icon={FiBriefcase} 
-                  trend="+12%" 
-                  color="black"
-                  borderColor="black"
-                />
-                <StatBox 
-                  label="Total Value" 
-                  value="$2.4M" 
-                  icon={FiDollarSign} 
-                  trend="+8%" 
-                  color="green.500"
-                  borderColor="green.500"
-                />
-                <StatBox 
-                  label="Developers" 
-                  value="12.5k" 
-                  icon={FiUsers} 
-                  trend="+15%" 
-                  color="blue.500"
-                  borderColor="blue.500"
-                />
-                <StatBox 
-                  label="Projects" 
-                  value="230" 
-                  icon={FiLayers} 
-                  trend="+5%" 
-                  color="purple.500"
-                  borderColor="purple.500"
-                />
+                Platform Metrics
+              </Text>
+              
+              <SimpleGrid columns={2} spacing={6}>
+                <Box textAlign="center">
+                  <Icon as={FiBriefcase} color="white" boxSize={8} mb={3} />
+                  <Heading size="xl" color="white" fontWeight="800" mb={1}>
+                    543
+                  </Heading>
+                  <Text color="rgba(255, 255, 255, 0.8)" fontSize="sm" fontWeight="500">
+                    Active Bounties
+                  </Text>
+                  <Text color="green.300" fontSize="xs" fontWeight="600" mt={1}>
+                    +12% this month
+                  </Text>
+                </Box>
+                
+                <Box textAlign="center">
+                  <Icon as={FiDollarSign} color="white" boxSize={8} mb={3} />
+                  <Heading size="xl" color="white" fontWeight="800" mb={1}>
+                    $2.4M
+                  </Heading>
+                  <Text color="rgba(255, 255, 255, 0.8)" fontSize="sm" fontWeight="500">
+                    Total Value
+                  </Text>
+                  <Text color="green.300" fontSize="xs" fontWeight="600" mt={1}>
+                    +8% this month
+                  </Text>
+                </Box>
+                
+                <Box textAlign="center">
+                  <Icon as={FiUsers} color="white" boxSize={8} mb={3} />
+                  <Heading size="xl" color="white" fontWeight="800" mb={1}>
+                    12.5k
+                  </Heading>
+                  <Text color="rgba(255, 255, 255, 0.8)" fontSize="sm" fontWeight="500">
+                    Developers
+                  </Text>
+                  <Text color="green.300" fontSize="xs" fontWeight="600" mt={1}>
+                    +15% this month
+                  </Text>
+                </Box>
+                
+                <Box textAlign="center">
+                  <Icon as={FiLayers} color="white" boxSize={8} mb={3} />
+                  <Heading size="xl" color="white" fontWeight="800" mb={1}>
+                    230
+                  </Heading>
+                  <Text color="rgba(255, 255, 255, 0.8)" fontSize="sm" fontWeight="500">
+                    Projects
+                  </Text>
+                  <Text color="green.300" fontSize="xs" fontWeight="600" mt={1}>
+                    +5% this month
+                  </Text>
+                </Box>
               </SimpleGrid>
-            </Flex>
-          </Box>
-        </Flex>
+              
+              {/* Additional metric */}
+              <Box
+                mt={6}
+                pt={6}
+                borderTop="1px solid rgba(255, 255, 255, 0.2)"
+                textAlign="center"
+              >
+                <HStack justify="center" spacing={4}>
+                  <Box>
+                    <Text color="white" fontSize="2xl" fontWeight="800">
+                      98%
+                    </Text>
+                    <Text color="rgba(255, 255, 255, 0.8)" fontSize="xs">
+                      Success Rate
+                    </Text>
+                  </Box>
+                  <Box>
+                    <Text color="white" fontSize="2xl" fontWeight="800">
+                      24h
+                    </Text>
+                    <Text color="rgba(255, 255, 255, 0.8)" fontSize="xs">
+                      Avg Response
+                    </Text>
+                  </Box>
+                  <Box>
+                    <Text color="white" fontSize="2xl" fontWeight="800">
+                      4.9
+                    </Text>
+                    <Text color="rgba(255, 255, 255, 0.8)" fontSize="xs">
+                      Rating
+                    </Text>
+                  </Box>
+                </HStack>
+              </Box>
+            </Box>
+          </Flex>
+        </Box>
         
         {/* Tabs for Bounties and Hackathons */}
         <Tabs variant="enclosed" colorScheme="gray" mb={8}>
