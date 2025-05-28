@@ -160,12 +160,30 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
       height="100%"
       display="flex"
       flexDirection="column"
+      cursor="pointer"
       _hover={{
         transform: 'translateY(-5px)',
         boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
         borderColor: 'orange.200'
       }}
     >
+      {/* Clickable overlay that covers everything except the button */}
+      <Box
+        as={RouterLink}
+        to={`/hackathons/${hackathon.id}`}
+        position="absolute"
+        top={0}
+        left={0}
+        right={0}
+        bottom="50px" // Leave space for button
+        zIndex={1}
+        _hover={{ textDecoration: 'none' }}
+        _focus={{
+          outline: '2px solid',
+          outlineColor: 'blue.500',
+          outlineOffset: '2px'
+        }}
+      />
       <Box 
         height="140px" 
         mb={4} 
@@ -240,15 +258,8 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
           letterSpacing="-0.01em"
           color="black"
           mb={2}
-        >
-          <Link 
-            as={RouterLink} 
-            to={`/hackathons/${hackathon.id}`} 
-            color="black"
-            _hover={{ color: 'orange.600', textDecoration: 'none' }}
           >
             {hackathon.title}
-          </Link>
         </Heading>
       </Box>
       
@@ -290,6 +301,8 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
         colorScheme="orange"
         width="full"
         fontWeight="600"
+        position="relative"
+        zIndex={2}
       >
         Register Now
       </Button>

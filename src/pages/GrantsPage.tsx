@@ -69,6 +69,8 @@ interface StatBoxProps {
 const GrantCard: React.FC<GrantCardProps> = ({ grant, featured = false }) => {
   return (
     <Box
+      as={RouterLink}
+      to={`/grants/${grant.id}`}
       bg="white"
       p={featured ? 5 : 4}
       borderRadius="lg"
@@ -81,10 +83,18 @@ const GrantCard: React.FC<GrantCardProps> = ({ grant, featured = false }) => {
       height="100%"
       display="flex"
       flexDirection="column"
+      cursor="pointer"
+      textDecoration="none"
       _hover={{
         transform: 'translateY(-3px)',
         boxShadow: 'md',
-        borderColor: featured ? 'green.500' : 'green.200'
+        borderColor: featured ? 'green.500' : 'green.200',
+        textDecoration: 'none'
+      }}
+      _focus={{
+        outline: '2px solid',
+        outlineColor: 'blue.500',
+        outlineOffset: '2px'
       }}
       _before={featured ? {
         content: '""',
@@ -143,15 +153,8 @@ const GrantCard: React.FC<GrantCardProps> = ({ grant, featured = false }) => {
         fontFamily="Poppins"
         letterSpacing="-0.01em"
         color="black"
-      >
-        <Link 
-          as={RouterLink} 
-          to={`/grants/${grant.id}`} 
-          color="black"
-          _hover={{ color: 'green.600', textDecoration: 'none' }}
         >
           {grant.title}
-        </Link>
       </Heading>
       
       <Text fontSize="sm" color="black" mb={3} flex="1" noOfLines={3}>

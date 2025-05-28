@@ -6,12 +6,12 @@ type Network = "Mainnet" | "Preprod" | "Preview";
 // Define the network to use - allow override from environment variables
 const NETWORK = (process.env.REACT_APP_CARDANO_NETWORK || "Mainnet") as Network; // "Mainnet", "Preprod", or "Preview"
 
-// Try to get API key from environment variables if available
+// Get API key from environment variables
 const BLOCKFROST_API_KEY = process.env.REACT_APP_BLOCKFROST_API_KEY || "mainnetUdsqRK6s3ZqAr7c79RjGhpaUFXXtDp1Z";
 
 console.log("Using network:", NETWORK);
 // Don't log the full API key for security reasons
-console.log("Using Blockfrost API key:", BLOCKFROST_API_KEY ? (BLOCKFROST_API_KEY.substring(0, 6) + "...") : "None provided");
+console.log("Using Blockfrost API key:", BLOCKFROST_API_KEY ? "***configured***" : "Not configured");
 
 // Define the wallets we support
 export const SUPPORTED_WALLETS = [
@@ -43,6 +43,11 @@ export const initLucid = async (): Promise<any> => {
         ---------------------------------------------------------------
       `);
       throw new Error("Invalid or missing Blockfrost API key");
+    }
+    
+    // Log if using fallback API key
+    if (BLOCKFROST_API_KEY === "mainnetUdsqRK6s3ZqAr7c79RjGhpaUFXXtDp1Z") {
+      console.log("Using fallback Blockfrost API key");
     }
     
     // Initialize with Blockfrost provider
@@ -146,7 +151,7 @@ export const connectWalletAndInitLucid = async (walletName: string) => {
     console.log("Lucid connected to wallet successfully");
     
     // Get wallet address
-    const address = await lucid.wallet.address();
+    const address = await lucid.wallet().address();
     console.log("Wallet address:", address);
     
     // Get reward (staking) address if needed

@@ -1,6 +1,4 @@
-// Import WASM loader first to ensure proper setup
-import './utils/wasmLoader';
-
+// Remove WASM loader imports - let Lucid Evolution handle WASM internally
 import React, { useEffect } from 'react';
 import { ChakraProvider } from '@chakra-ui/react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
@@ -12,9 +10,7 @@ import { createContentTables } from './supabase/content';
 import { createSqlFunctions, createAddColumnFunction, createGetColumnInfoFunction } from './supabase/sqlFunctions';
 import supabase from './supabase/supabaseConfig';
 import enhancedTheme from './theme/enhanced-theme';
-
-// Import Lucid
-import { initLucid } from './utils/legacyLucid';
+import { preloadAdaPrice } from './utils/adaPrice';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -38,29 +34,13 @@ import BountyDetailPage from './pages/BountyDetailPage';
 import GrantDetailPage from './pages/GrantDetailPage';
 import HackathonDetailPage from './pages/HackathonDetailPage';
 import BountyContractTestPage from './pages/BountyContractTestPage';
+import GiglessGamblePage from './pages/GigglessGamblePage';
 
 // Components
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 
 function App() {
-  // Pre-initialize Lucid to load WASM modules
-  useEffect(() => {
-    const preInitLucid = async () => {
-      try {
-        console.log("Pre-initializing Legacy Lucid...");
-        // Just try to initialize it once to load the WASM modules
-        // We don't need to store the result
-        await initLucid();
-      } catch (error) {
-        // Legacy Lucid failures are different, so just log it
-        console.warn("Pre-initialization of Legacy Lucid failed:", error);
-      }
-    };
-    
-    preInitLucid();
-  }, []);
-
   // Initialize Supabase storage buckets and database schema
   useEffect(() => {
     const initializeSupabase = async () => {
@@ -90,6 +70,9 @@ function App() {
         } else {
           console.log('Available buckets:', data.map(bucket => bucket.name));
         }
+        
+        // Preload ADA price for immediate display
+        await preloadAdaPrice();
       } catch (error) {
         console.error('Error initializing Supabase:', error);
       }
@@ -125,6 +108,8 @@ function App() {
               <Route path="/post-hackathon" element={<PostHackathonPage />} />
               <Route path="/post" element={<PostFormPage />} />
               <Route path="/bounty-contract-test" element={<BountyContractTestPage />} />
+              <Route path="/bounty-contract" element={<BountyContractTestPage />} />
+              <Route path="/giggless-gamble" element={<GiglessGamblePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <Footer />

@@ -104,14 +104,14 @@ export const sendSimpleAda = async (
     
     console.log(`Sending ${amountInAda} ADA (${lovelaceAmount} lovelace) to ${recipientAddress}`);
     
-    // Build transaction with the most basic approach
+    // Build transaction with Lucid Evolution syntax
     const tx = await lucid
       .newTx()
-      .payToAddress(recipientAddress, { lovelace: lovelaceAmount })
+      .pay.ToAddress(recipientAddress, { lovelace: lovelaceAmount })
       .complete();
     
     console.log("Transaction built successfully, now signing...");
-    const signedTx = await tx.sign().complete();
+    const signedTx = await tx.sign.withWallet().complete();
     
     console.log("Transaction signed successfully, now submitting...");
     const txHash = await signedTx.submit();

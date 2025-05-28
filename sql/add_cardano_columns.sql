@@ -50,8 +50,32 @@ SELECT add_column_if_not_exists('profiles', 'cardano_wallet', 'text');
 -- Add cardano_address column if it doesn't exist
 SELECT add_column_if_not_exists('profiles', 'cardano_address', 'text');
 
+-- Add unique constraint on cardano_address if it doesn't exist
+DO $$ 
+BEGIN
+    -- Check if the constraint already exists
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.table_constraints 
+        WHERE constraint_name = 'profiles_cardano_address_unique' 
+        AND table_name = 'profiles'
+    ) THEN
+        -- Add unique constraint on cardano_address (allowing nulls)
+        ALTER TABLE profiles ADD CONSTRAINT profiles_cardano_address_unique 
+        UNIQUE (cardano_address);
+    END IF;
+END $$;
+
+-- Create index on cardano_address for faster lookups
+CREATE INDEX IF NOT EXISTS idx_profiles_cardano_address ON profiles(cardano_address);
+
 -- Verify columns were added
 SELECT column_name, data_type 
 FROM information_schema.columns 
 WHERE table_name = 'profiles' 
-AND column_name IN ('cardano_wallet', 'cardano_address'); 
+AND column_name IN ('cardano_wallet', 'cardano_address');
+
+-- Verify constraint was added
+SELECT constraint_name, constraint_type
+FROM information_schema.table_constraints
+WHERE table_name = 'profiles' 
+AND constraint_name = 'profiles_cardano_address_unique'; 

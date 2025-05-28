@@ -1,7 +1,7 @@
 -- Bounties Table
 CREATE TABLE IF NOT EXISTS public.bounties (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   company TEXT NOT NULL,
   logo TEXT,
@@ -12,16 +12,21 @@ CREATE TABLE IF NOT EXISTS public.bounties (
   category TEXT NOT NULL,
   type TEXT NOT NULL,
   payment TEXT,
-  min_price NUMERIC,
-  max_price NUMERIC,
-  deadline TIMESTAMP WITH TIME ZONE,
-  skills TEXT[] DEFAULT '{}',
+  payment_amount DECIMAL,
+  deadline DATE,
+  skills TEXT[],
   application_url TEXT,
-  status TEXT NOT NULL DEFAULT 'open',
+  status TEXT DEFAULT 'open' CHECK (status IN ('open', 'closed', 'draft')),
   contact_email TEXT NOT NULL,
   website TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
+  featured BOOLEAN DEFAULT FALSE,
+  -- Smart Contract Fields
+  contract_tx_hash TEXT,
+  contract_amount DECIMAL,
+  contract_address TEXT,
+  is_contract_backed BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Projects Table (for long-term opportunities)
@@ -53,15 +58,15 @@ CREATE TABLE IF NOT EXISTS public.grants (
   organization TEXT NOT NULL,
   logo TEXT,
   description TEXT NOT NULL,
+  location TEXT,
   category TEXT NOT NULL,
-  funding_amount TEXT NOT NULL,
+  type TEXT NOT NULL,
+  amount TEXT,
   deadline TEXT,
   application_type TEXT,
-  tags TEXT[] DEFAULT '{}',
-  website TEXT,
-  featured BOOLEAN DEFAULT false,
-  status TEXT NOT NULL DEFAULT 'open',
+  status TEXT NOT NULL DEFAULT 'active',
   contact_email TEXT NOT NULL,
+  website TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
@@ -71,20 +76,16 @@ CREATE TABLE IF NOT EXISTS public.hackathons (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   title TEXT NOT NULL,
-  organizer TEXT NOT NULL,
+  organization TEXT NOT NULL,
   logo TEXT,
-  cover_image TEXT,
   description TEXT NOT NULL,
-  start_date TEXT NOT NULL,
-  end_date TEXT NOT NULL,
-  location TEXT NOT NULL,
-  format TEXT NOT NULL,
-  prize TEXT NOT NULL,
-  tracks TEXT[] DEFAULT '{}',
-  registration_url TEXT,
-  registration_deadline TEXT,
-  participants INTEGER DEFAULT 0,
-  featured BOOLEAN DEFAULT false,
+  location TEXT,
+  category TEXT NOT NULL,
+  type TEXT NOT NULL,
+  prize_pool TEXT,
+  start_date TIMESTAMP WITH TIME ZONE,
+  end_date TIMESTAMP WITH TIME ZONE,
+  registration_deadline TIMESTAMP WITH TIME ZONE,
   status TEXT NOT NULL DEFAULT 'upcoming',
   contact_email TEXT NOT NULL,
   website TEXT,
@@ -99,8 +100,8 @@ BEGIN
   -- Create tables if they don't exist
   -- Bounties Table
   CREATE TABLE IF NOT EXISTS public.bounties (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     company TEXT NOT NULL,
     logo TEXT,
@@ -111,16 +112,21 @@ BEGIN
     category TEXT NOT NULL,
     type TEXT NOT NULL,
     payment TEXT,
-    min_price NUMERIC,
-    max_price NUMERIC,
-    deadline TIMESTAMP WITH TIME ZONE,
-    skills TEXT[] DEFAULT '{}',
+    payment_amount DECIMAL,
+    deadline DATE,
+    skills TEXT[],
     application_url TEXT,
-    status TEXT NOT NULL DEFAULT 'open',
+    status TEXT DEFAULT 'open' CHECK (status IN ('open', 'closed', 'draft')),
     contact_email TEXT NOT NULL,
     website TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
+    featured BOOLEAN DEFAULT FALSE,
+    -- Smart Contract Fields
+    contract_tx_hash TEXT,
+    contract_amount DECIMAL,
+    contract_address TEXT,
+    is_contract_backed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
   );
 
   -- Projects Table (for long-term opportunities)
@@ -152,15 +158,15 @@ BEGIN
     organization TEXT NOT NULL,
     logo TEXT,
     description TEXT NOT NULL,
+    location TEXT,
     category TEXT NOT NULL,
-    funding_amount TEXT NOT NULL,
+    type TEXT NOT NULL,
+    amount TEXT,
     deadline TEXT,
     application_type TEXT,
-    tags TEXT[] DEFAULT '{}',
-    website TEXT,
-    featured BOOLEAN DEFAULT false,
-    status TEXT NOT NULL DEFAULT 'open',
+    status TEXT NOT NULL DEFAULT 'active',
     contact_email TEXT NOT NULL,
+    website TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
   );
@@ -170,20 +176,16 @@ BEGIN
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     title TEXT NOT NULL,
-    organizer TEXT NOT NULL,
+    organization TEXT NOT NULL,
     logo TEXT,
-    cover_image TEXT,
     description TEXT NOT NULL,
-    start_date TEXT NOT NULL,
-    end_date TEXT NOT NULL,
-    location TEXT NOT NULL,
-    format TEXT NOT NULL,
-    prize TEXT NOT NULL,
-    tracks TEXT[] DEFAULT '{}',
-    registration_url TEXT,
-    registration_deadline TEXT,
-    participants INTEGER DEFAULT 0,
-    featured BOOLEAN DEFAULT false,
+    location TEXT,
+    category TEXT NOT NULL,
+    type TEXT NOT NULL,
+    prize_pool TEXT,
+    start_date TIMESTAMP WITH TIME ZONE,
+    end_date TIMESTAMP WITH TIME ZONE,
+    registration_deadline TIMESTAMP WITH TIME ZONE,
     status TEXT NOT NULL DEFAULT 'upcoming',
     contact_email TEXT NOT NULL,
     website TEXT,
@@ -198,55 +200,55 @@ BEGIN
   ALTER TABLE public.hackathons ENABLE ROW LEVEL SECURITY;
 
   -- Create RLS policies for bounties
-  CREATE POLICY "Bounties are viewable by everyone" ON public.bounties
+  CREATE POLICY "Enable read access for all users" ON public.bounties
     FOR SELECT USING (true);
   
-  CREATE POLICY "Users can create their own bounties" ON public.bounties
+  CREATE POLICY "Enable insert for authenticated users only" ON public.bounties
     FOR INSERT WITH CHECK (auth.uid() = user_id);
   
-  CREATE POLICY "Users can update their own bounties" ON public.bounties
+  CREATE POLICY "Enable update for users based on user_id" ON public.bounties
     FOR UPDATE USING (auth.uid() = user_id);
   
-  CREATE POLICY "Users can delete their own bounties" ON public.bounties
+  CREATE POLICY "Enable delete for users based on user_id" ON public.bounties
     FOR DELETE USING (auth.uid() = user_id);
 
   -- Create RLS policies for projects
-  CREATE POLICY "Projects are viewable by everyone" ON public.projects
+  CREATE POLICY "Enable read access for all users" ON public.projects
     FOR SELECT USING (true);
   
-  CREATE POLICY "Users can create their own projects" ON public.projects
+  CREATE POLICY "Enable insert for authenticated users only" ON public.projects
     FOR INSERT WITH CHECK (auth.uid() = user_id);
   
-  CREATE POLICY "Users can update their own projects" ON public.projects
+  CREATE POLICY "Enable update for users based on user_id" ON public.projects
     FOR UPDATE USING (auth.uid() = user_id);
   
-  CREATE POLICY "Users can delete their own projects" ON public.projects
+  CREATE POLICY "Enable delete for users based on user_id" ON public.projects
     FOR DELETE USING (auth.uid() = user_id);
 
   -- Create RLS policies for grants
-  CREATE POLICY "Grants are viewable by everyone" ON public.grants
+  CREATE POLICY "Enable read access for all users" ON public.grants
     FOR SELECT USING (true);
   
-  CREATE POLICY "Users can create their own grants" ON public.grants
+  CREATE POLICY "Enable insert for authenticated users only" ON public.grants
     FOR INSERT WITH CHECK (auth.uid() = user_id);
   
-  CREATE POLICY "Users can update their own grants" ON public.grants
+  CREATE POLICY "Enable update for users based on user_id" ON public.grants
     FOR UPDATE USING (auth.uid() = user_id);
   
-  CREATE POLICY "Users can delete their own grants" ON public.grants
+  CREATE POLICY "Enable delete for users based on user_id" ON public.grants
     FOR DELETE USING (auth.uid() = user_id);
 
   -- Create RLS policies for hackathons
-  CREATE POLICY "Hackathons are viewable by everyone" ON public.hackathons
+  CREATE POLICY "Enable read access for all users" ON public.hackathons
     FOR SELECT USING (true);
   
-  CREATE POLICY "Users can create their own hackathons" ON public.hackathons
+  CREATE POLICY "Enable insert for authenticated users only" ON public.hackathons
     FOR INSERT WITH CHECK (auth.uid() = user_id);
   
-  CREATE POLICY "Users can update their own hackathons" ON public.hackathons
+  CREATE POLICY "Enable update for users based on user_id" ON public.hackathons
     FOR UPDATE USING (auth.uid() = user_id);
   
-  CREATE POLICY "Users can delete their own hackathons" ON public.hackathons
+  CREATE POLICY "Enable delete for users based on user_id" ON public.hackathons
     FOR DELETE USING (auth.uid() = user_id);
 
   -- Create triggers for updating the updated_at column
@@ -282,6 +284,9 @@ BEGIN
   CREATE INDEX IF NOT EXISTS idx_bounties_user_id ON public.bounties(user_id);
   CREATE INDEX IF NOT EXISTS idx_bounties_status ON public.bounties(status);
   CREATE INDEX IF NOT EXISTS idx_bounties_category ON public.bounties(category);
+  CREATE INDEX IF NOT EXISTS idx_bounties_featured ON public.bounties(featured);
+  CREATE INDEX IF NOT EXISTS idx_bounties_contract_backed ON public.bounties(is_contract_backed);
+  CREATE INDEX IF NOT EXISTS idx_bounties_created_at ON public.bounties(created_at);
   
   CREATE INDEX IF NOT EXISTS idx_projects_user_id ON public.projects(user_id);
   CREATE INDEX IF NOT EXISTS idx_projects_status ON public.projects(status);

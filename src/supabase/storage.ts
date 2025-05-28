@@ -3,11 +3,12 @@ import supabase from './supabaseConfig';
 // Define bucket names
 const PROFILE_BUCKET = 'profile-images';
 const BANNER_BUCKET = 'banner-images';
+const CV_BUCKET = 'cv-files';
 
 // Just log bucket info without attempting to create them
 export const createBuckets = async () => {
   try {
-    console.log(`Using existing storage buckets: ${PROFILE_BUCKET}, ${BANNER_BUCKET}`);
+    console.log(`Using existing storage buckets: ${PROFILE_BUCKET}, ${BANNER_BUCKET}, ${CV_BUCKET}`);
     console.log('Note: Bucket creation is skipped as they are already configured in Supabase dashboard');
     
     // Try to check storage access
@@ -114,6 +115,71 @@ export const uploadBannerImage = async (userId: string, file: File): Promise<str
     return urlData.publicUrl;
   } catch (error) {
     console.error('Error uploading banner image:', error);
+    return null;
+  }
+};
+
+// Upload CV file
+export const uploadCVFile = async (userId: string, file: File): Promise<string | null> => {
+  try {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${userId}_${Date.now()}.${fileExt}`;
+    const filePath = `${userId}/${fileName}`;
+    
+    console.log(`Uploading CV file for user ${userId}, path: ${filePath}`);
+    console.log('Original file details:', {
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      lastModified: file.lastModified
+    });
+    
+    // Upload the file
+    const { data, error: uploadError } = await supabase.storage
+      .from(CV_BUCKET)
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: true
+      });
+      
+    if (uploadError) {
+      console.error('CV file upload error:', uploadError);
+      
+      // Provide more details about different error types
+      if (uploadError.message?.includes('security policy')) {
+        console.error('This is a permissions error. Check RLS policies in Supabase.');
+      } else if (uploadError.message?.includes('does not exist')) {
+        console.error(`The bucket ${CV_BUCKET} doesn't exist. Create it in the Supabase dashboard.`);
+      }
+      
+      throw uploadError;
+    }
+    
+    console.log('CV file uploaded successfully:', data);
+    
+    // Get public URL
+    const { data: urlData } = supabase.storage
+      .from(CV_BUCKET)
+      .getPublicUrl(filePath);
+      
+    console.log('Generated public URL:', urlData.publicUrl);
+    
+    // Verify the uploaded file by fetching it
+    try {
+      const response = await fetch(urlData.publicUrl);
+      const blob = await response.blob();
+      console.log('Verification: uploaded file size is', blob.size, 'bytes');
+      
+      if (blob.size !== file.size) {
+        console.warn(`File size mismatch! Original: ${file.size}, Uploaded: ${blob.size}`);
+      }
+    } catch (verifyError) {
+      console.warn('Could not verify uploaded file:', verifyError);
+    }
+    
+    return urlData.publicUrl;
+  } catch (error) {
+    console.error('Error uploading CV file:', error);
     return null;
   }
 };

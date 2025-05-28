@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { createBounty, Bounty } from '../supabase/content';
 import ContentPostForm from '../components/forms/ContentPostForm';
@@ -14,8 +14,21 @@ import {
   FiFileText, 
   FiList,
   FiBriefcase,
-  FiStar
+  FiStar,
+  FiShield
 } from 'react-icons/fi';
+import {
+  useToast
+} from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
+import { useWallet } from '../contexts/WalletContext';
+
+// Import universal contract utilities
+import { 
+  processFormDataWithContract,
+  extractPaymentAmount,
+  shouldUseSmartContract
+} from '../utils/universalContract';
 
 // Define categories and bounty types
 const categories = [
@@ -107,24 +120,11 @@ const detailFields: FormField[] = [
     icon: <FiMapPin />
   },
   {
-    id: 'payment',
-    label: 'Payment',
-    type: 'text',
-    placeholder: 'e.g. Fixed, Hourly, etc.',
-    icon: <FiDollarSign />
-  },
-  {
-    id: 'min_price',
-    label: 'Minimum Price',
+    id: 'payment_amount',
+    label: 'Payment Amount (ADA)',
     type: 'price',
-    placeholder: 'Min',
-    icon: <FiDollarSign />
-  },
-  {
-    id: 'max_price',
-    label: 'Maximum Price',
-    type: 'price',
-    placeholder: 'Max',
+    placeholder: 'Amount to be locked in contract',
+    helperText: 'This ADA amount will be automatically locked in a smart contract for security and released upon completion',
     icon: <FiDollarSign />
   },
   {
@@ -173,7 +173,7 @@ const additionalFields: FormField[] = [
     id: 'featured',
     label: 'Feature this Bounty (Premium)',
     type: 'switch',
-    helperText: 'Featured bounties appear at the top of listings and get more visibility ($20 fee)',
+    helperText: 'Featured bounties appear at the top of listings and get more visibility (150 ADA fee)',
     defaultValue: false,
     icon: <FiStar color="black" />
   }
@@ -181,11 +181,20 @@ const additionalFields: FormField[] = [
 
 const PostBountyPage: React.FC = () => {
   const { currentUser } = useAuth();
+  const { walletAddress, lucid } = useWallet();
+  const toast = useToast();
+  const navigate = useNavigate();
+  
+  // State for smart contract integration
 
+
+
+
+  // Initial form submission handler
   const handleSubmit = async (formData: any): Promise<void> => {
     if (!currentUser) throw new Error('Not authenticated');
     
-    // Prepare data for submission
+    // Prepare base data for submission
     const bountyData: Omit<Bounty, 'id' | 'created_at' | 'updated_at'> = {
       user_id: currentUser.id,
       title: formData.title,
@@ -197,9 +206,7 @@ const PostBountyPage: React.FC = () => {
       location: formData.location || undefined,
       category: formData.category,
       type: formData.type,
-      payment: formData.payment || undefined,
-      min_price: formData.min_price ? parseFloat(formData.min_price) : undefined,
-      max_price: formData.max_price ? parseFloat(formData.max_price) : undefined,
+      payment_amount: formData.payment_amount ? parseFloat(formData.payment_amount) : undefined,
       deadline: formData.deadline || undefined,
       skills: formData.skills ? formData.skills.split(',').map((skill: string) => skill.trim()) : [],
       application_url: formData.application_url || undefined,
@@ -209,13 +216,95 @@ const PostBountyPage: React.FC = () => {
       featured: formData.featured || false,
     };
     
-    // Submit to Supabase
-    const result = await createBounty(bountyData);
+    // Check if we should use smart contract based on payment amount
+    const paymentAmount = extractPaymentAmount(formData);
+    console.log('Payment amount detected:', paymentAmount);
+    
+    if (paymentAmount && paymentAmount > 0) {
+      if (!walletAddress || !lucid) {
+        toast({
+          title: 'Wallet Connection Required',
+          description: `Please connect your Cardano wallet to lock ${paymentAmount} ADA in a smart contract`,
+          status: 'warning',
+          duration: 5000,
+          isClosable: true,
+        });
+        throw new Error('Wallet connection required for smart contract');
+      }
+      
+      console.log(`🔄 Processing ${paymentAmount} ADA smart contract for bounty...`);
+      
+      try {
+        // Process form data with automatic contract integration
+        const enhancedData = await processFormDataWithContract(
+          bountyData,
+          lucid,
+          walletAddress,
+          'bounty'
+        );
+        
+        toast({
+          title: 'Smart Contract Secured!',
+          description: `${paymentAmount} ADA locked in smart contract for security`,
+          status: 'success',
+          duration: 5000,
+          isClosable: true,
+        });
+        
+        // Submit enhanced data with contract info
+        await submitToSupabase(enhancedData);
+      } catch (error) {
+        console.error('Error with smart contract:', error);
+        toast({
+          title: 'Smart Contract Error',
+          description: error instanceof Error ? error.message : 'Failed to lock funds in contract',
+          status: 'error',
+          duration: 5000,
+          isClosable: true,
+        });
+        throw error;
+      }
+    } else {
+      // No payment amount, submit directly without contract
+      console.log('No payment amount detected, submitting without contract');
+      await submitToSupabase(bountyData);
+    }
+  };
+
+
+
+  // Final submission to Supabase
+  const submitToSupabase = async (data: Omit<Bounty, 'id' | 'created_at' | 'updated_at'>) => {
+    try {
+      const result = await createBounty(data);
     
     if (!result) {
       throw new Error('Failed to create bounty');
     }
+      
+      toast({
+        title: 'Bounty created successfully!',
+        description: data.is_contract_backed ? 'Funds have been locked in the smart contract for security.' : 'Your bounty is now live.',
+        status: 'success',
+        duration: 5000,
+        isClosable: true,
+      });
+      
+      // Navigate to bounties page
+      navigate('/bounties');
+    } catch (error) {
+      console.error('Error submitting bounty:', error);
+      toast({
+        title: 'Error creating bounty',
+        description: error instanceof Error ? error.message : 'An unknown error occurred',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    }
   };
+
+
 
   return (
     <ContentPostForm

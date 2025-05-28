@@ -25,8 +25,10 @@ import {
   AlertIcon,
   AlertTitle,
   AlertDescription,
+  Icon,
 } from '@chakra-ui/react';
 import { FiDollarSign, FiCheckCircle, FiAlertTriangle } from 'react-icons/fi';
+import AdaPrice from '../components/AdaPrice';
 
 const categories = [
   'Development',
@@ -52,8 +54,7 @@ const PostJobPage = () => {
     category: '',
     type: 'Bounty',
     location: 'Remote',
-    minPrice: '',
-    maxPrice: '',
+    paymentAmount: '',
     deadline: '',
     description: '',
     requirements: '',
@@ -124,8 +125,7 @@ const PostJobPage = () => {
         category: '',
         type: 'Bounty',
         location: 'Remote',
-        minPrice: '',
-        maxPrice: '',
+        paymentAmount: '',
         deadline: '',
         description: '',
         requirements: '',
@@ -259,29 +259,40 @@ const PostJobPage = () => {
                   </FormControl>
 
                   <FormControl>
-                    <FormLabel>Price Range</FormLabel>
-                    <Flex gap={4}>
+                    <FormLabel>Payment Amount (ADA)</FormLabel>
                       <InputGroup>
-                        <InputLeftAddon children="$" />
+                      <InputLeftAddon children="₳" />
                         <Input
-                          name="minPrice"
+                        name="paymentAmount"
                           type="number"
-                          value={formData.minPrice}
+                        value={formData.paymentAmount}
                           onChange={handleChange}
-                          placeholder="Min"
+                        placeholder="Amount to be locked in contract"
                         />
                       </InputGroup>
-                      <InputGroup>
-                        <InputLeftAddon children="$" />
-                        <Input
-                          name="maxPrice"
-                          type="number"
-                          value={formData.maxPrice}
-                          onChange={handleChange}
-                          placeholder="Max"
+                    
+                    {/* Show USD conversion */}
+                    {formData.paymentAmount && parseFloat(formData.paymentAmount) > 0 && (
+                      <Box mt={2} p={2} bg="blue.50" borderRadius="8px" border="1px solid" borderColor="blue.200">
+                        <HStack spacing={2}>
+                          <FiDollarSign color="blue.500" />
+                          <Text fontSize="sm" color="blue.700" fontWeight="500">
+                            USD Equivalent:
+                          </Text>
+                          <AdaPrice 
+                            amount={parseFloat(formData.paymentAmount)} 
+                            showUsdOnly={true}
+                            size="sm"
+                            color="blue.700"
+                            fontWeight="600"
                         />
-                      </InputGroup>
-                    </Flex>
+                        </HStack>
+                      </Box>
+                    )}
+                    
+                    <FormHelperText>
+                      This ADA amount will be locked in the smart contract and released upon completion
+                    </FormHelperText>
                   </FormControl>
 
                   <FormControl>

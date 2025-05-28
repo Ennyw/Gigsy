@@ -63,6 +63,7 @@ import {
 } from 'react-icons/fi';
 import { getBounties, Bounty as DBBounty } from '../supabase/content';
 import { getHackathons, Hackathon as DBHackathon } from '../supabase/content';
+import AdaPrice from '../components/AdaPrice';
 
 // Color Swatch Component
 interface ColorSwatchProps {
@@ -137,6 +138,7 @@ interface Bounty {
   type: string;
   tags: string[];
   payment: string;
+  paymentAmount: number;
   deadline: string;
   description: string;
   difficulty: string;
@@ -245,9 +247,10 @@ const HomePage = () => {
             location: bounty.location || 'Remote',
             type: 'Smart Contract', // Force type to ensure visibility
             tags: bounty.skills || [],
-            payment: bounty.min_price && bounty.max_price 
-              ? `$${bounty.min_price} - $${bounty.max_price}` 
+            payment: bounty.payment_amount 
+              ? `${bounty.payment_amount} ADA` 
               : bounty.payment || 'Negotiable',
+            paymentAmount: bounty.payment_amount || 0,
             deadline: bounty.deadline || 'Ongoing',
             description: bounty.description,
             difficulty: 'Intermediate', // Default value since DB doesn't have this
@@ -1657,6 +1660,8 @@ const BountyCard = ({ bounty, featured = false }: BountyCardProps) => {
   
   return (
     <Box
+      as={RouterLink}
+      to={`/bounties/${bounty.id}`}
       bg="white"
       p={featured ? 5 : 3}
       borderRadius="lg"
@@ -1671,12 +1676,20 @@ const BountyCard = ({ bounty, featured = false }: BountyCardProps) => {
       height={featured ? "auto" : "190px"}
       display="flex"
       flexDirection="column"
+      cursor="pointer"
+      textDecoration="none"
       _hover={{
         transform: 'translateY(-4px)',
         boxShadow: featured ? 
           '0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.1)' : 
           '0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-        borderColor: featured ? 'black' : 'gray.200'
+        borderColor: featured ? 'black' : 'gray.200',
+        textDecoration: 'none'
+      }}
+      _focus={{
+        outline: '2px solid',
+        outlineColor: 'blue.500',
+        outlineOffset: '2px'
       }}
     >
       {featured && (
@@ -1735,15 +1748,9 @@ const BountyCard = ({ bounty, featured = false }: BountyCardProps) => {
         fontWeight="700"
         fontFamily="Poppins"
         letterSpacing="-0.01em"
-      >
-        <Link 
-          as={RouterLink} 
-          to={`/bounties/${bounty.id}`} 
           color="gray.800"
-          _hover={{ color: 'black', textDecoration: 'none' }}
         >
           {bounty.title}
-        </Link>
       </Heading>
       
       {featured ? (
@@ -1802,7 +1809,18 @@ const BountyCard = ({ bounty, featured = false }: BountyCardProps) => {
       >
         <HStack color="gray.500" fontSize={featured ? "sm" : "xs"} spacing={1}>
           <FiDollarSign size={featured ? 14 : 12} />
-          <Text fontFamily="Poppins" fontWeight="500">{featured ? bounty.payment : bounty.payment.split(' ')[0]}</Text>
+          {bounty.paymentAmount > 0 ? (
+            <AdaPrice 
+              amount={bounty.paymentAmount} 
+              size={featured ? "sm" : "xs"}
+              color="gray.500"
+              fontWeight="500"
+            />
+          ) : (
+            <Text fontFamily="Poppins" fontWeight="500">
+              {featured ? bounty.payment : bounty.payment.split(' ')[0]}
+            </Text>
+          )}
         </HStack>
         <HStack color="gray.500" fontSize={featured ? "sm" : "xs"} spacing={1}>
           <FiClock size={featured ? 14 : 12} />
@@ -1833,11 +1851,30 @@ const HackathonCard = ({ hackathon, featured = false }: HackathonCardProps) => {
       transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
       position="relative"
       overflow="hidden"
+      cursor="pointer"
       _hover={{
         transform: 'translateY(-7px)',
         boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
       }}
     >
+      {/* Clickable overlay that covers everything except the buttons */}
+      <Box
+        as={RouterLink}
+        to={`/hackathons/${hackathon.id}`}
+        position="absolute"
+        top={0}
+        left={0}
+        right={0}
+        bottom="60px" // Leave space for buttons
+        zIndex={1}
+        _hover={{ textDecoration: 'none' }}
+        _focus={{
+          outline: '2px solid',
+          outlineColor: 'blue.500',
+          outlineOffset: '2px'
+        }}
+      />
+      
       {featured && (
         <Box
           position="absolute"
@@ -1850,6 +1887,7 @@ const HackathonCard = ({ hackathon, featured = false }: HackathonCardProps) => {
           px={2}
           py={1}
           borderBottomLeftRadius="md"
+          zIndex={2}
         >
           FEATURED
         </Box>
@@ -1932,7 +1970,7 @@ const HackathonCard = ({ hackathon, featured = false }: HackathonCardProps) => {
         ))}
       </HStack>
       
-      <Flex justify="space-between" mt="auto" pt={3} borderTop="1px solid" borderColor="gray.100">
+      <Flex justify="space-between" mt="auto" pt={3} borderTop="1px solid" borderColor="gray.100" position="relative" zIndex={3}>
         <HStack>
           <Button 
             as="a" 

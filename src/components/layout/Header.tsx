@@ -120,7 +120,7 @@ const Header = () => {
   const [isWalletMenuOpen, setIsWalletMenuOpen] = useState(false);
   const [isRefreshingBalance, setIsRefreshingBalance] = useState(false);
 
-  // Listen for scroll to add shadow effect when page is scrolled
+  // Listen for scroll to add blur effect when page is scrolled
   useEffect(() => {
     const handleScroll = () => {
       if (window.scrollY > 10) {
@@ -212,129 +212,136 @@ const Header = () => {
       position="sticky" 
       top="0" 
       zIndex="1000" 
-      bg="white" 
+      bg={scrolled ? "rgba(255, 255, 255, 0.8)" : "white"}
+      backdropFilter={scrolled ? "blur(20px)" : "none"}
       borderBottom="1px solid"
-      borderColor={scrolled ? "gray.200" : "gray.100"}
-      boxShadow={scrolled ? "0 4px 20px -5px rgba(0,0,0,0.1), 0 2px 10px -5px rgba(0,0,0,0.05)" : "none"}
+      borderColor={scrolled ? "rgba(0, 0, 0, 0.1)" : "rgba(0, 0, 0, 0.05)"}
       width="100%"
       transition="all 0.3s ease"
-      backdropFilter={scrolled ? "blur(8px)" : "none"}
-      bgGradient="linear(to-r, white, gray.50, white)"
     >
       <Container maxW="container.xl" px={{ base: 4, md: 6 }}>
         <Flex 
-          h="70px" 
+          h="64px" 
           align="center"
           justify="space-between"
         >
           {/* Logo */}
           <Flex align="center" flex="1" justify="flex-start">
             <ChakraLink as={RouterLink} to="/" _hover={{ textDecoration: 'none' }}>
-              <Flex align="center">
+              <HStack spacing={3}>
                 <Box 
-                  bg="black" 
-                  color="white" 
-                  borderRadius="lg" 
-                  p={2} 
-                  mr={3}
+                  w="32px"
+                  h="32px"
+                  bg="linear-gradient(135deg, #000000 0%, #434343 100%)"
+                  borderRadius="8px"
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
-                  boxShadow="0 4px 10px rgba(0,0,0,0.2)"
-                  transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+                  transition="all 0.2s ease"
                   _hover={{
-                    transform: "translateY(-2px) scale(1.05)",
-                    boxShadow: "0 6px 15px rgba(0,0,0,0.2)"
+                    transform: "scale(1.05)",
                   }}
                 >
-                  <Icon as={FiLayers} boxSize={5} />
+                  <Icon as={FiLayers} boxSize={4} color="white" />
                 </Box>
                 <Heading 
                   as="h1" 
-                  fontSize="xl"
-                  fontWeight="800"
+                  fontSize="20px"
+                  fontWeight="700"
                   color="black"
-                  letterSpacing="-0.02em"
-                  bgGradient="linear(to-r, black, gray.700)"
-                  bgClip="text"
-                  transition="all 0.3s ease"
-                  _hover={{
-                    bgGradient: "linear(to-r, black, accent.500)",
-                    letterSpacing: "-0.03em"
-                  }}
+                  letterSpacing="-0.5px"
+                  fontFamily="system-ui, -apple-system, sans-serif"
                 >
                   Gigsy
                 </Heading>
-              </Flex>
+              </HStack>
             </ChakraLink>
           </Flex>
 
           {/* Desktop Navigation - Centered */}
-          <Flex justify="center" flex="2" display={{ base: 'none', md: 'flex' }}>
+          <Flex justify="center" flex="0 0 auto" display={{ base: 'none', lg: 'flex' }}>
             <HStack 
-              spacing={10}
-              justify="center"
-              h="100%"
-              mx="auto"
+              spacing={1}
+              bg="rgba(0, 0, 0, 0.04)"
+              borderRadius="12px"
+              p={1}
             >
               {NAV_ITEMS.map((navItem) => (
-                <Box
-                  key={navItem.label}
-                  position="relative"
-                  h="100%"
-                  display="flex"
-                  alignItems="center"
-                >
-                  <ChakraLink
-                    as={RouterLink}
-                    to={navItem.href ?? '#'}
-                    fontSize="sm"
-                    fontWeight="600"
-                    fontFamily="Poppins"
-                    color={isActive(navItem.href) ? 'black' : 'gray.600'}
-                    transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-                    position="relative"
-                    px={2}
-                    py={1}
-                    _hover={{
-                      textDecoration: 'none',
-                      color: 'black',
-                      transform: 'translateY(-1px)',
-                    }}
-                    display="flex"
-                    alignItems="center"
-                  >
-                    <Icon 
-                      as={navItem.icon} 
-                      mr={2} 
-                      boxSize={4}
-                      color={isActive(navItem.href) ? 'black' : 'gray.500'}
-                      transition="all 0.3s"
-                      _groupHover={{ transform: 'scale(1.1)' }}
-                    />
-                    {navItem.label}
-                  </ChakraLink>
-                  {/* Active indicator */}
-                  <Box
-                    position="absolute"
-                    height="2px"
-                    bg="black"
-                    bottom="0"
-                    left="0"
-                    right="0"
-                    opacity={isActive(navItem.href) ? 1 : 0}
-                    transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-                    transform={isActive(navItem.href) ? 'scaleX(1)' : 'scaleX(0)'}
-                    transformOrigin="center"
-                    borderRadius="full"
-                  />
+                <Box key={navItem.label} position="relative">
+                  {navItem.isSpecial ? (
+                    // Special Gigless button
+                    <ChakraLink
+                      as={RouterLink}
+                      to={navItem.href ?? '#'}
+                      bg="linear-gradient(135deg, #007AFF 0%, #5856D6 100%)"
+                      color="white"
+                      fontSize="14px"
+                      fontWeight="600"
+                      fontFamily="system-ui, -apple-system, sans-serif"
+                      px={4}
+                      py={2}
+                      borderRadius="8px"
+                      transition="all 0.2s ease"
+                      _hover={{
+                        textDecoration: 'none',
+                        transform: 'scale(1.02)',
+                        boxShadow: '0 4px 12px rgba(0, 122, 255, 0.3)',
+                      }}
+                      display="flex"
+                      alignItems="center"
+                      position="relative"
+                    >
+                      <Icon as={navItem.icon} mr={2} boxSize={4} />
+                      {navItem.label}
+                      <Box
+                        position="absolute"
+                        top="-2px"
+                        right="-2px"
+                        w="6px"
+                        h="6px"
+                        bg="#FF9500"
+                        borderRadius="full"
+                        border="1px solid white"
+                      />
+                    </ChakraLink>
+                  ) : (
+                    // Regular navigation items
+                    <ChakraLink
+                      as={RouterLink}
+                      to={navItem.href ?? '#'}
+                      fontSize="14px"
+                      fontWeight="500"
+                      fontFamily="system-ui, -apple-system, sans-serif"
+                      color={isActive(navItem.href) ? 'white' : 'rgba(0, 0, 0, 0.7)'}
+                      bg={isActive(navItem.href) ? 'black' : 'transparent'}
+                      px={4}
+                      py={2}
+                      borderRadius="8px"
+                      transition="all 0.2s ease"
+                      _hover={{
+                        textDecoration: 'none',
+                        color: isActive(navItem.href) ? 'white' : 'black',
+                        bg: isActive(navItem.href) ? 'black' : 'rgba(0, 0, 0, 0.06)',
+                      }}
+                      display="flex"
+                      alignItems="center"
+                    >
+                      <Icon 
+                        as={navItem.icon} 
+                        mr={2} 
+                        boxSize={4}
+                        opacity={0.8}
+                      />
+                      {navItem.label}
+                    </ChakraLink>
+                  )}
                 </Box>
               ))}
             </HStack>
           </Flex>
 
-          {/* Right Side - Auth & Action Buttons */}
-          <HStack spacing={4} flex="1" justify="flex-end">
+          {/* Right Side - Search, Create, Wallet, Profile */}
+          <HStack spacing={3} flex="1" justify="flex-end">
             {/* Search */}
             <Popover placement="bottom-end">
               <PopoverTrigger>
@@ -343,34 +350,47 @@ const Header = () => {
                   icon={<FiSearch />}
                   variant="ghost"
                   size="sm"
-                  colorScheme="gray"
-                  _hover={{ bg: 'gray.100' }}
-                  borderRadius="full"
+                  w="36px"
+                  h="36px"
+                  borderRadius="8px"
+                  color="rgba(0, 0, 0, 0.7)"
+                  _hover={{ 
+                    bg: 'rgba(0, 0, 0, 0.06)',
+                    color: 'black'
+                  }}
                   display={{ base: 'none', md: 'flex' }}
                 />
               </PopoverTrigger>
               <PopoverContent 
-                w="300px" 
-                p={2} 
-                borderRadius="xl" 
-                boxShadow="xl" 
+                w="320px" 
+                p={3} 
+                borderRadius="16px" 
+                boxShadow="0 10px 40px rgba(0, 0, 0, 0.15)" 
                 border="1px solid" 
-                borderColor="gray.200"
+                borderColor="rgba(0, 0, 0, 0.1)"
+                bg="white"
               >
                 <PopoverArrow />
-                <PopoverBody p={1}>
+                <PopoverBody p={0}>
                   <InputGroup size="md">
-                    <InputLeftElement pointerEvents="none">
-                      <FiSearch color="gray.400" />
+                    <InputLeftElement pointerEvents="none" h="44px">
+                      <FiSearch color="rgba(0, 0, 0, 0.4)" />
                     </InputLeftElement>
                     <Input 
-                      placeholder="Search for opportunities..." 
-                      borderRadius="md"
-                      variant="filled"
+                      placeholder="Search opportunities..." 
+                      borderRadius="12px"
+                      border="1px solid"
+                      borderColor="rgba(0, 0, 0, 0.1)"
+                      bg="rgba(0, 0, 0, 0.02)"
+                      h="44px"
+                      fontSize="14px"
                       _focus={{
-                        borderColor: 'black',
-                        boxShadow: '0 0 0 1px black',
+                        borderColor: '#007AFF',
+                        boxShadow: '0 0 0 3px rgba(0, 122, 255, 0.1)',
                         bg: 'white'
+                      }}
+                      _placeholder={{
+                        color: 'rgba(0, 0, 0, 0.4)'
                       }}
                     />
                   </InputGroup>
@@ -383,34 +403,32 @@ const Header = () => {
               <Menu>
                 <Tooltip label="Create new content" hasArrow placement="bottom" openDelay={500}>
                   <MenuButton
-                    as={Button}
+                    as={IconButton}
+                    aria-label="Create"
+                    icon={<FiPlus />}
                     size="sm"
-                    colorScheme="black"
                     bg="black"
                     color="white"
-                    leftIcon={<FiPlus />}
+                    w="36px"
+                    h="36px"
+                    borderRadius="8px"
                     _hover={{ 
-                      bg: 'gray.800',
-                      transform: "translateY(-1px)",
-                      boxShadow: "sm"
+                      bg: 'rgba(0, 0, 0, 0.8)',
+                      transform: "scale(1.02)",
                     }}
                     _active={{ bg: 'black' }}
-                    transition="all 0.2s"
-                    fontWeight="600"
+                    transition="all 0.2s ease"
                     display={{ base: 'none', md: 'flex' }}
-                    borderRadius="md"
-                  >
-                    Create
-                  </MenuButton>
+                  />
                 </Tooltip>
                 <MenuList
                   zIndex={1001}
                   bg="white"
                   borderWidth="1px"
-                  borderColor="gray.200"
-                  boxShadow="xl"
+                  borderColor="rgba(0, 0, 0, 0.1)"
+                  boxShadow="0 10px 40px rgba(0, 0, 0, 0.15)"
                   p={2}
-                  borderRadius="xl"
+                  borderRadius="16px"
                   minWidth="200px"
                 >
                   <MenuItem
@@ -418,13 +436,14 @@ const Header = () => {
                     to="/post-bounty"
                     icon={<FiBriefcase />}
                     fontWeight="500"
-                    color="gray.700"
+                    fontSize="14px"
+                    color="black"
                     bg="white"
-                    borderRadius="md"
+                    borderRadius="8px"
                     p={3}
                     mb={1}
-                    _hover={{ bg: 'gray.50', color: 'black' }}
-                    transition="all 0.2s"
+                    _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
+                    transition="all 0.2s ease"
                   >
                     Post a Bounty
                   </MenuItem>
@@ -433,13 +452,14 @@ const Header = () => {
                     to="/post-project"
                     icon={<FiCode />}
                     fontWeight="500"
-                    color="gray.700"
+                    fontSize="14px"
+                    color="black"
                     bg="white"
-                    borderRadius="md"
+                    borderRadius="8px"
                     p={3}
                     mb={1}
-                    _hover={{ bg: 'gray.50', color: 'black' }}
-                    transition="all 0.2s"
+                    _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
+                    transition="all 0.2s ease"
                   >
                     Post a Project
                   </MenuItem>
@@ -448,13 +468,14 @@ const Header = () => {
                     to="/post-grant"
                     icon={<FiDollarSign />}
                     fontWeight="500"
-                    color="gray.700"
+                    fontSize="14px"
+                    color="black"
                     bg="white"
-                    borderRadius="md"
+                    borderRadius="8px"
                     p={3}
                     mb={1}
-                    _hover={{ bg: 'gray.50', color: 'black' }}
-                    transition="all 0.2s"
+                    _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
+                    transition="all 0.2s ease"
                   >
                     Post a Grant
                   </MenuItem>
@@ -463,12 +484,13 @@ const Header = () => {
                     to="/post-hackathon"
                     icon={<FiCalendar />}
                     fontWeight="500"
-                    color="gray.700"
+                    fontSize="14px"
+                    color="black"
                     bg="white"
-                    borderRadius="md"
+                    borderRadius="8px"
                     p={3}
-                    _hover={{ bg: 'gray.50', color: 'black' }}
-                    transition="all 0.2s"
+                    _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
+                    transition="all 0.2s ease"
                   >
                     Post a Hackathon
                   </MenuItem>
@@ -476,67 +498,70 @@ const Header = () => {
               </Menu>
             )}
             
-            {/* Authenticated user: Show Profile Menu */}
+            {/* Authenticated user: Show Wallet & Profile */}
             {currentUser ? (
               <>
-                {/* Wallet Connect Button - Icon Only */}
+                {/* Wallet Connect Button */}
                 <Popover
                   isOpen={isWalletMenuOpen}
                   onClose={() => setIsWalletMenuOpen(false)}
                   placement="bottom-end"
                   closeOnBlur={true}
-                  gutter={2}
+                  gutter={8}
                 >
                   <PopoverTrigger>
                     <IconButton
                       aria-label="Wallet"
                       icon={wallet ? 
-                        <Image src={wallet.icon} boxSize="20px" alt={wallet.name} /> : 
-                        <FiCreditCard color="black" />
+                        <Image src={wallet.icon} boxSize="18px" alt={wallet.name} /> : 
+                        <FiCreditCard />
                       }
                       onClick={() => setIsWalletMenuOpen(!isWalletMenuOpen)}
                       size="sm"
-                      colorScheme={wallet ? "green" : "gray"}
-                      variant={wallet ? "solid" : "ghost"}
-                      borderRadius="md"
-                      display={{ base: 'none', md: 'flex' }}
+                      w="36px"
+                      h="36px"
+                      borderRadius="8px"
+                      bg={wallet ? "rgba(52, 199, 89, 0.1)" : "rgba(0, 0, 0, 0.04)"}
+                      color={wallet ? "#34C759" : "rgba(0, 0, 0, 0.7)"}
+                      border={wallet ? "1px solid rgba(52, 199, 89, 0.2)" : "1px solid transparent"}
                       _hover={{ 
-                        transform: "translateY(-1px)", 
-                        bg: wallet ? undefined : 'gray.100'
+                        transform: "scale(1.02)",
+                        bg: wallet ? "rgba(52, 199, 89, 0.15)" : "rgba(0, 0, 0, 0.06)"
                       }}
+                      display={{ base: 'none', md: 'flex' }}
+                      transition="all 0.2s ease"
                     />
                   </PopoverTrigger>
                   <PopoverContent
                     zIndex={1001}
                     bg="white"
                     borderWidth="1px"
-                    borderColor="gray.200"
-                    boxShadow="xl"
-                    p={2}
-                    borderRadius="xl"
-                    minWidth="220px"
+                    borderColor="rgba(0, 0, 0, 0.1)"
+                    boxShadow="0 10px 40px rgba(0, 0, 0, 0.15)"
+                    p={3}
+                    borderRadius="16px"
+                    minWidth="260px"
                   >
                     <PopoverArrow />
-                    <PopoverBody p={2}>
+                    <PopoverBody p={0}>
                       {wallet ? (
-                        <>
-                          <Box p={3} borderRadius="md" bg="gray.50" mb={2}>
+                        <VStack spacing={3} align="stretch">
+                          <Box p={3} borderRadius="12px" bg="rgba(0, 0, 0, 0.02)">
                             <HStack mb={2}>
-                              <Image src={wallet.icon} boxSize="24px" alt={wallet.name} />
-                              <Text fontWeight="bold" color="black">{wallet.name}</Text>
-                              <Badge colorScheme="green" ml="auto">Connected</Badge>
+                              <Image src={wallet.icon} boxSize="20px" alt={wallet.name} />
+                              <Text fontWeight="600" fontSize="14px" color="black">{wallet.name}</Text>
+                              <Badge colorScheme="green" fontSize="10px" px={2} py={1} borderRadius="6px">Connected</Badge>
                             </HStack>
-                            <Text fontSize="xs" color="gray.600" isTruncated>
-                              {walletAddress}
+                            <Text fontSize="12px" color="rgba(0, 0, 0, 0.6)" fontFamily="mono">
+                              {formatAddress(walletAddress)}
                             </Text>
                           </Box>
                           
-                          {/* Wallet Balance */}
-                          <Box p={3} borderRadius="md" bg="gray.50" mb={2}>
+                          <Box p={3} borderRadius="12px" bg="rgba(0, 0, 0, 0.02)">
                             <HStack justify="space-between">
-                              <Text fontSize="sm" fontWeight="medium" color="gray.700">Balance:</Text>
+                              <Text fontSize="14px" fontWeight="500" color="black">Balance</Text>
                               <HStack>
-                                <Text fontSize="sm" fontWeight="bold" color="black">
+                                <Text fontSize="14px" fontWeight="600" color="black">
                                   {formatAda(walletBalance)}
                                 </Text>
                                 <IconButton
@@ -546,7 +571,7 @@ const Header = () => {
                                   variant="ghost"
                                   isLoading={isRefreshingBalance}
                                   onClick={handleRefreshBalance}
-                                  color="black"
+                                  borderRadius="6px"
                                 />
                               </HStack>
                             </HStack>
@@ -557,122 +582,118 @@ const Header = () => {
                             as={RouterLink}
                             to="/profile"
                             fontWeight="500"
-                            color="gray.700"
+                            fontSize="14px"
+                            color="black"
                             bg="white"
-                            borderRadius="md"
-                            p={3}
-                            mb={2}
-                            _hover={{ bg: 'gray.50', color: 'black' }}
-                            transition="all 0.2s"
+                            borderRadius="8px"
+                            h="36px"
+                            _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
+                            transition="all 0.2s ease"
                             w="full"
                             variant="ghost"
                             justifyContent="flex-start"
-                            size="sm"
                             onClick={() => setIsWalletMenuOpen(false)}
                           >
                             Wallet Details
                           </Button>
-                          <Divider my={1} />
+                          <Divider />
                           <Button
                             onClick={() => {
                               handleDisconnectWallet();
                               setIsWalletMenuOpen(false);
                             }}
                             fontWeight="500"
-                            color="red.600"
+                            fontSize="14px"
+                            color="#FF3B30"
                             bg="white"
-                            borderRadius="md"
-                            p={3}
-                            _hover={{ bg: 'red.50' }}
-                            transition="all 0.2s"
+                            borderRadius="8px"
+                            h="36px"
+                            _hover={{ bg: 'rgba(255, 59, 48, 0.04)' }}
+                            transition="all 0.2s ease"
                             w="full"
                             variant="ghost"
                             justifyContent="flex-start"
-                            size="sm"
-                            mt={1}
                           >
-                            Disconnect Wallet
+                            Disconnect
                           </Button>
-                        </>
+                        </VStack>
                       ) : (
-                        <>
-                          <Text p={2} fontSize="sm" fontWeight="medium" color="gray.600">
-                            Select a wallet to connect:
+                        <VStack spacing={3} align="stretch">
+                          <Text fontSize="14px" fontWeight="500" color="black" mb={1}>
+                            Connect Wallet
                           </Text>
                           {installedWallets.length === 0 ? (
-                            <Text p={2} fontSize="sm" color="gray.500">
+                            <Text fontSize="13px" color="rgba(0, 0, 0, 0.6)">
                               No compatible wallets found. Please install a Cardano wallet.
                             </Text>
                           ) : (
-                            <VStack spacing={1} align="stretch">
-                              {installedWallets.map((walletOption) => (
-                                <Button
-                                  key={walletOption.name}
-                                  onClick={() => {
-                                    handleConnectWallet(walletOption.name);
-                                    setIsWalletMenuOpen(false);
-                                  }}
-                                  leftIcon={
-                                    <Image
-                                      src={walletOption.icon}
-                                      alt={walletOption.displayName}
-                                      boxSize="24px"
-                                    />
-                                  }
-                                  fontWeight="500"
-                                  color="gray.700"
-                                  bg="white"
-                                  borderRadius="md"
-                                  p={2}
-                                  _hover={{ bg: 'gray.50', color: 'black' }}
-                                  transition="all 0.2s"
-                                  size="md"
-                                  variant="ghost"
-                                  justifyContent="flex-start"
-                                >
-                                  {walletOption.displayName}
-                                </Button>
-                              ))}
-                            </VStack>
+                            installedWallets.map((walletOption) => (
+                              <Button
+                                key={walletOption.name}
+                                onClick={() => {
+                                  handleConnectWallet(walletOption.name);
+                                  setIsWalletMenuOpen(false);
+                                }}
+                                leftIcon={
+                                  <Image
+                                    src={walletOption.icon}
+                                    alt={walletOption.displayName}
+                                    boxSize="20px"
+                                  />
+                                }
+                                fontWeight="500"
+                                fontSize="14px"
+                                color="black"
+                                bg="white"
+                                borderRadius="8px"
+                                h="40px"
+                                _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
+                                transition="all 0.2s ease"
+                                variant="ghost"
+                                justifyContent="flex-start"
+                              >
+                                {walletOption.displayName}
+                              </Button>
+                            ))
                           )}
-                        </>
+                        </VStack>
                       )}
                     </PopoverBody>
                   </PopoverContent>
                 </Popover>
 
+                {/* Profile Menu */}
                 <Menu>
                   <MenuButton
                     as={Button}
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
-                    rounded="md"
-                    px={3}
-                    py={1.5}
-                    rightIcon={<ChevronDownIcon color="black" />}
-                    borderColor="gray.200"
+                    h="36px"
+                    px={2}
+                    borderRadius="8px"
+                    rightIcon={<ChevronDownIcon boxSize={4} color="rgba(0, 0, 0, 0.4)" />}
                     _hover={{ 
-                      bg: 'gray.50',
-                      borderColor: 'gray.300'
+                      bg: 'rgba(0, 0, 0, 0.04)'
                     }}
-                    _active={{ bg: 'gray.50' }}
-                    transition="all 0.2s"
+                    _active={{ bg: 'rgba(0, 0, 0, 0.06)' }}
+                    transition="all 0.2s ease"
                   >
                     {loading || profileLoading ? (
                       <ProfileLoadingStatus />
                     ) : (
                       <HStack spacing={2}>
                         <Avatar 
-                          size="xs" 
+                          size="sm" 
+                          w="28px"
+                          h="28px"
                           name={getUserDisplayName() || "User"} 
                           src={getUserAvatarUrl()} 
-                          borderRadius="full"
-                          boxShadow="0 0 0 2px white"
+                          borderRadius="6px"
                         />
                         <Text 
                           fontWeight="500" 
-                          fontSize="sm" 
-                          display={{ base: 'none', md: 'block' }}
+                          fontSize="14px" 
+                          display={{ base: 'none', lg: 'block' }}
                           color="black"
                         >
                           {getUserDisplayName()}
@@ -684,24 +705,25 @@ const Header = () => {
                     zIndex={1001} 
                     bg="white" 
                     borderWidth="1px"
-                    borderColor="gray.200" 
-                    boxShadow="xl"
+                    borderColor="rgba(0, 0, 0, 0.1)" 
+                    boxShadow="0 10px 40px rgba(0, 0, 0, 0.15)"
                     p={2}
-                    borderRadius="xl"
+                    borderRadius="16px"
                     minWidth="200px"
                   >
                     <MenuItem 
                       icon={<FiUser />} 
                       as={RouterLink} 
                       to="/profile"
-                      color="gray.700"
+                      color="black"
                       bg="white"
                       fontWeight="500"
-                      borderRadius="md"
+                      fontSize="14px"
+                      borderRadius="8px"
                       p={3}
                       mb={1}
-                      _hover={{ bg: 'gray.50', color: 'black' }}
-                      transition="all 0.2s"
+                      _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
+                      transition="all 0.2s ease"
                     >
                       My Profile
                     </MenuItem>
@@ -709,13 +731,14 @@ const Header = () => {
                       icon={<FiBriefcase />} 
                       as={RouterLink} 
                       to="/my-jobs"
-                      color="gray.700"
+                      color="black"
                       bg="white"
                       fontWeight="500"
-                      borderRadius="md"
+                      fontSize="14px"
+                      borderRadius="8px"
                       p={3}
-                      _hover={{ bg: 'gray.50', color: 'black' }}
-                      transition="all 0.2s"
+                      _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
+                      transition="all 0.2s ease"
                     >
                       My Jobs
                     </MenuItem>
@@ -723,15 +746,16 @@ const Header = () => {
                     <MenuItem 
                       icon={<FiLogOut />} 
                       onClick={handleLogout}
-                      color="gray.700"
+                      color="#FF3B30"
                       bg="white"
                       fontWeight="500"
-                      borderRadius="md"
+                      fontSize="14px"
+                      borderRadius="8px"
                       p={3}
-                      _hover={{ bg: 'red.50', color: 'red.600' }}
-                      transition="all 0.2s"
+                      _hover={{ bg: 'rgba(255, 59, 48, 0.04)' }}
+                      transition="all 0.2s ease"
                     >
-                      Log Out
+                      Sign Out
                     </MenuItem>
                   </MenuList>
                 </Menu>
@@ -744,18 +768,21 @@ const Header = () => {
                   to="/auth/login"
                   variant="ghost"
                   size="sm"
-                  fontWeight="600"
-                  fontFamily="Poppins"
-                  color="gray.700"
+                  h="36px"
+                  px={4}
+                  fontWeight="500"
+                  fontSize="14px"
+                  fontFamily="system-ui, -apple-system, sans-serif"
+                  color="rgba(0, 0, 0, 0.7)"
                   display={{ base: 'none', md: 'inline-flex' }}
+                  borderRadius="8px"
                   _hover={{
                     color: 'black',
-                    bg: 'gray.50'
+                    bg: 'rgba(0, 0, 0, 0.04)'
                   }}
-                  transition="all 0.2s"
-                  borderRadius="md"
+                  transition="all 0.2s ease"
                 >
-                  Login
+                  Sign In
                 </Button>
                 
                 {/* Sign Up Button */}
@@ -763,15 +790,19 @@ const Header = () => {
                   as={RouterLink}
                   to="/auth/signup"
                   size="sm"
+                  h="36px"
+                  px={4}
                   bg="black"
                   color="white"
-                  _hover={{
-                    bg: "gray.800",
-                    transform: 'translateY(-2px)',
-                    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-                  }}
+                  fontSize="14px"
                   fontWeight="600"
-                  transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+                  fontFamily="system-ui, -apple-system, sans-serif"
+                  borderRadius="8px"
+                  _hover={{
+                    bg: "rgba(0, 0, 0, 0.8)",
+                    transform: 'scale(1.02)',
+                  }}
+                  transition="all 0.2s ease"
                   display={{ base: 'none', md: 'flex' }}
                 >
                   Sign Up
@@ -781,65 +812,83 @@ const Header = () => {
 
             {/* Mobile menu button */}
             <IconButton
-              display={{ base: 'flex', md: 'none' }}
+              display={{ base: 'flex', lg: 'none' }}
               onClick={onOpen}
               icon={<HamburgerIcon />}
               variant="ghost"
               aria-label="Open Menu"
               size="sm"
-              _hover={{ bg: 'gray.50' }}
-              borderRadius="md"
+              w="36px"
+              h="36px"
+              borderRadius="8px"
+              color="rgba(0, 0, 0, 0.7)"
+              _hover={{ 
+                bg: 'rgba(0, 0, 0, 0.06)',
+                color: 'black'
+              }}
             />
           </HStack>
         </Flex>
       </Container>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer - iOS Style */}
       <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="xs">
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton color="black" />
-          <DrawerHeader borderBottomWidth="1px" bg="gray.50">
+        <DrawerOverlay bg="rgba(0, 0, 0, 0.4)" />
+        <DrawerContent bg="white" borderTopLeftRadius="20px" borderBottomLeftRadius="20px">
+          <DrawerCloseButton 
+            color="black" 
+            size="lg"
+            top={4}
+            right={4}
+            borderRadius="8px"
+            _hover={{ bg: 'rgba(0, 0, 0, 0.06)' }}
+          />
+          <DrawerHeader borderBottomWidth="1px" borderColor="rgba(0, 0, 0, 0.1)" bg="rgba(0, 0, 0, 0.02)" pt={6}>
             {currentUser && (loading || profileLoading) ? (
               <ProfileLoadingStatus />
             ) : (
-              <Flex align="center">
+              <HStack>
                 <Box 
-                  bg="black" 
-                  color="white" 
-                  borderRadius="md" 
-                  p={1.5} 
-                  mr={3}
+                  w="32px"
+                  h="32px"
+                  bg="linear-gradient(135deg, #000000 0%, #434343 100%)"
+                  borderRadius="8px"
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
                 >
-                  <Icon as={FiLayers} boxSize={4} />
+                  <Icon as={FiLayers} boxSize={4} color="white" />
                 </Box>
-                <Text fontWeight="bold" fontSize="lg" letterSpacing="-0.02em">Gigsy</Text>
-              </Flex>
+                <Text fontWeight="700" fontSize="18px" letterSpacing="-0.5px" color="black">Gigsy</Text>
+              </HStack>
             )}
           </DrawerHeader>
           <DrawerBody p={4}>
             {/* Search in mobile menu */}
             <InputGroup size="md" mb={6} mt={2}>
-              <InputLeftElement pointerEvents="none">
-                <FiSearch color="gray.400" />
+              <InputLeftElement pointerEvents="none" h="44px">
+                <FiSearch color="rgba(0, 0, 0, 0.4)" />
               </InputLeftElement>
               <Input 
                 placeholder="Search..." 
-                borderRadius="md"
-                variant="filled"
-                bg="gray.100"
+                borderRadius="12px"
+                border="1px solid"
+                borderColor="rgba(0, 0, 0, 0.1)"
+                bg="rgba(0, 0, 0, 0.02)"
+                h="44px"
+                fontSize="14px"
                 _focus={{
-                  borderColor: 'black',
-                  boxShadow: '0 0 0 1px black',
+                  borderColor: '#007AFF',
+                  boxShadow: '0 0 0 3px rgba(0, 122, 255, 0.1)',
                   bg: 'white'
+                }}
+                _placeholder={{
+                  color: 'rgba(0, 0, 0, 0.4)'
                 }}
               />
             </InputGroup>
             
-            <VStack align="start" spacing={1}>
+            <VStack align="start" spacing={2}>
               {/* Navigation Items */}
               {NAV_ITEMS.map((navItem) => (
                 <ChakraLink
@@ -848,192 +897,88 @@ const Header = () => {
                   to={navItem.href ?? '#'}
                   w="full"
                   p={3}
-                  rounded="md"
-                  fontWeight="600"
-                  fontFamily="Poppins"
-                  color={isActive(navItem.href) ? 'black' : 'gray.700'}
-                  bg={isActive(navItem.href) ? 'gray.100' : 'transparent'}
+                  borderRadius="12px"
+                  fontWeight={navItem.isSpecial ? "600" : "500"}
+                  fontSize="16px"
+                  fontFamily="system-ui, -apple-system, sans-serif"
+                  color={navItem.isSpecial ? 'white' : (isActive(navItem.href) ? 'white' : 'black')}
+                  bg={
+                    navItem.isSpecial ? 'linear-gradient(135deg, #007AFF 0%, #5856D6 100%)' : 
+                    (isActive(navItem.href) ? 'black' : 'transparent')
+                  }
                   _hover={{
                     textDecoration: 'none',
-                    bg: 'gray.50',
-                    color: 'black'
+                    bg: navItem.isSpecial ? 'linear-gradient(135deg, #0056CC 0%, #4A47B8 100%)' : 
+                        (isActive(navItem.href) ? 'black' : 'rgba(0, 0, 0, 0.04)'),
+                    transform: 'scale(1.01)'
                   }}
                   onClick={onClose}
                   display="flex"
                   alignItems="center"
+                  position="relative"
+                  transition="all 0.2s ease"
                 >
-                  <Icon as={navItem.icon} mr={3} boxSize={5} color={isActive(navItem.href) ? 'black' : 'gray.500'} />
+                  <Icon as={navItem.icon} mr={3} boxSize={5} opacity={0.9} />
                   {navItem.label}
+                  {navItem.isSpecial && (
+                    <Box
+                      position="absolute"
+                      top="8px"
+                      right="8px"
+                      w="6px"
+                      h="6px"
+                      bg="#FF9500"
+                      borderRadius="full"
+                      border="1px solid white"
+                    />
+                  )}
                 </ChakraLink>
               ))}
               
-              {/* Wallet Connect in Mobile Menu - Only for logged in users */}
-              {currentUser && (
-                <Box w="full" mt={4} mb={2}>
-                  <Text fontWeight="600" fontSize="xs" color="gray.500" mb={2} textTransform="uppercase" letterSpacing="wider" px={3}>
-                    Cardano Wallet
-                  </Text>
-                  {wallet ? (
-                    <Box p={3} borderRadius="md" bg="gray.50" borderWidth="1px" borderColor="gray.200">
-                      <HStack mb={2}>
-                        <Image src={wallet.icon} boxSize="24px" alt={wallet.name} />
-                        <Text fontWeight="bold" color="black">{wallet.name}</Text>
-                        <Badge colorScheme="green" ml="auto">Connected</Badge>
-                      </HStack>
-                      <Text fontSize="xs" color="gray.600" isTruncated mb={2}>
-                        {walletAddress}
-                      </Text>
-                      <Button
-                        size="sm"
-                        width="full"
-                        onClick={handleDisconnectWallet}
-                        colorScheme="red"
-                        variant="outline"
-                        mt={2}
-                      >
-                        Disconnect Wallet
-                      </Button>
-                    </Box>
-                  ) : (
-                    <VStack spacing={2}>
-                      <Text fontSize="sm" color="gray.600" px={3}>
-                        Connect your Cardano wallet to access premium features
-                      </Text>
-                      {installedWallets.map((walletOption) => (
-                        <Button
-                          key={walletOption.name}
-                          leftIcon={
-                            <Image src={walletOption.icon} boxSize="20px" alt={walletOption.displayName} />
-                          }
-                          onClick={() => {
-                            handleConnectWallet(walletOption.name);
-                            onClose();
-                          }}
-                          size="sm"
-                          width="full"
-                          variant="outline"
-                          justifyContent="flex-start"
-                          borderColor="gray.300"
-                        >
-                          Connect {walletOption.displayName}
-                        </Button>
-                      ))}
-                    </VStack>
-                  )}
-                </Box>
-              )}
-              
-              {/* Create Section in Mobile Menu - Only for logged in users */}
-              {currentUser && (
-                <Box w="full" mt={6} mb={2}>
-                  <Text fontWeight="600" fontSize="xs" color="gray.500" mb={2} textTransform="uppercase" letterSpacing="wider" px={3}>
-                    Create Content
-                  </Text>
-                  <VStack spacing={1} align="stretch">
-                    <Button
-                      as={RouterLink}
-                      to="/post-bounty"
-                      leftIcon={<FiBriefcase />}
-                      justifyContent="flex-start"
-                      variant="ghost"
-                      size="sm"
-                      fontWeight="500"
-                      onClick={onClose}
-                      p={3}
-                      color="gray.700"
-                      _hover={{ bg: 'gray.50', color: 'black' }}
-                    >
-                      Post a Bounty
-                    </Button>
-                    <Button
-                      as={RouterLink}
-                      to="/post-project"
-                      leftIcon={<FiCode />}
-                      justifyContent="flex-start"
-                      variant="ghost"
-                      size="sm"
-                      fontWeight="500"
-                      onClick={onClose}
-                      p={3}
-                      color="gray.700"
-                      _hover={{ bg: 'gray.50', color: 'black' }}
-                    >
-                      Post a Project
-                    </Button>
-                    <Button
-                      as={RouterLink}
-                      to="/post-grant"
-                      leftIcon={<FiDollarSign />}
-                      justifyContent="flex-start"
-                      variant="ghost"
-                      size="sm"
-                      fontWeight="500"
-                      onClick={onClose}
-                      p={3}
-                      color="gray.700"
-                      _hover={{ bg: 'gray.50', color: 'black' }}
-                    >
-                      Post a Grant
-                    </Button>
-                    <Button
-                      as={RouterLink}
-                      to="/post-hackathon"
-                      leftIcon={<FiCalendar />}
-                      justifyContent="flex-start"
-                      variant="ghost"
-                      size="sm"
-                      fontWeight="500"
-                      onClick={onClose}
-                      p={3}
-                      color="gray.700"
-                      _hover={{ bg: 'gray.50', color: 'black' }}
-                    >
-                      Post a Hackathon
-                    </Button>
-                  </VStack>
-                </Box>
-              )}
-              
               {/* Auth Section in Mobile Menu */}
-              <Box pt={6} w="full" mt={2}>
-                <Divider mb={6} />
+              <Box pt={6} w="full" mt={4}>
+                <Divider mb={6} borderColor="rgba(0, 0, 0, 0.1)" />
                 {currentUser ? (
                   <VStack spacing={3} align="stretch">
-                    <Flex 
-                      align="center" 
-                      mb={2} 
-                      p={3} 
-                      bg="gray.50" 
-                      borderRadius="md" 
+                    <Box 
+                      p={4} 
+                      bg="rgba(0, 0, 0, 0.02)" 
+                      borderRadius="12px" 
                       borderWidth="1px" 
-                      borderColor="gray.200"
+                      borderColor="rgba(0, 0, 0, 0.1)"
                     >
-                      <Avatar 
-                        size="sm" 
-                        name={getUserDisplayName()} 
-                        src={getUserAvatarUrl()} 
-                        mr={3}
-                      />
-                      <VStack align="start" spacing={0}>
-                        <Text fontWeight="600" fontSize="sm" color="black">
-                          {getUserDisplayName()}
-                        </Text>
-                        <Text fontSize="xs" color="gray.500">
-                          Profile & Settings
-                        </Text>
-                      </VStack>
-                    </Flex>
+                      <HStack>
+                        <Avatar 
+                          size="md" 
+                          name={getUserDisplayName()} 
+                          src={getUserAvatarUrl()} 
+                          borderRadius="8px"
+                        />
+                        <VStack align="start" spacing={0}>
+                          <Text fontWeight="600" fontSize="16px" color="black">
+                            {getUserDisplayName()}
+                          </Text>
+                          <Text fontSize="14px" color="rgba(0, 0, 0, 0.6)">
+                            Profile & Settings
+                          </Text>
+                        </VStack>
+                      </HStack>
+                    </Box>
                     
                     <Button 
                       as={RouterLink} 
                       to="/profile" 
                       w="full" 
+                      h="44px"
                       variant="outline" 
                       leftIcon={<FiUser />}
                       justifyContent="flex-start"
-                      borderColor="gray.200"
+                      borderColor="rgba(0, 0, 0, 0.1)"
+                      borderRadius="12px"
+                      fontSize="16px"
+                      fontWeight="500"
                       color="black"
-                      _hover={{ bg: "gray.50" }}
+                      _hover={{ bg: "rgba(0, 0, 0, 0.04)" }}
                       onClick={onClose}
                     >
                       My Profile
@@ -1045,14 +990,18 @@ const Header = () => {
                         onClose();
                       }} 
                       w="full" 
+                      h="44px"
                       leftIcon={<FiLogOut />}
                       justifyContent="flex-start"
-                      color="red.600"
+                      color="#FF3B30"
                       bg="transparent"
                       variant="ghost"
-                      _hover={{ bg: "red.50" }}
+                      borderRadius="12px"
+                      fontSize="16px"
+                      fontWeight="500"
+                      _hover={{ bg: "rgba(255, 59, 48, 0.04)" }}
                     >
-                      Log Out
+                      Sign Out
                     </Button>
                   </VStack>
                 ) : (
@@ -1061,25 +1010,31 @@ const Header = () => {
                       as={RouterLink} 
                       to="/auth/login" 
                       w="full" 
+                      h="44px"
                       variant="outline" 
-                      borderColor="gray.300"
+                      borderColor="rgba(0, 0, 0, 0.1)"
+                      borderRadius="12px"
+                      fontSize="16px"
+                      fontWeight="500"
                       color="black"
-                      _hover={{ bg: "gray.50" }}
-                      fontWeight="600"
-                      fontFamily="Poppins"
+                      _hover={{ bg: "rgba(0, 0, 0, 0.04)" }}
+                      fontFamily="system-ui, -apple-system, sans-serif"
                       onClick={onClose}
                     >
-                      Login
+                      Sign In
                     </Button>
                     <Button 
                       as={RouterLink} 
                       to="/auth/signup" 
                       w="full" 
+                      h="44px"
                       bg="black"
                       color="white"
-                      _hover={{ bg: "gray.800" }}
+                      borderRadius="12px"
+                      fontSize="16px"
                       fontWeight="600"
-                      fontFamily="Poppins"
+                      _hover={{ bg: "rgba(0, 0, 0, 0.8)" }}
+                      fontFamily="system-ui, -apple-system, sans-serif"
                       onClick={onClose}
                     >
                       Sign Up
@@ -1099,6 +1054,7 @@ interface NavItem {
   label: string;
   href?: string;
   icon: React.ComponentType;
+  isSpecial?: boolean;
 }
 
 const NAV_ITEMS: Array<NavItem> = [
@@ -1123,9 +1079,10 @@ const NAV_ITEMS: Array<NavItem> = [
     icon: FiCalendar,
   },
   {
-    label: 'Bounty Contract',
-    href: '/bounty-contract-test',
+    label: 'Gigless',
+    href: '/giggless-gamble',
     icon: FiDollarSign,
+    isSpecial: true,
   },
 ];
 

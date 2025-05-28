@@ -82,11 +82,14 @@ import {
   FiCheckCircle,
   FiEdit,
   FiAlertTriangle,
+  FiChevronRight,
+  FiChevronLeft,
 } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import WalletConnect from '../WalletConnect';
 import { useWallet } from '../../contexts/WalletContext';
 import SimpleTransaction from '../wallet/SimpleTransaction';
+import AdaPrice from '../AdaPrice';
 
 // Define the shared form field interface
 export interface FormField {
@@ -122,16 +125,21 @@ interface ContentPostFormProps {
 
 // Define steps for the form stepper
 const steps = [
-  { title: 'Basic Info', description: 'Core information' },
-  { title: 'Details', description: 'Additional details' },
-  { title: 'Description', description: 'Full description' },
-  { title: 'Submit', description: 'Review & submit' },
+  { title: 'Basic', description: 'Essential info' },
+  { title: 'Details', description: 'Specifics' },
+  { title: 'Content', description: 'Description' },
+  { title: 'Review', description: 'Final check' },
 ];
 
 // Framer motion animation variants
 const fadeIn = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.3 } }
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } }
+};
+
+const slideIn = {
+  hidden: { opacity: 0, x: 30 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.3, ease: "easeOut" } }
 };
 
 const MotionBox = motion(Box);
@@ -158,21 +166,24 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   const [transactionComplete, setTransactionComplete] = useState(false);
   const [transactionHash, setTransactionHash] = useState<string | null>(null);
   
-  // Enhanced color mode values for better visibility
-  const pageBg = 'white';
+  // iOS-inspired minimalist color scheme
+  const pageBg = '#fafafa';
   const cardBg = 'white';
-  const inputBg = 'white';
-  const borderColor = 'gray.300';
-  const highlightColor = 'black';
-  const textColor = 'black';
-  const formAccentColor = '#f9f9f9';
-  const stepBgActive = 'black';
+  const inputBg = '#f8f9fa';
+  const borderColor = '#e1e5e9';
+  const activeBorderColor = '#007AFF';
+  const highlightColor = '#007AFF';
+  const textColor = '#1a1a1a';
+  const secondaryTextColor = '#6b7280';
+  const labelColor = '#374151';
+  const placeholderColor = '#9ca3af';
+  const stepBgActive = '#007AFF';
   const stepColorActive = 'white';
-  const stepColor = 'black';
-  const stepBg = '#f0f0f0';
-  const dividerColor = 'gray.300';
-  const placeholderColor = 'gray.500';
-  const focusBorderColor = 'gray.800';
+  const stepColor = '#6b7280';
+  const stepBg = '#f3f4f6';
+  const dividerColor = '#e5e7eb';
+  const shadowColor = '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)';
+  const shadowColorHover = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
   
   // Initialize form data from fields
   const initialFormData: Record<string, any> = { termsAgreed: false };
@@ -396,6 +407,14 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
       navigate(redirectPath);
     } catch (error) {
       console.error(`Error posting ${contentType}:`, error);
+      
+      // Handle special case where parent component is showing a modal
+      if (error instanceof Error && error.message === 'MODAL_SHOWN') {
+        console.log('Parent component is showing modal, not displaying error');
+        setIsSubmitting(false); // Reset submitting state
+        return; // Don't show error toast, just exit
+      }
+      
       let errorMessage = `There was a problem submitting your ${contentType}. `;
       
       if (error instanceof Error) {
@@ -532,8 +551,8 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
       case 'skills':
       case 'tracks':
       case 'tags': return <FiTag />;
-      case 'min_price':
-      case 'max_price':
+      case 'payment_amount':
+      case 'paymentAmount':
       case 'funding_amount':
       case 'prize': return <FiDollarSign />;
       case 'participants': return <FiUser />;
@@ -551,41 +570,68 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
     switch (field.type) {
       case 'textarea':
         return (
-          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={4}>
-            <FormLabel display="flex" alignItems="center" color={textColor} fontWeight="600">
-              {fieldIcon && <Box color={textColor} mr={2}>{fieldIcon}</Box>}
-              <Box>{field.label}</Box>
+          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={6}>
+            <FormLabel 
+              color={labelColor} 
+              fontWeight="500" 
+              fontSize="sm" 
+              mb={3}
+              letterSpacing="0.025em"
+            >
+              {field.label}
+              {field.required && <Text as="span" color="red.400" ml={1}>*</Text>}
             </FormLabel>
             <Textarea
               name={field.id}
               value={formData[field.id]}
               onChange={handleChange}
               placeholder={field.placeholder}
-              minH="150px"
+              minH="120px"
               borderColor={borderColor}
               bg={inputBg}
               color={textColor}
-              focusBorderColor={focusBorderColor}
-              _hover={{ borderColor: highlightColor }}
+              borderRadius="12px"
+              border="1px solid"
+              focusBorderColor={activeBorderColor}
+              _hover={{ borderColor: activeBorderColor, bg: 'white' }}
               _placeholder={{ color: placeholderColor }}
-              boxShadow="sm"
+              boxShadow={shadowColor}
               transition="all 0.2s ease"
               _focus={{
-                boxShadow: "0 0 0 1px black",
-                borderColor: "black"
+                boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                borderColor: activeBorderColor,
+                bg: 'white'
               }}
+              fontSize="15px"
+              lineHeight="1.5"
+              px={4}
+              py={3}
             />
-            {field.helperText && !error && <FormHelperText color={textColor}>{field.helperText}</FormHelperText>}
-            {error && <FormHelperText color="red.500">{error}</FormHelperText>}
+            {field.helperText && !error && (
+              <FormHelperText color={secondaryTextColor} fontSize="xs" mt={2}>
+                {field.helperText}
+              </FormHelperText>
+            )}
+            {error && (
+              <FormHelperText color="red.500" fontSize="xs" mt={2}>
+                {error}
+              </FormHelperText>
+            )}
           </FormControl>
         );
       
       case 'select':
         return (
-          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={4}>
-            <FormLabel display="flex" alignItems="center" color={textColor} fontWeight="600">
-              {fieldIcon && <Box color={textColor} mr={2}>{fieldIcon}</Box>}
-              <Box>{field.label}</Box>
+          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={6}>
+            <FormLabel 
+              color={labelColor} 
+              fontWeight="500" 
+              fontSize="sm" 
+              mb={3}
+              letterSpacing="0.025em"
+            >
+              {field.label}
+              {field.required && <Text as="span" color="red.400" ml={1}>*</Text>}
             </FormLabel>
             <Select
               name={field.id}
@@ -594,14 +640,20 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               borderColor={borderColor}
               bg={inputBg}
               color={textColor}
-              focusBorderColor={focusBorderColor}
-              _hover={{ borderColor: highlightColor }}
-              boxShadow="sm"
+              borderRadius="12px"
+              border="1px solid"
+              focusBorderColor={activeBorderColor}
+              _hover={{ borderColor: activeBorderColor, bg: 'white' }}
+              boxShadow={shadowColor}
               transition="all 0.2s ease"
               _focus={{
-                boxShadow: "0 0 0 1px black",
-                borderColor: "black"
+                boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                borderColor: activeBorderColor,
+                bg: 'white'
               }}
+              fontSize="15px"
+              h="48px"
+              px={4}
             >
               {field.options?.map((option) => (
                 <option key={option} value={option}>
@@ -609,122 +661,208 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 </option>
               ))}
             </Select>
-            {field.helperText && !error && <FormHelperText color={textColor}>{field.helperText}</FormHelperText>}
-            {error && <FormHelperText color="red.500">{error}</FormHelperText>}
+            {field.helperText && !error && (
+              <FormHelperText color={secondaryTextColor} fontSize="xs" mt={2}>
+                {field.helperText}
+              </FormHelperText>
+            )}
+            {error && (
+              <FormHelperText color="red.500" fontSize="xs" mt={2}>
+                {error}
+              </FormHelperText>
+            )}
           </FormControl>
         );
       
       case 'switch':
         const isPremiumFeature = field.id === 'featured';
         return (
-          <FormControl key={field.id} mb={4}>
-            <FormLabel mb={2} display="flex" alignItems="center" color={textColor} fontWeight="600">
-              {fieldIcon && <Box color={isPremiumFeature ? "black" : textColor} mr={2}>{fieldIcon}</Box>}
-              <Box>{field.label}</Box>
-              {isPremiumFeature && <Badge ml={2} colorScheme="blackAlpha">(Premium)</Badge>}
+          <FormControl key={field.id} mb={6}>
+            <Box 
+              p={4} 
+              borderRadius="12px" 
+              bg={formData[field.id] ? 'blue.50' : inputBg}
+              border="2px solid" 
+              borderColor={formData[field.id] ? 'blue.200' : borderColor}
+              boxShadow={formData[field.id] ? '0 4px 12px rgba(0, 122, 255, 0.15)' : shadowColor}
+              transition="all 0.2s ease"
+              _hover={{ 
+                borderColor: formData[field.id] ? 'blue.300' : activeBorderColor, 
+                bg: formData[field.id] ? 'blue.100' : 'white',
+                transform: 'translateY(-1px)',
+                boxShadow: formData[field.id] ? '0 6px 20px rgba(0, 122, 255, 0.2)' : '0 4px 12px rgba(0, 0, 0, 0.1)'
+              }}
+            >
+              <HStack justify="space-between" align="center" mb={isPremiumFeature && formData[field.id] ? 3 : 0}>
+                <VStack align="start" spacing={1} flex={1}>
+                  <HStack>
+                    <FormLabel 
+                      color={labelColor} 
+                      fontWeight="500" 
+                      fontSize="sm" 
+                      mb={0}
+                      letterSpacing="0.025em"
+                    >
+                      {field.label}
             </FormLabel>
-            <HStack spacing={4}>
+                    {isPremiumFeature && <Badge colorScheme="blue" fontSize="xs" borderRadius="full">Premium</Badge>}
+                  </HStack>
+                  {field.helperText && (
+                    <FormHelperText color={secondaryTextColor} fontSize="xs" mt={0}>
+                      {field.helperText}
+                    </FormHelperText>
+                  )}
+                </VStack>
+                <HStack spacing={3}>
+                  <Box
+                    p={2}
+                    borderRadius="8px"
+                    bg={formData[field.id] ? 'blue.100' : 'gray.100'}
+                    border="1px solid"
+                    borderColor={formData[field.id] ? 'blue.300' : 'gray.300'}
+                    transition="all 0.2s ease"
+                  >
               <Switch
-                size="md"
+                      size="lg"
                 isChecked={formData[field.id]}
                 onChange={(e) => handleSwitchChange(field.id, e.target.checked)}
-                colorScheme="black"
-                sx={{
-                  '& .chakra-switch__track': {
-                    bg: 'gray.300',
-                  },
-                  '& .chakra-switch__thumb': {
-                    bg: 'white',
-                  },
-                  '&[data-checked]': {
-                    '& .chakra-switch__track': {
-                      bg: isPremiumFeature ? 'black' : 'black',
-                    }
-                  }
-                }}
+                      colorScheme="blue"
               />
+                  </Box>
               {isPremiumFeature && formData[field.id] && !wallet && (
-                <WalletConnect buttonText="Connect Wallet" showBalance={false} />
+                    <WalletConnect buttonText="Connect" showBalance={false} />
               )}
             </HStack>
-            {field.helperText && (
-              <FormHelperText color={textColor} mt={2} display="flex" alignItems="center">
-                <Icon as={FiInfo} mr={1} color={isPremiumFeature ? "black" : "gray.500"} />
-                {field.helperText}
-              </FormHelperText>
-            )}
+              </HStack>
+              
             {isPremiumFeature && formData[field.id] && (
               <Collapse in={formData[field.id]} animateOpacity>
-                <Box mt={3} p={3} bg="gray.50" borderRadius="md" borderWidth="1px" borderColor="gray.200">
+                  <Box mt={3} p={3} bg="white" borderRadius="8px" border="1px solid" borderColor={dividerColor}>
                   <VStack align="start" spacing={2}>
                     <Flex align="center">
-                      <Icon as={FiStar} color="black" mr={2} />
-                      <Text fontWeight="medium" color="black">Premium Feature Benefits:</Text>
+                        <Icon as={FiStar} color={highlightColor} mr={2} />
+                        <Text fontWeight="500" color={textColor} fontSize="sm">Premium Benefits</Text>
                     </Flex>
-                    <Text fontSize="sm" color="black">• Prominent placement on listings page</Text>
-                    <Text fontSize="sm" color="black">• Higher visibility to all users</Text>
-                    <Text fontSize="sm" color="black">• Increased engagement and responses</Text>
+                      <Text fontSize="xs" color={secondaryTextColor}>• Priority placement in listings</Text>
+                      <Text fontSize="xs" color={secondaryTextColor}>• Enhanced visibility to users</Text>
+                      <Text fontSize="xs" color={secondaryTextColor}>• Increased engagement rates</Text>
                     {wallet ? (
                       <HStack mt={1}>
                         <Icon as={FiCheck} color="green.500" />
-                        <Text fontSize="sm" color="green.600">Wallet connected: {wallet.name}</Text>
+                          <Text fontSize="xs" color="green.600">Wallet connected: {wallet.name}</Text>
                       </HStack>
                     ) : (
-                      <Text fontSize="sm" color="black" mt={1}>
-                        Requires Cardano wallet connection to process payment
+                        <Text fontSize="xs" color={secondaryTextColor} mt={1}>
+                          Connect wallet to enable premium features
                       </Text>
                     )}
                   </VStack>
                 </Box>
               </Collapse>
             )}
+            </Box>
           </FormControl>
         );
       
       case 'number':
+        const isPaymentField = field.id.toLowerCase().includes('payment') || field.id.toLowerCase().includes('amount');
+        const paymentAmount = parseFloat(formData[field.id]) || 0;
+        
         return (
-          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={4}>
-            <FormLabel display="flex" alignItems="center" color={textColor} fontWeight="600">
-              {fieldIcon && <Box color={textColor} mr={2}>{fieldIcon}</Box>}
-              <Box>{field.label}</Box>
+          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={6}>
+            <FormLabel 
+              color={labelColor} 
+              fontWeight="500" 
+              fontSize="sm" 
+              mb={3}
+              letterSpacing="0.025em"
+            >
+              {field.label}
+              {field.required && <Text as="span" color="red.400" ml={1}>*</Text>}
             </FormLabel>
             <NumberInput
               min={0}
               value={formData[field.id]}
               onChange={(value) => handleNumberChange(field.id, value)}
-              borderColor={borderColor}
-              boxShadow="sm"
             >
               <NumberInputField 
                 bg={inputBg}
                 color={textColor}
-                _hover={{ borderColor: highlightColor }}
                 borderColor={borderColor}
+                borderRadius="12px"
+                border="1px solid"
+                h="48px"
+                fontSize="15px"
+                px={4}
+                _hover={{ borderColor: activeBorderColor, bg: 'white' }}
                 transition="all 0.2s ease"
+                boxShadow={shadowColor}
                 _focus={{
-                  boxShadow: "0 0 0 1px black",
-                  borderColor: "black"
+                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  borderColor: activeBorderColor,
+                  bg: 'white'
                 }}
               />
               <NumberInputStepper>
-                <NumberIncrementStepper color={textColor} />
-                <NumberDecrementStepper color={textColor} />
+                <NumberIncrementStepper color={secondaryTextColor} />
+                <NumberDecrementStepper color={secondaryTextColor} />
               </NumberInputStepper>
             </NumberInput>
-            {field.helperText && !error && <FormHelperText color={textColor}>{field.helperText}</FormHelperText>}
-            {error && <FormHelperText color="red.500">{error}</FormHelperText>}
+            
+            {/* Show USD conversion for payment fields */}
+            {isPaymentField && paymentAmount > 0 && (
+              <Box mt={2} p={2} bg="blue.50" borderRadius="8px" border="1px solid" borderColor="blue.200">
+                <HStack spacing={2}>
+                  <Icon as={FiDollarSign} color="blue.500" />
+                  <Text fontSize="sm" color="blue.700" fontWeight="500">
+                    USD Equivalent:
+                  </Text>
+                  <AdaPrice 
+                    amount={paymentAmount} 
+                    showUsdOnly={true}
+                    size="sm"
+                    color="blue.700"
+                    fontWeight="600"
+                  />
+                </HStack>
+              </Box>
+            )}
+            
+            {field.helperText && !error && (
+              <FormHelperText color={secondaryTextColor} fontSize="xs" mt={2}>
+                {field.helperText}
+              </FormHelperText>
+            )}
+            {error && (
+              <FormHelperText color="red.500" fontSize="xs" mt={2}>
+                {error}
+              </FormHelperText>
+            )}
           </FormControl>
         );
       
       case 'price':
         return (
-          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={4}>
-            <FormLabel display="flex" alignItems="center" color={textColor} fontWeight="600">
-              {fieldIcon && <Box color={textColor} mr={2}>{fieldIcon}</Box>}
-              <Box>{field.label}</Box>
+          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={6}>
+            <FormLabel 
+              color={labelColor} 
+              fontWeight="500" 
+              fontSize="sm" 
+              mb={3}
+              letterSpacing="0.025em"
+            >
+              {field.label}
+              {field.required && <Text as="span" color="red.400" ml={1}>*</Text>}
             </FormLabel>
             <InputGroup>
-              <InputLeftAddon children={<FiDollarSign color="black" />} bg="gray.100" color="black" />
+              <InputLeftAddon 
+                children={<FiDollarSign color={highlightColor} />} 
+                bg={inputBg} 
+                color={highlightColor}
+                borderColor={borderColor}
+                borderRadius="12px 0 0 12px"
+                h="48px"
+              />
               <Input
                 name={field.id}
                 type="number"
@@ -734,31 +872,48 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                focusBorderColor={focusBorderColor}
-                _hover={{ borderColor: highlightColor }}
+                borderRadius="0 12px 12px 0"
+                h="48px"
+                fontSize="15px"
+                _hover={{ borderColor: activeBorderColor, bg: 'white' }}
                 _placeholder={{ color: placeholderColor }}
-                boxShadow="sm"
+                boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: "0 0 0 1px black",
-                  borderColor: "black"
+                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  borderColor: activeBorderColor,
+                  bg: 'white'
                 }}
               />
             </InputGroup>
-            {field.helperText && !error && <FormHelperText color={textColor}>{field.helperText}</FormHelperText>}
-            {error && <FormHelperText color="red.500">{error}</FormHelperText>}
+            {field.helperText && !error && (
+              <FormHelperText color={secondaryTextColor} fontSize="xs" mt={2}>
+                {field.helperText}
+              </FormHelperText>
+            )}
+            {error && (
+              <FormHelperText color="red.500" fontSize="xs" mt={2}>
+                {error}
+              </FormHelperText>
+            )}
           </FormControl>
         );
       
       case 'date':
         return (
-          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={4}>
-            <FormLabel display="flex" alignItems="center" color={textColor} fontWeight="600">
-              {fieldIcon && <Box color={textColor} mr={2}>{fieldIcon}</Box>}
-              <Box>{field.label}</Box>
+          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={6}>
+            <FormLabel 
+              color={labelColor} 
+              fontWeight="500" 
+              fontSize="sm" 
+              mb={3}
+              letterSpacing="0.025em"
+            >
+              {field.label}
+              {field.required && <Text as="span" color="red.400" ml={1}>*</Text>}
             </FormLabel>
             <InputGroup>
-              <InputLeftElement pointerEvents="none" color="black">
+              <InputLeftElement pointerEvents="none" color={secondaryTextColor} h="48px">
                 <FiCalendar />
               </InputLeftElement>
               <Input
@@ -770,31 +925,48 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                focusBorderColor={focusBorderColor}
-                _hover={{ borderColor: highlightColor }}
-                boxShadow="sm"
+                borderRadius="12px"
+                h="48px"
+                fontSize="15px"
+                _hover={{ borderColor: activeBorderColor, bg: 'white' }}
+                boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: "0 0 0 1px black",
-                  borderColor: "black"
+                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  borderColor: activeBorderColor,
+                  bg: 'white'
                 }}
               />
             </InputGroup>
-            {field.helperText && !error && <FormHelperText color={textColor}>{field.helperText}</FormHelperText>}
-            {error && <FormHelperText color="red.500">{error}</FormHelperText>}
+            {field.helperText && !error && (
+              <FormHelperText color={secondaryTextColor} fontSize="xs" mt={2}>
+                {field.helperText}
+              </FormHelperText>
+            )}
+            {error && (
+              <FormHelperText color="red.500" fontSize="xs" mt={2}>
+                {error}
+              </FormHelperText>
+            )}
           </FormControl>
         );
       
       // Default: text, email, url inputs
       default:
         return (
-          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={4}>
-            <FormLabel display="flex" alignItems="center" color={textColor} fontWeight="600">
-              {fieldIcon && <Box color={textColor} mr={2}>{fieldIcon}</Box>}
-              <Box>{field.label}</Box>
+          <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={6}>
+            <FormLabel 
+              color={labelColor} 
+              fontWeight="500" 
+              fontSize="sm" 
+              mb={3}
+              letterSpacing="0.025em"
+            >
+              {field.label}
+              {field.required && <Text as="span" color="red.400" ml={1}>*</Text>}
             </FormLabel>
             <InputGroup>
-              <InputLeftElement pointerEvents="none" color="black">
+              <InputLeftElement pointerEvents="none" color={secondaryTextColor} h="48px">
                 {fieldIcon}
               </InputLeftElement>
               <Input
@@ -807,19 +979,30 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                focusBorderColor={focusBorderColor}
-                _hover={{ borderColor: highlightColor }}
+                borderRadius="12px"
+                h="48px"
+                fontSize="15px"
+                _hover={{ borderColor: activeBorderColor, bg: 'white' }}
                 _placeholder={{ color: placeholderColor }}
-                boxShadow="sm"
+                boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: "0 0 0 1px black",
-                  borderColor: "black"
+                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  borderColor: activeBorderColor,
+                  bg: 'white'
                 }}
               />
             </InputGroup>
-            {field.helperText && !error && <FormHelperText color={textColor}>{field.helperText}</FormHelperText>}
-            {error && <FormHelperText color="red.500">{error}</FormHelperText>}
+            {field.helperText && !error && (
+              <FormHelperText color={secondaryTextColor} fontSize="xs" mt={2}>
+                {field.helperText}
+              </FormHelperText>
+            )}
+            {error && (
+              <FormHelperText color="red.500" fontSize="xs" mt={2}>
+                {error}
+              </FormHelperText>
+            )}
           </FormControl>
         );
     }
@@ -844,9 +1027,26 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
         <ModalHeader color="black">Feature Your {contentType.charAt(0).toUpperCase() + contentType.slice(1)}</ModalHeader>
         {!isSubmitting && <ModalCloseButton />}
         <ModalBody pb={6}>
-          <Text mb={4} color="black">
+          <VStack spacing={3} align="start" mb={4}>
+            <Text color="black">
             To feature your {contentType}, a payment of 150 ADA is required. This payment ensures your content gets premium placement.
           </Text>
+            <Box p={3} bg="blue.50" borderRadius="8px" border="1px solid" borderColor="blue.200">
+              <HStack spacing={2}>
+                <Icon as={FiDollarSign} color="blue.500" />
+                <Text fontSize="sm" color="blue.700" fontWeight="500">
+                  USD Equivalent:
+                </Text>
+                <AdaPrice 
+                  amount={150} 
+                  showUsdOnly={true}
+                  size="sm"
+                  color="blue.700"
+                  fontWeight="600"
+                />
+              </HStack>
+            </Box>
+          </VStack>
           
           <SimpleTransaction 
             mode="feature" 
@@ -876,61 +1076,120 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   );
 
   return (
-    <Box py={8} bg={pageBg} width="100%">
-      <Container maxW="container.xl">
-        <Box mb={8} textAlign="center">
-          <Heading as="h1" size="xl" mb={2} color={textColor}>
+    <Box py={12} bg={pageBg} width="100%" minH="100vh">
+      <Container maxW="container.lg">
+        <MotionBox
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
+          mb={12} 
+          textAlign="center"
+        >
+          <Heading 
+            as="h1" 
+            size="2xl" 
+            mb={4} 
+            color={textColor}
+            fontWeight="700"
+            letterSpacing="-0.025em"
+          >
             {title}
           </Heading>
-          <Text fontSize="lg" color={textColor}>
+          <Text fontSize="lg" color={secondaryTextColor} fontWeight="400">
             {subtitle}
           </Text>
-        </Box>
+        </MotionBox>
 
-        {/* Stepper */}
-        <Box mb={8} px={{ base: 4, md: 8 }}>
-          <Stepper colorScheme="blackAlpha" size="md" index={activeStep} gap="0">
+        {/* iOS-style Progress Stepper */}
+        <MotionBox
+          variants={slideIn}
+          initial="hidden"
+          animate="visible"
+          mb={10}
+          px={{ base: 4, md: 0 }}
+        >
+          <Box 
+            bg="white" 
+            borderRadius="16px" 
+            p={6} 
+            boxShadow={shadowColor}
+            border="1px solid"
+            borderColor={borderColor}
+          >
+            <HStack spacing={0} justify="space-between">
             {steps.map((step, index) => (
-              <Step key={index} onClick={() => index < activeStep && setActiveStep(index)}>
-                <StepIndicator
-                  cursor={index < activeStep ? 'pointer' : 'default'}
+                <React.Fragment key={index}>
+                  <VStack spacing={3} flex={1} align="center">
+                    <Box
+                      w="40px"
+                      h="40px"
+                      borderRadius="full"
                   bg={index <= activeStep ? stepBgActive : stepBg}
                   color={index <= activeStep ? stepColorActive : stepColor}
-                >
-                  <StepStatus
-                    complete={<StepIcon />}
-                    incomplete={<StepNumber />}
-                    active={<StepNumber />}
-                  />
-                </StepIndicator>
-                <Box flexShrink="0">
-                  <StepTitle color={textColor} fontWeight="600">{step.title}</StepTitle>
-                  <StepDescription color={textColor}>{step.description}</StepDescription>
+                      display="flex"
+                      alignItems="center"
+                      justifyContent="center"
+                      fontWeight="600"
+                      fontSize="sm"
+                      transition="all 0.3s ease"
+                      cursor={index < activeStep ? 'pointer' : 'default'}
+                      onClick={() => index < activeStep && setActiveStep(index)}
+                      _hover={index < activeStep ? { transform: 'scale(1.05)' } : {}}
+                    >
+                      {index < activeStep ? <FiCheck /> : index + 1}
                 </Box>
-                <StepSeparator />
-              </Step>
-            ))}
-          </Stepper>
+                    <VStack spacing={1} align="center">
+                      <Text 
+                        fontSize="sm" 
+                        fontWeight="600" 
+                        color={index <= activeStep ? textColor : secondaryTextColor}
+                      >
+                        {step.title}
+                      </Text>
+                      <Text 
+                        fontSize="xs" 
+                        color={secondaryTextColor}
+                        textAlign="center"
+                      >
+                        {step.description}
+                      </Text>
+                    </VStack>
+                  </VStack>
+                  {index < steps.length - 1 && (
+                    <Box
+                      flex="0 0 auto"
+                      w="40px"
+                      h="2px"
+                      bg={index < activeStep ? stepBgActive : stepBg}
+                      mx={2}
+                      borderRadius="full"
+                      transition="all 0.3s ease"
+                    />
+                  )}
+                </React.Fragment>
+              ))}
+            </HStack>
         </Box>
+        </MotionBox>
 
+        <MotionBox
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
+        >
         <Card 
           bg={cardBg} 
-          boxShadow="lg" 
-          borderRadius="xl" 
+            boxShadow={shadowColorHover} 
+            borderRadius="20px" 
           borderWidth="1px" 
           borderColor={borderColor}
           overflow="hidden"
           transition="all 0.3s ease"
-          _hover={{
-            boxShadow: "xl",
-            transform: "translateY(-2px)"
-          }}
         >
           <CardBody p={0}>
             <form onSubmit={handleSubmit}>
               <Tabs 
-                variant="enclosed" 
-                colorScheme="blackAlpha" 
+                  variant="unstyled" 
                 index={activeTab}
                 onChange={(index) => {
                   setActiveTab(index);
@@ -938,110 +1197,127 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 }}
               >
                 <TabList 
-                  bg={formAccentColor} 
-                  borderBottomWidth="2px" 
+                    bg={inputBg} 
+                    borderBottomWidth="1px" 
                   borderBottomColor={borderColor}
+                    p={2}
+                    gap={1}
                 >
                   <Tab 
-                    fontWeight="semibold"
-                    color={textColor}
-                    position="relative"
+                      fontWeight="500"
+                      color={secondaryTextColor}
+                      fontSize="sm"
+                      borderRadius="12px"
+                      px={4}
+                      py={2}
                     transition="all 0.2s ease"
                     _selected={{ 
                       color: highlightColor, 
-                      bg: cardBg,
-                      borderBottomWidth: '2px', 
-                      borderColor: highlightColor 
+                        bg: 'white',
+                        boxShadow: shadowColor
                     }}
                     _hover={{
-                      color: "gray.900",
-                      bg: "gray.50"
+                        color: textColor,
+                        bg: 'white'
                     }}
                   >
-                    <Icon as={FiUser} mr={2} color="currentColor" />
-                    Basic Information
+                      Basic
                   </Tab>
                   <Tab 
-                    fontWeight="semibold"
-                    color={textColor}
-                    position="relative"
+                      fontWeight="500"
+                      color={secondaryTextColor}
+                      fontSize="sm"
+                      borderRadius="12px"
+                      px={4}
+                      py={2}
                     transition="all 0.2s ease"
                     _selected={{ 
                       color: highlightColor, 
-                      bg: cardBg,
-                      borderBottomWidth: '2px', 
-                      borderColor: highlightColor 
+                        bg: 'white',
+                        boxShadow: shadowColor
                     }}
                     _hover={{
-                      color: "gray.900",
-                      bg: "gray.50"
+                        color: textColor,
+                        bg: 'white'
                     }}
                   >
-                    <Icon as={FiList} mr={2} color="currentColor" />
                     Details
                   </Tab>
                   <Tab 
-                    fontWeight="semibold"
-                    color={textColor}
-                    position="relative"
+                      fontWeight="500"
+                      color={secondaryTextColor}
+                      fontSize="sm"
+                      borderRadius="12px"
+                      px={4}
+                      py={2}
                     transition="all 0.2s ease"
                     _selected={{ 
                       color: highlightColor, 
-                      bg: cardBg,
-                      borderBottomWidth: '2px', 
-                      borderColor: highlightColor 
+                        bg: 'white',
+                        boxShadow: shadowColor
                     }}
                     _hover={{
-                      color: "gray.900",
-                      bg: "gray.50"
+                        color: textColor,
+                        bg: 'white'
                     }}
                   >
-                    <Icon as={FiFileText} mr={2} color="currentColor" />
-                    Description
+                      Content
                   </Tab>
                   <Tab 
-                    fontWeight="semibold"
-                    color={textColor}
-                    position="relative"
+                      fontWeight="500"
+                      color={secondaryTextColor}
+                      fontSize="sm"
+                      borderRadius="12px"
+                      px={4}
+                      py={2}
                     transition="all 0.2s ease"
                     _selected={{ 
                       color: highlightColor, 
-                      bg: cardBg,
-                      borderBottomWidth: '2px', 
-                      borderColor: highlightColor 
+                        bg: 'white',
+                        boxShadow: shadowColor
                     }}
                     _hover={{
-                      color: "gray.900",
-                      bg: "gray.50"
+                        color: textColor,
+                        bg: 'white'
                     }}
                   >
-                    <Icon as={FiCheckSquare} mr={2} color="currentColor" />
-                    Submit
+                      Review
                   </Tab>
                 </TabList>
                 
                 <TabPanels>
                   {/* Tab 1: Basic Information */}
-                  <TabPanel p={{ base: 4, md: 8 }}>
+                  <TabPanel p={{ base: 6, md: 10 }}>
                     <MotionBox
                       variants={fadeIn}
                       initial="hidden"
                       animate="visible"
                     >
                       <VStack spacing={8} align="stretch">
-                        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={8}>
+                        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
                           {fields.basic.map(renderField)}
                         </SimpleGrid>
-                        <Box display="flex" justifyContent="flex-end">
+                        <Box display="flex" justifyContent="flex-end" pt={4}>
                           <Button 
-                            bg="black"
+                            bg={highlightColor}
                             color="white"
                             onClick={nextTab}
                             size="lg"
-                            rightIcon={<Icon as={FiCheck} />}
-                            _hover={{ bg: "black", opacity: 0.8 }}
+                            borderRadius="12px"
+                            px={8}
+                            py={6}
+                            fontSize="15px"
+                            fontWeight="600"
+                            rightIcon={<Icon as={FiChevronRight} />}
+                            _hover={{ 
+                              bg: highlightColor, 
+                              opacity: 0.9,
+                              transform: "translateY(-1px)",
+                              boxShadow: shadowColorHover
+                            }}
+                            transition="all 0.2s ease"
                           >
-                            Next: Details
+                            Continue
                           </Button>
                         </Box>
                       </VStack>
@@ -1049,48 +1325,62 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                   </TabPanel>
                   
                   {/* Tab 2: Details */}
-                  <TabPanel p={{ base: 4, md: 8 }}>
+                  <TabPanel p={{ base: 6, md: 10 }}>
                     <MotionBox
                       variants={fadeIn}
                       initial="hidden"
                       animate="visible"
                     >
                       <VStack spacing={8} align="stretch">
-                        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={8}>
+                        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
                           {fields.details.map(renderField)}
                         </SimpleGrid>
-                        <Box display="flex" justifyContent="space-between">
+                        <HStack justify="space-between" pt={4}>
                           <Button 
                             variant="outline"
                             onClick={prevTab}
                             size="lg"
-                            borderColor="black"
+                            borderColor={borderColor}
+                            color={secondaryTextColor}
+                            borderRadius="12px"
+                            px={8}
+                            py={6}
+                            fontSize="15px"
+                            fontWeight="500"
+                            leftIcon={<Icon as={FiChevronLeft} />}
                             transition="all 0.2s ease"
                             _hover={{
-                              bg: "gray.50",
+                              bg: inputBg,
+                              borderColor: activeBorderColor,
+                              color: textColor,
                               transform: "translateY(-1px)",
-                              boxShadow: "sm"
+                              boxShadow: shadowColor
                             }}
                           >
                             Back
                           </Button>
                           <Button 
-                            bg="black"
+                            bg={highlightColor}
                             color="white"
                             onClick={nextTab}
                             size="lg"
-                            rightIcon={<Icon as={FiCheck} />}
+                            borderRadius="12px"
+                            px={8}
+                            py={6}
+                            fontSize="15px"
+                            fontWeight="600"
+                            rightIcon={<Icon as={FiChevronRight} />}
                             _hover={{ 
-                              bg: "black", 
+                              bg: highlightColor, 
                               opacity: 0.9,
                               transform: "translateY(-1px)",
-                              boxShadow: "md"
+                              boxShadow: shadowColorHover
                             }}
                             transition="all 0.2s ease"
                           >
-                            Next: Description
+                            Continue
                           </Button>
-                        </Box>
+                        </HStack>
                       </VStack>
                     </MotionBox>
                   </TabPanel>
@@ -1165,11 +1455,12 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                     >
                       <VStack spacing={8} align="stretch">
                         <Box 
-                          bg={formAccentColor} 
+                          bg={inputBg} 
                           p={6} 
-                          borderRadius="md" 
+                          borderRadius="16px" 
                           borderWidth="1px"
                           borderColor={borderColor}
+                          boxShadow={shadowColor}
                         >
                           <Heading size="md" mb={6} color={textColor}>
                             <Flex align="center">
@@ -1336,6 +1627,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
             </form>
           </CardBody>
         </Card>
+        </MotionBox>
 
         {/* Add the payment modal renderer */}
         {renderPaymentModal()}

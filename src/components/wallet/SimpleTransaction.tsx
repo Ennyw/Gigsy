@@ -148,46 +148,20 @@ const SimpleTransaction: React.FC<SimpleTransactionProps> = ({
         console.log("Created metadata for feature transaction:", metadata);
       }
       
-      // Check if this is Legacy Lucid or Lucid Evolution
-      let tx;
-      let txHash;
-      
+      // Use Lucid Evolution syntax (consistent with our working bounty contract)
       const targetAddress = isFeatureEnabled && featureDestination ? featureDestination : recipient;
       console.log("Target address for transaction:", targetAddress);
+      console.log("Using Lucid Evolution for transaction");
       
-      if (typeof txBuilder.payToAddress === 'function') {
-        console.log("Using Legacy Lucid for transaction");
-        // Legacy Lucid
-        let builder = txBuilder.payToAddress(targetAddress, { lovelace: lovelaceAmount });
+      // Build transaction using Lucid Evolution syntax
+      let builder = txBuilder.pay.ToAddress(targetAddress, { lovelace: lovelaceAmount });
         
         // Add metadata if needed
         if (metadata) {
           builder = builder.attachMetadata(721, metadata);
         }
         
-        tx = await builder.complete();
-        console.log("Transaction built successfully");
-          
-        // Sign transaction - Legacy Lucid uses sign()
-        console.log("Signing transaction...");
-        const signedTx = await tx.sign().complete();
-        console.log("Transaction signed successfully");
-        
-        // Submit transaction
-        console.log("Submitting transaction...");
-        txHash = await signedTx.submit();
-        console.log("Transaction submitted with hash:", txHash);
-      } else if (txBuilder.pay && typeof txBuilder.pay.toAddress === 'function') {
-        console.log("Using Lucid Evolution for transaction");
-        // Lucid Evolution
-        let builder = txBuilder.pay.toAddress(targetAddress, { lovelace: lovelaceAmount });
-        
-        // Add metadata if needed
-        if (metadata) {
-          builder = builder.attachMetadata(721, metadata);
-        }
-        
-        tx = await builder.complete();
+      const tx = await builder.complete();
         console.log("Transaction built successfully");
         
         // Sign transaction - Lucid Evolution uses sign.withWallet()
@@ -197,11 +171,8 @@ const SimpleTransaction: React.FC<SimpleTransactionProps> = ({
         
         // Submit transaction
         console.log("Submitting transaction...");
-        txHash = await signedTx.submit();
+      const txHash = await signedTx.submit();
         console.log("Transaction submitted with hash:", txHash);
-      } else {
-        throw new Error('Could not determine Lucid version or transaction building methods');
-      }
       
       // Transaction successful
       console.log("Transaction process completed successfully");

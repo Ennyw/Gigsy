@@ -14,8 +14,7 @@ export interface Bounty {
   category: string;
   type: string;
   payment?: string;
-  min_price?: number;
-  max_price?: number;
+  payment_amount?: number;
   deadline?: string;
   skills?: string[];
   application_url?: string;
@@ -25,6 +24,11 @@ export interface Bounty {
   created_at?: string;
   updated_at?: string;
   featured?: boolean;
+  // Smart Contract Fields
+  contract_tx_hash?: string;
+  contract_amount?: number;
+  contract_address?: string;
+  is_contract_backed?: boolean;
   profiles?: {
     avatar_url?: string;
     username?: string;

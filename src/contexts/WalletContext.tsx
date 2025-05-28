@@ -1,26 +1,56 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
-import { connectWallet, sendAda, payWithMetadata } from '../utils/legacyLucid';
-import { SUPPORTED_WALLETS } from '../utils/lucidEvolution';
-import { BLOCKFROST_API_KEY } from '../utils/legacyLucid';
+import { connectWalletMinimal, forceWasmCleanup } from '../utils/minimalLucidEvolution';
+import { connectWalletDirect } from '../utils/lucidEvolutionDirect';
+import { connectWalletFixed } from '../utils/lucidEvolutionFixed';
+import { connectWalletFinal } from '../utils/lucidEvolutionFinal';
+import { connectWalletSimple } from '../utils/simpleLucidEvolution';
+import { connectWalletOfficial } from '../utils/officialLucidEvolution';
+import { connectWalletUltraClean } from '../utils/ultraCleanLucid';
+import { connectWalletPreprod } from '../utils/preprodLucid';
+import { sendAda, payWithMetadata, SUPPORTED_WALLETS } from '../utils/lucidEvolution';
+
+// Blockfrost API keys for different networks
+const MAINNET_BLOCKFROST_API_KEY = "mainnetUdsqRK6s3ZqAr7c79RjGhpaUFXXtDp1Z";
+const PREPROD_BLOCKFROST_API_KEY = "preprodYourPreprodAPIKeyHere"; // You'll need a Preprod API key
+
+// Helper function to detect network from address
+const getNetworkFromAddress = (address: string): "mainnet" | "preprod" => {
+  if (address.startsWith('addr_test')) {
+    return "preprod";
+  } else if (address.startsWith('addr')) {
+    return "mainnet";
+  }
+  // Default to mainnet for unknown formats
+  return "mainnet";
+};
 
 // Add a function to get wallet balance from Blockfrost
 const getWalletBalanceFromBlockfrost = async (address: string): Promise<string> => {
   try {
     console.log('Fetching balance from Blockfrost for address:', address);
     
-    // Use the Blockfrost API to get address details
+    // Detect network from address
+    const network = getNetworkFromAddress(address);
+    const apiKey = network === "mainnet" ? MAINNET_BLOCKFROST_API_KEY : PREPROD_BLOCKFROST_API_KEY;
+    
+    console.log(`Using ${network} Blockfrost API for address: ${address}`);
+    
+    // Use the appropriate Blockfrost API endpoint
     const response = await fetch(
-      `https://cardano-mainnet.blockfrost.io/api/v0/addresses/${address}`,
+      `https://cardano-${network}.blockfrost.io/api/v0/addresses/${address}`,
       {
         headers: {
-          'project_id': BLOCKFROST_API_KEY
+          'project_id': apiKey
         }
       }
     );
     
     if (!response.ok) {
-      console.error('Blockfrost API error:', response.status, response.statusText);
+      console.error(`Blockfrost API error (${network}):`, response.status, response.statusText);
+      if (network === "preprod" && response.status === 403) {
+        console.warn("Preprod API key may be invalid. Please get a free API key from https://blockfrost.io");
+      }
       return "0";
     }
     
@@ -226,8 +256,88 @@ export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children
       // Reset the manually disconnected flag when user actively connects
       setIsManuallyDisconnected(false);
       
-      // Use the simplified wallet connection function
-      const result = await connectWallet(walletName);
+      // First, try to detect the wallet's network by connecting and checking the address
+      let result;
+      let walletNetwork: "mainnet" | "preprod" | null = null;
+      
+      try {
+        console.log("Attempting to detect wallet network...");
+        // Try a quick connection to get the address
+        const tempResult = await connectWalletUltraClean(walletName);
+        if (tempResult && tempResult.address) {
+          walletNetwork = getNetworkFromAddress(tempResult.address);
+          console.log(`Detected wallet network: ${walletNetwork}`);
+          
+          // If it's preprod, use the preprod connection
+          if (walletNetwork === "preprod") {
+            console.log("Wallet is on Preprod, using Preprod Lucid connection...");
+            try {
+              result = await connectWalletPreprod(walletName);
+            } catch (preprodError) {
+              console.log("Preprod connection failed, falling back to mainnet connection:", preprodError);
+              result = tempResult; // Use the mainnet connection as fallback
+            }
+          } else {
+            console.log("Wallet is on Mainnet, using Mainnet Lucid connection...");
+            result = tempResult; // Use the mainnet connection
+          }
+        }
+      } catch (detectionError) {
+        console.log("Network detection failed, trying standard connection methods:", detectionError);
+      }
+      
+      // If network detection failed, try the standard approach
+      if (!result) {
+        try {
+          console.log("Attempting ultra-clean Lucid Evolution wallet connection...");
+                    result = await connectWalletUltraClean(walletName);
+        } catch (ultraCleanError) {
+          console.log("Ultra-clean connection failed, trying official approach:", ultraCleanError);
+        
+        // Try the official approach second
+        try {
+          console.log("Attempting official Lucid Evolution wallet connection...");
+          result = await connectWalletOfficial(walletName);
+        } catch (officialError) {
+          console.log("Official connection failed, trying simple approach:", officialError);
+          
+          // Try the simple approach third
+          try {
+            console.log("Attempting simple Lucid Evolution wallet connection...");
+            result = await connectWalletSimple(walletName);
+          } catch (simpleError) {
+            console.log("Simple connection failed, trying final approach:", simpleError);
+            
+            // Try the final approach fourth
+            try {
+              console.log("Attempting final wallet connection...");
+              result = await connectWalletFinal(walletName);
+            } catch (finalError) {
+              console.log("Final connection failed, trying fixed approach:", finalError);
+              
+              // Try the fixed approach fifth
+              try {
+                console.log("Attempting fixed wallet connection...");
+                result = await connectWalletFixed(walletName);
+              } catch (fixedError) {
+                console.log("Fixed connection failed, trying direct approach:", fixedError);
+                
+                // Try the direct approach sixth
+                try {
+                  console.log("Attempting direct wallet connection...");
+                  result = await connectWalletDirect(walletName);
+                } catch (directError) {
+                  console.log("Direct connection failed, trying minimal approach:", directError);
+                  
+                  // Try the minimal approach as last resort
+                  result = await connectWalletMinimal(walletName);
+                }
+              }
+            }
+          }
+        }
+        }
+      }
       
       if (result) {
         setLucid(result.lucid);
@@ -240,8 +350,9 @@ export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children
         
         // Try to get actual balance
         try {
-          // First try from wallet API
           let balance = "0";
+          
+          // Try wallet API first
           if (result.walletApi && result.walletApi.getBalance) {
             try {
               const rawBalance = await result.walletApi.getBalance();

@@ -1,3 +1,4 @@
+use aiken/collection/list
 use aiken/crypto.{VerificationKeyHash}
 use cardano/script_context.{ScriptContext}
 use cardano/transaction.{OutputReference}
@@ -22,15 +23,26 @@ pub type Redeemer {
 
 validator bounty_contract {
   spend(
-    _datum_opt: Option<Datum>,
-    _redeemer: Redeemer,
+    datum_opt: Option<Datum>,
+    redeemer: Redeemer,
     _utxo_ref: OutputReference,
-    _ctx: ScriptContext,
+    ctx: ScriptContext,
   ) {
-    True
+    // Extract the datum
+    expect Some(datum) = datum_opt
+    // Get the transaction from context
+    let tx = ctx.transaction
+    when redeemer is {
+      Award ->
+        // For Award: Creator must sign the transaction
+        list.has(tx.extra_signatories, datum.creator)
+      Cancel ->
+        // For Cancel: Creator must sign
+        list.has(tx.extra_signatories, datum.creator)
+    }
   }
 
   else(_) {
-    fail
+    False
   }
 }

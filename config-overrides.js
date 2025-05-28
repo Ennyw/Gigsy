@@ -13,6 +13,7 @@ module.exports = function override(config, env) {
     url: require.resolve('url'),
     buffer: require.resolve('buffer'),
     process: require.resolve('process/browser'),
+    fs: false,
   };
 
   // Add buffer polyfill
@@ -29,6 +30,23 @@ module.exports = function override(config, env) {
     ...config.resolve.alias,
     'process/browser': 'process/browser.js'
   };
+
+  // Add WASM support for Lucid Evolution
+  // This enables webpack 5 to handle WebAssembly modules properly
+  config.experiments = {
+    ...config.experiments,
+    asyncWebAssembly: true,
+    syncWebAssembly: true,
+  };
+
+  // Add WASM module rules
+  config.module.rules.push({
+    test: /\.wasm$/,
+    type: 'webassembly/async',
+  });
+
+  // Ensure WASM files are handled correctly
+  config.resolve.extensions = [...(config.resolve.extensions || []), '.wasm'];
 
   return config;
 }; 

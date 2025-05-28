@@ -19,6 +19,41 @@ export interface Profile {
   };
   cardano_wallet?: string | null;
   cardano_address?: string | null;
+  // CV-related fields
+  cv_file_url?: string | null;
+  cv_file_name?: string | null;
+  cv_content?: {
+    summary?: string;
+    experience?: Array<{
+      id: string;
+      title: string;
+      company: string;
+      location?: string;
+      startDate: string;
+      endDate?: string;
+      current?: boolean;
+      description: string;
+    }>;
+    education?: Array<{
+      id: string;
+      degree: string;
+      institution: string;
+      location?: string;
+      startDate: string;
+      endDate?: string;
+      current?: boolean;
+      description?: string;
+    }>;
+    certifications?: Array<{
+      id: string;
+      name: string;
+      issuer: string;
+      date: string;
+      expiryDate?: string;
+      credentialId?: string;
+      url?: string;
+    }>;
+  } | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -285,8 +320,9 @@ export const updateProfile = async (userId: string, updates: Partial<Profile>): 
 };
 
 // Initialize a user profile after sign-up
-export const initializeUserProfile = async (userId: string, username?: string, avatarUrl?: string): Promise<Profile | null> => {
+export const initializeUserProfile = async (userId: string, username?: string, avatarUrl?: string, userMetadata?: any): Promise<Profile | null> => {
   console.log(`Initializing profile for user ${userId}, username: ${username || 'not provided'}`);
+  console.log('User metadata:', userMetadata);
 
   // Check if profile already exists
   const existingProfile = await getProfileByUserId(userId);
@@ -295,16 +331,28 @@ export const initializeUserProfile = async (userId: string, username?: string, a
     return existingProfile;
   }
   
-  // Create new profile with OAuth data
-  console.log('Creating new profile with:', { userId, username, avatarUrl });
-  const newProfile = {
+  // Extract Cardano information from metadata if available
+  const cardanoAddress = userMetadata?.cardano_address;
+  const walletName = userMetadata?.wallet_name;
+  const authMethod = userMetadata?.auth_method;
+  
+  // Create new profile with OAuth/Cardano data
+  const profileData = {
     user_id: userId,
     username: username || `user_${userId.substring(0, 8)}`,
     avatar_url: avatarUrl,
-    skills: []
+    skills: [],
+    // Add Cardano information if available
+    ...(cardanoAddress && { cardano_address: cardanoAddress }),
+    ...(walletName && { cardano_wallet: walletName }),
+    // Set bio based on auth method
+    ...(authMethod === 'cardano_wallet' && walletName && { 
+      bio: `Authenticated via ${walletName} wallet` 
+    })
   };
   
-  return await createProfile(newProfile);
+  console.log('Creating new profile with:', profileData);
+  return await createProfile(profileData);
 };
 
 // Get multiple profiles by user IDs

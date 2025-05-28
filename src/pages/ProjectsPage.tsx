@@ -62,6 +62,8 @@ interface StatBoxProps {
 const ProjectCard: React.FC<ProjectCardProps> = ({ project, featured = false }) => {
   return (
     <Box
+      as={RouterLink}
+      to={`/projects/${project.id}`}
       bg="white"
       p={featured ? 5 : 4}
       borderRadius="lg"
@@ -74,10 +76,18 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, featured = false }) 
       height="100%"
       display="flex"
       flexDirection="column"
+      cursor="pointer"
+      textDecoration="none"
       _hover={{
         transform: 'translateY(-3px)',
         boxShadow: 'md',
-        borderColor: featured ? 'purple.500' : 'purple.200'
+        borderColor: featured ? 'purple.500' : 'purple.200',
+        textDecoration: 'none'
+      }}
+      _focus={{
+        outline: '2px solid',
+        outlineColor: 'blue.500',
+        outlineOffset: '2px'
       }}
       _before={featured ? {
         content: '""',
@@ -136,15 +146,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, featured = false }) 
         fontFamily="Poppins"
         letterSpacing="-0.01em"
         color="black"
-      >
-        <Link 
-          as={RouterLink} 
-          to={`/projects/${project.id}`} 
-          color="black"
-          _hover={{ color: 'purple.600', textDecoration: 'none' }}
         >
           {project.title}
-        </Link>
       </Heading>
       
       <Text fontSize="sm" color="black" mb={3} flex="1" noOfLines={3}>

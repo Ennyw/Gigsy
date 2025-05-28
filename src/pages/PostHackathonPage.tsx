@@ -3,6 +3,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { createHackathon, Hackathon } from '../supabase/content';
 import ContentPostForm from '../components/forms/ContentPostForm';
 import type { FormField } from '../components/forms/ContentPostForm';
+import { useWallet } from '../contexts/WalletContext';
+import { useToast } from '@chakra-ui/react';
+import { 
+  processFormDataWithContract,
+  extractPaymentAmount,
+  shouldUseSmartContract
+} from '../utils/universalContract';
 import { 
   FiDollarSign, 
   FiUser, 
@@ -195,11 +202,13 @@ const additionalFields: FormField[] = [
 
 const PostHackathonPage: React.FC = () => {
   const { currentUser } = useAuth();
+  const { lucid, walletAddress } = useWallet();
+  const toast = useToast();
 
   const handleSubmit = async (formData: any): Promise<void> => {
     if (!currentUser) throw new Error('Not authenticated');
     
-    // Prepare data for submission
+    // Prepare base data for submission
     const hackathonData: Omit<Hackathon, 'id' | 'created_at' | 'updated_at'> = {
       user_id: currentUser.id,
       title: formData.title,
@@ -225,11 +234,66 @@ const PostHackathonPage: React.FC = () => {
       website: formData.website || undefined,
     };
     
-    // Submit to Supabase
+    // Check if we should use smart contract based on prize amount
+    const paymentAmount = extractPaymentAmount(formData);
+    console.log('Payment amount detected for hackathon:', paymentAmount);
+    
+    if (paymentAmount && paymentAmount > 0) {
+      if (!walletAddress || !lucid) {
+        toast({
+          title: 'Wallet Connection Required',
+          description: `Please connect your Cardano wallet to lock ${paymentAmount} ADA in a smart contract`,
+          status: 'warning',
+          duration: 5000,
+          isClosable: true,
+        });
+        throw new Error('Wallet connection required for smart contract');
+      }
+      
+      console.log(`🔄 Processing ${paymentAmount} ADA smart contract for hackathon...`);
+      
+      try {
+        // Process form data with automatic contract integration
+        const enhancedData = await processFormDataWithContract(
+          hackathonData,
+          lucid,
+          walletAddress,
+          'hackathon'
+        );
+        
+        toast({
+          title: 'Smart Contract Secured!',
+          description: `${paymentAmount} ADA locked in smart contract for security`,
+          status: 'success',
+          duration: 5000,
+          isClosable: true,
+        });
+        
+        // Submit enhanced data with contract info
+        const result = await createHackathon(enhancedData);
+        
+        if (!result) {
+          throw new Error('Failed to create hackathon');
+        }
+      } catch (error) {
+        console.error('Error with smart contract:', error);
+        toast({
+          title: 'Smart Contract Error',
+          description: error instanceof Error ? error.message : 'Failed to lock funds in contract',
+          status: 'error',
+          duration: 5000,
+          isClosable: true,
+        });
+        throw error;
+      }
+    } else {
+      // No payment amount, submit directly without contract
+      console.log('No payment amount detected, submitting hackathon without contract');
     const result = await createHackathon(hackathonData);
     
     if (!result) {
       throw new Error('Failed to create hackathon');
+      }
     }
   };
 

@@ -4,6 +4,12 @@ import { createProject, Project } from '../supabase/content';
 import ContentPostForm from '../components/forms/ContentPostForm';
 import SimpleTransaction from '../components/wallet/SimpleTransaction';
 import type { FormField } from '../components/forms/ContentPostForm';
+import { useWallet } from '../contexts/WalletContext';
+import { 
+  processFormDataWithContract,
+  extractPaymentAmount,
+  shouldUseSmartContract
+} from '../utils/universalContract';
 import { 
   FiDollarSign, 
   FiUser, 
@@ -171,6 +177,7 @@ const additionalFields: FormField[] = [
 
 const PostProjectPage: React.FC = () => {
   const { currentUser } = useAuth();
+  const { lucid, walletAddress } = useWallet();
   const toast = useToast();
   const navigate = useNavigate();
   
@@ -183,7 +190,7 @@ const PostProjectPage: React.FC = () => {
   const handleSubmit = async (formData: any): Promise<void> => {
     if (!currentUser) throw new Error('Not authenticated');
     
-    // Prepare data for submission
+    // Prepare base data for submission
     const projectData: Omit<Project, 'id' | 'created_at' | 'updated_at'> = {
       user_id: currentUser.id,
       title: formData.title,
@@ -202,14 +209,64 @@ const PostProjectPage: React.FC = () => {
       featured: formData.featured || false,
     };
     
-    // If featuring is selected, we'll need payment first
+    // Check if we should use smart contract based on payment amount
+    const paymentAmount = extractPaymentAmount(formData);
+    console.log('Payment amount detected for project:', paymentAmount);
+    
+    // If featuring is selected, we'll need payment first (keep existing feature payment logic)
     if (formData.featured) {
       // Save the data for after payment completion
       setPendingProjectData(projectData);
       // Show payment modal
       setShowPaymentModal(true);
+    } else if (paymentAmount && paymentAmount > 0) {
+      // Smart contract integration for regular payment amounts
+      if (!walletAddress || !lucid) {
+        toast({
+          title: 'Wallet Connection Required',
+          description: `Please connect your Cardano wallet to lock ${paymentAmount} ADA in a smart contract`,
+          status: 'warning',
+          duration: 5000,
+          isClosable: true,
+        });
+        throw new Error('Wallet connection required for smart contract');
+      }
+      
+      console.log(`🔄 Processing ${paymentAmount} ADA smart contract for project...`);
+      
+      try {
+        // Process form data with automatic contract integration
+        const enhancedData = await processFormDataWithContract(
+          projectData,
+          lucid,
+          walletAddress,
+          'project'
+        );
+        
+        toast({
+          title: 'Smart Contract Secured!',
+          description: `${paymentAmount} ADA locked in smart contract for security`,
+          status: 'success',
+          duration: 5000,
+          isClosable: true,
+        });
+        
+        // Submit enhanced data with contract info
+        await submitToSupabase(enhancedData);
+      } catch (error) {
+        console.error('Error with smart contract:', error);
+        toast({
+          title: 'Smart Contract Error',
+          description: error instanceof Error ? error.message : 'Failed to lock funds in contract',
+          status: 'error',
+          duration: 5000,
+          isClosable: true,
+        });
+        throw error;
+      }
     } else {
-      // No featuring, submit directly
+      // No payment amount and no featuring, submit directly
+      console.log('No payment amount detected, submitting project without contract');
       await submitToSupabase(projectData);
     }
   };

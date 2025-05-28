@@ -3,98 +3,33 @@ import {
   Box,
   Button,
   Container,
-  Divider,
-  FormControl,
-  FormLabel,
   Heading,
   HStack,
-  Input,
   Stack,
   Text,
   useToast,
   Link,
   Icon,
+  VStack,
+  Image,
+  Divider,
 } from '@chakra-ui/react';
-import { FiUserPlus } from 'react-icons/fi';
 import { FcGoogle } from 'react-icons/fc';
-import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom';
+import { FaDiscord } from 'react-icons/fa';
+import { Link as RouterLink, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useWallet } from '../contexts/WalletContext';
 
 const SignupPage: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [username, setUsername] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { signUp, signInWithGoogle, currentUser } = useAuth();
+  const { signInWithGoogle, signInWithDiscord, signInWithCardanoWallet, currentUser } = useAuth();
+  const { installedWallets } = useWallet();
   const toast = useToast();
-  const navigate = useNavigate();
 
   // If user is already logged in, redirect to profile page
   if (currentUser) {
     return <Navigate to="/profile" />;
   }
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Validate form
-    if (!email || !password || !confirmPassword || !username) {
-      toast({
-        title: 'Error',
-        description: 'Please fill in all fields',
-        status: 'error',
-        duration: 3000,
-        isClosable: true,
-        position: 'top-right',
-      });
-      return;
-    }
-    
-    if (password !== confirmPassword) {
-      toast({
-        title: 'Error',
-        description: 'Passwords do not match',
-        status: 'error',
-        duration: 3000,
-        isClosable: true,
-        position: 'top-right',
-      });
-      return;
-    }
-    
-    try {
-      setIsSubmitting(true);
-      const { error } = await signUp(email, password);
-      
-      if (error) throw error;
-      
-      // Success message
-      toast({
-        title: 'Account created',
-        description: 'Check your email to verify your account',
-        status: 'success',
-        duration: 5000,
-        isClosable: true,
-        position: 'top-right',
-      });
-      
-      // Redirect to login page
-      navigate('/auth/login');
-    } catch (error) {
-      console.error('Signup error:', error);
-      toast({
-        title: 'Signup failed',
-        description: error instanceof Error ? error.message : 'An unexpected error occurred',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-        position: 'top-right',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const handleGoogleSignup = async () => {
     try {
@@ -119,131 +54,220 @@ const SignupPage: React.FC = () => {
     }
   };
 
+  const handleDiscordSignup = async () => {
+    try {
+      setIsSubmitting(true);
+      const { error } = await signInWithDiscord();
+      
+      if (error) throw error;
+      
+      // No need for success message or redirect here as the OAuth flow 
+      // will handle the redirect back to your application
+    } catch (error) {
+      console.error('Discord signup error:', error);
+      toast({
+        title: 'Discord signup failed',
+        description: error instanceof Error ? error.message : 'An unexpected error occurred',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+        position: 'top-right',
+      });
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCardanoSignup = async (walletName: string) => {
+    try {
+      setIsSubmitting(true);
+      const { error } = await signInWithCardanoWallet(walletName);
+      
+      if (error) throw error;
+
+      toast({
+        title: 'Account created successfully',
+        description: `Welcome to Gigsy! You're now signed in with ${walletName}`,
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+        position: 'top-right',
+      });
+      
+    } catch (error) {
+      console.error('Cardano signup error:', error);
+      toast({
+        title: 'Cardano wallet signup failed',
+        description: error instanceof Error ? error.message : 'An unexpected error occurred',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+        position: 'top-right',
+      });
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <Box bg="background.secondary" py={10} minH="calc(100vh - 140px)">
+    <Box bg="rgba(0, 0, 0, 0.02)" py={20} minH="calc(100vh - 140px)">
       <Container maxW="md">
         <Box
           bg="white"
-          p={8}
-          borderRadius="lg"
-          boxShadow="md"
+          p={10}
+          borderRadius="20px"
+          boxShadow="0 10px 40px rgba(0, 0, 0, 0.1)"
           border="1px solid"
-          borderColor="gray.100"
+          borderColor="rgba(0, 0, 0, 0.05)"
         >
-          <Stack spacing={6}>
-            <Stack spacing={2} align="center" textAlign="center">
-              <Heading as="h1" size="lg">
-                Create an account
+          <VStack spacing={8}>
+            {/* Header */}
+            <VStack spacing={3} textAlign="center">
+              <Heading 
+                as="h1" 
+                fontSize="28px"
+                fontWeight="700"
+                color="black"
+                letterSpacing="-0.5px"
+                fontFamily="system-ui, -apple-system, sans-serif"
+              >
+                Create your account
               </Heading>
-              <Text color="gray.600" fontSize="md">
+              <Text 
+                color="rgba(0, 0, 0, 0.6)" 
+                fontSize="16px"
+                fontFamily="system-ui, -apple-system, sans-serif"
+              >
                 Join the community and start building
               </Text>
-            </Stack>
+            </VStack>
             
-            <form onSubmit={handleSignup}>
-              <Stack spacing={4}>
-                <FormControl id="username" isRequired>
-                  <FormLabel>Username</FormLabel>
-                  <Input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Enter your username"
-                    size="md"
-                  />
-                </FormControl>
-                
-                <FormControl id="email" isRequired>
-                  <FormLabel>Email</FormLabel>
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    size="md"
-                  />
-                </FormControl>
-                
-                <FormControl id="password" isRequired>
-                  <FormLabel>Password</FormLabel>
-                  <Input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Create a password"
-                    size="md"
-                  />
-                </FormControl>
-                
-                <FormControl id="confirmPassword" isRequired>
-                  <FormLabel>Confirm Password</FormLabel>
-                  <Input
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your password"
-                    size="md"
-                  />
-                </FormControl>
-                
-                <Button
-                  type="submit"
-                  width="full"
-                  colorScheme="blackAlpha"
-                  bg="black"
-                  color="white"
-                  _hover={{ bg: "gray.800" }}
-                  size="lg"
-                  fontSize="md"
-                  isLoading={isSubmitting}
-                  loadingText="Creating account"
-                  leftIcon={<FiUserPlus />}
-                  mt={2}
-                >
-                  Sign up
-                </Button>
-              </Stack>
-            </form>
-
-            <Stack spacing={4}>
-              <HStack>
-                <Divider />
-                <Text fontSize="sm" color="gray.500" whiteSpace="nowrap">
-                  or continue with
-                </Text>
-                <Divider />
-              </HStack>
-              
+            {/* Authentication Buttons */}
+            <VStack spacing={4} w="full">
+              {/* Social Auth */}
               <Button
-                width="full"
-                variant="outline"
-                leftIcon={<Icon as={FcGoogle} boxSize={5} />}
                 onClick={handleGoogleSignup}
                 isLoading={isSubmitting}
-                loadingText="Connecting"
-                borderColor="gray.300"
-                size="lg"
+                loadingText="Connecting..."
+                w="full"
+                h="52px"
+                bg="white"
+                border="1px solid"
+                borderColor="rgba(0, 0, 0, 0.1)"
+                borderRadius="12px"
+                fontSize="16px"
+                fontWeight="500"
+                fontFamily="system-ui, -apple-system, sans-serif"
+                color="black"
+                leftIcon={<Icon as={FcGoogle} boxSize={6} />}
+                _hover={{
+                  bg: 'rgba(0, 0, 0, 0.02)',
+                  borderColor: 'rgba(0, 0, 0, 0.2)',
+                  transform: 'translateY(-1px)',
+                }}
+                _active={{
+                  transform: 'translateY(0)',
+                }}
+                transition="all 0.2s ease"
               >
-                Google
+                Continue with Google
               </Button>
-            </Stack>
+              
+              <Button
+                onClick={handleDiscordSignup}
+                isLoading={isSubmitting}
+                loadingText="Connecting..."
+                w="full"
+                h="52px"
+                bg="#5865F2"
+                color="white"
+                borderRadius="12px"
+                fontSize="16px"
+                fontWeight="500"
+                fontFamily="system-ui, -apple-system, sans-serif"
+                leftIcon={<Icon as={FaDiscord} boxSize={6} />}
+                _hover={{
+                  bg: '#4752C4',
+                  transform: 'translateY(-1px)',
+                }}
+                _active={{
+                  transform: 'translateY(0)',
+                }}
+                transition="all 0.2s ease"
+              >
+                Continue with Discord
+              </Button>
+
+              {/* Cardano Wallets */}
+              {installedWallets.length > 0 && (
+                <>
+                  <HStack w="full" my={2}>
+                    <Divider />
+                    <Text 
+                      fontSize="14px" 
+                      color="rgba(0, 0, 0, 0.5)" 
+                      whiteSpace="nowrap"
+                      fontFamily="system-ui, -apple-system, sans-serif"
+                    >
+                      or with your Cardano wallet
+                    </Text>
+                    <Divider />
+                  </HStack>
+
+                  {installedWallets.map((wallet) => (
+                    <Button
+                      key={wallet.name}
+                      onClick={() => handleCardanoSignup(wallet.name)}
+                      isLoading={isSubmitting}
+                      loadingText="Connecting..."
+                      w="full"
+                      h="52px"
+                      bg="white"
+                      border="1px solid"
+                      borderColor="rgba(0, 0, 0, 0.1)"
+                      borderRadius="12px"
+                      fontSize="16px"
+                      fontWeight="500"
+                      fontFamily="system-ui, -apple-system, sans-serif"
+                      color="black"
+                      leftIcon={<Image src={wallet.icon} boxSize={6} alt={wallet.displayName} />}
+                      _hover={{
+                        bg: 'rgba(0, 0, 0, 0.02)',
+                        borderColor: 'rgba(0, 0, 0, 0.2)',
+                        transform: 'translateY(-1px)',
+                      }}
+                      _active={{
+                        transform: 'translateY(0)',
+                      }}
+                      transition="all 0.2s ease"
+                    >
+                      Continue with {wallet.displayName}
+                    </Button>
+                  ))}
+                </>
+              )}
+            </VStack>
             
-            <HStack spacing={1} justify="center">
-              <Text fontSize="md" color="gray.600">
+            {/* Footer */}
+            <HStack spacing={1} justify="center" pt={4}>
+              <Text 
+                fontSize="15px" 
+                color="rgba(0, 0, 0, 0.6)"
+                fontFamily="system-ui, -apple-system, sans-serif"
+              >
                 Already have an account?
               </Text>
               <Link
                 as={RouterLink}
                 to="/auth/login"
-                fontSize="md"
-                fontWeight="semibold"
+                fontSize="15px"
+                fontWeight="600"
                 color="black"
+                fontFamily="system-ui, -apple-system, sans-serif"
                 _hover={{ textDecoration: "underline" }}
               >
-                Log in
+                Sign in
               </Link>
             </HStack>
-          </Stack>
+          </VStack>
         </Box>
       </Container>
     </Box>

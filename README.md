@@ -1,43 +1,54 @@
-# BountyBoard - Blockchain Job & Bounty Platform
+# Cardano Create - Blockchain Job & Bounty Platform
 
-![BountyBoard Logo](public/favicon.ico)
+![Cardano Create](public/favicon.ico)
 
-BountyBoard is a modern, responsive web application built with React that connects blockchain projects with talented professionals. Post bounties, browse opportunities, and build your career in the blockchain ecosystem!
+Cardano Create is a modern web application built with React that connects Cardano blockchain projects with talented professionals. Post bounties, browse opportunities, and build your career in the Cardano ecosystem!
 
 ## 🌟 Features
 
+- **Cardano Wallet Integration**: Connect with popular Cardano wallets (Nami, Eternl, Lace, Vespr)
+- **Smart Contract Support**: Built-in support for Lucid Evolution and legacy Lucid
 - **Modern UI Design**: Sleek and responsive interface built with Chakra UI
-- **Bounty Listings**: Browse job postings with advanced filtering options
-- **Detailed Job Pages**: Comprehensive job details and application options
-- **Post New Bounties**: Easily create and publish new job listings
-- **Responsive Design**: Optimized for all devices from mobile to desktop
+- **Multiple Content Types**: Support for bounties, projects, grants, and hackathons
+- **User Profiles**: Comprehensive user profiles with Cardano wallet integration
+- **Supabase Backend**: Secure authentication and data storage
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-- Node.js (v14 or higher)
+- Node.js (v16 or higher)
 - npm (v6 or higher)
+- Supabase account
+- Blockfrost API key
 
 ### Installation
 
 1. Clone the repository:
-   ```
-   git clone https://github.com/yourusername/bounty-board.git
-   cd bounty-board
+   ```bash
+   git clone https://github.com/yourusername/cardano-create.git
+   cd cardano-create
    ```
 
 2. Install dependencies:
-   ```
+   ```bash
    npm install
    ```
 
-3. Start the development server:
+3. Create a `.env.local` file in the root directory:
+   ```env
+   REACT_APP_BLOCKFROST_API_KEY=your_blockfrost_api_key
+   REACT_APP_CARDANO_NETWORK=Mainnet
+   REACT_APP_SUPABASE_URL=your_supabase_url
+   REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key
    ```
+
+4. Start the development server:
+   ```bash
    npm start
    ```
 
-4. Open your browser and navigate to:
+5. Open your browser and navigate to:
    ```
    http://localhost:3000
    ```
@@ -47,8 +58,9 @@ BountyBoard is a modern, responsive web application built with React that connec
 - [React](https://reactjs.org/) - Frontend library
 - [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
 - [Chakra UI](https://chakra-ui.com/) - Component library
+- [Lucid Evolution](https://github.com/Anastasia-Labs/lucid-evolution) - Cardano transaction library
+- [Supabase](https://supabase.com/) - Backend as a Service
 - [React Router](https://reactrouter.com/) - Navigation and routing
-- [React Icons](https://react-icons.github.io/react-icons/) - Icon library
 - [Framer Motion](https://www.framer.com/motion/) - Animation library
 
 ## 📋 Project Structure
@@ -57,45 +69,21 @@ BountyBoard is a modern, responsive web application built with React that connec
 src/
 ├── components/       # Reusable UI components
 │   ├── layout/       # Layout components (Header, Footer)
-│   ├── jobs/         # Job-related components
+│   ├── wallet/       # Wallet-related components
+│   ├── forms/        # Form components
 │   ├── ui/           # Generic UI components
 │   └── auth/         # Authentication components
 ├── pages/            # Page components
-├── context/          # React context providers
+├── contexts/         # React context providers
 ├── types/            # TypeScript type definitions
-├── utils/            # Utility functions
-└── assets/           # Static assets
+├── utils/            # Utility functions and Lucid integration
+├── supabase/         # Supabase configuration and functions
+└── theme/            # Theme configuration
 ```
 
-## 🔮 Future Enhancements
+## 🔧 Database Setup
 
-- User authentication and profiles
-- Real-time notifications
-- Blockchain wallet integration
-- Escrow and payment system
-- Reviews and ratings
-- Advanced search with AI recommendations
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-- Inspired by platforms like Gitcoin, Upwork, and other bounty/job boards
-- Special thanks to the open-source community and all the amazing libraries that made this project possible
-
----
-
-Made with ❤️ for the blockchain community
-
-# Cardano Create
-
-A platform for Cardano blockchain integration and project creation.
-
-## Setup Database Columns for Wallet Integration
-
-You need to run the following SQL commands in your Supabase SQL Editor:
+Run the following SQL commands in your Supabase SQL Editor:
 
 ```sql
 -- Add columns to the profiles table
@@ -109,19 +97,25 @@ WHERE table_name = 'profiles'
 AND column_name IN ('cardano_wallet', 'cardano_address');
 ```
 
-## Development
+## 🔮 Features in Development
 
-```bash
-# Install dependencies
-npm install
+- Smart contract escrow system
+- On-chain bounty management
+- NFT-based reputation system
+- Decentralized governance
+- Advanced search and filtering
+- Real-time notifications
 
-# Run the development server
-npm run dev
-```
+## 📄 License
 
-## Features
+This project is licensed under the MIT License - see the LICENSE file for details.
 
-- Cardano wallet integration with Blockfrost API
-- Profile management with Supabase
-- Content creation for bounties, projects, grants, and hackathons
-# Gigsy
+## 🙏 Acknowledgments
+
+- Built for the Cardano community
+- Inspired by platforms like Gitcoin and other Web3 job boards
+- Special thanks to the Lucid Evolution team for their excellent library
+
+---
+
+Made with ❤️ for the Cardano community

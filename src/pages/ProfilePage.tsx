@@ -45,6 +45,21 @@ import {
   useBreakpointValue,
   Center,
   Skeleton,
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogContent,
+  AlertDialogOverlay,
+  useDisclosure,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalHeader,
+  ModalBody,
+  ModalCloseButton,
+  Wrap,
+  WrapItem,
 } from '@chakra-ui/react';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
@@ -71,37 +86,198 @@ import {
   FiGift,
   FiHeart,
   FiCreditCard,
-  FiStar
+  FiStar,
+  FiSettings,
+  FiTrendingUp,
+  FiActivity,
+  FiGrid,
+  FiList,
+  FiFileText,
 } from 'react-icons/fi';
 import { uploadProfileImage, uploadBannerImage, dataURLtoFile } from '../supabase/storage';
 import { testStorageBuckets, getStorageFixInstructions } from '../supabase/testStorage';
 import ProfileSkeleton from '../components/ProfileSkeleton';
 import { getProfileFromCache } from '../supabase/profiles';
-import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects } from '../supabase/content';
+import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateBounty } from '../supabase/content';
 import SimpleTransaction from '../components/wallet/SimpleTransaction';
+import ContractBadge from '../components/ContractBadge';
+import { cancelBountyContract } from '../utils/bountyContract';
+import CVSection from '../components/CVSection';
 
-interface StatWithIconProps {
+// iOS-style stat component
+interface StatCardProps {
   icon: React.ElementType;
   label: string;
   value: number;
   color: string;
+  bgGradient?: string;
 }
 
-// Define a custom stat component with icon
-const StatWithIcon: React.FC<StatWithIconProps> = ({ 
-  icon, 
-  label, 
-  value, 
-  color 
-}) => (
-  <Stat>
-    <Flex align="center" mb={1}>
-      <Icon as={icon} color="black" mr={1} />
-      <StatLabel color="black">{label}</StatLabel>
-    </Flex>
-    <StatNumber color="black">{value}</StatNumber>
-  </Stat>
+const StatCard: React.FC<StatCardProps> = ({ icon, label, value, color, bgGradient }) => (
+  <Box
+    bg="white"
+    borderRadius="2xl"
+    p={4}
+    boxShadow="0 1px 3px rgba(0,0,0,0.1)"
+    border="1px solid"
+    borderColor="gray.100"
+    transition="all 0.2s"
+    _hover={{
+      transform: "translateY(-2px)",
+      boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+    }}
+  >
+    <VStack spacing={2}>
+      <Box
+        p={3}
+        borderRadius="xl"
+        bg={bgGradient || "gray.50"}
+      >
+        <Icon as={icon} boxSize={5} color={color} />
+      </Box>
+      <Text fontSize="2xl" fontWeight="bold" color="gray.900">
+        {value}
+      </Text>
+      <Text fontSize="sm" color="gray.600" fontWeight="medium">
+        {label}
+      </Text>
+    </VStack>
+  </Box>
 );
+
+// iOS-style content card
+interface ContentCardProps {
+  id: string;
+  contentType: 'bounty' | 'project' | 'grant' | 'hackathon';
+  title: string;
+  description: string;
+  status?: string;
+  amount?: string;
+  date?: string;
+  location?: string;
+  isContractBacked?: boolean;
+  onAction?: () => void;
+  actionLabel?: string;
+  actionColor?: string;
+}
+
+const ContentCard: React.FC<ContentCardProps> = ({
+  id,
+  contentType,
+  title,
+  description,
+  status,
+  amount,
+  date,
+  location,
+  isContractBacked,
+  onAction,
+  actionLabel,
+  actionColor = "blue"
+}) => {
+  const getDetailPath = () => {
+    switch (contentType) {
+      case 'bounty':
+        return `/bounties/${id}`;
+      case 'project':
+        return `/projects/${id}`;
+      case 'grant':
+        return `/grants/${id}`;
+      case 'hackathon':
+        return `/hackathons/${id}`;
+      default:
+        return '#';
+    }
+  };
+
+  return (
+    <Box
+      bg="white"
+      borderRadius="2xl"
+      p={5}
+      boxShadow="0 1px 3px rgba(0,0,0,0.1)"
+      border="1px solid"
+      borderColor="gray.100"
+      transition="all 0.2s"
+      cursor="pointer"
+      _hover={{
+        transform: "translateY(-2px)",
+        boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+        borderColor: "blue.200",
+      }}
+      as={RouterLink}
+      to={getDetailPath()}
+      textDecoration="none"
+      _focus={{ boxShadow: "0 0 0 3px rgba(66, 153, 225, 0.6)" }}
+    >
+      <VStack align="stretch" spacing={3}>
+        <HStack justify="space-between" align="start">
+          <VStack align="start" spacing={1} flex={1}>
+            <HStack>
+              <Text fontSize="lg" fontWeight="bold" color="gray.900" noOfLines={1}>
+                {title}
+              </Text>
+              {isContractBacked && <ContractBadge />}
+            </HStack>
+            <Text fontSize="sm" color="gray.600" noOfLines={2}>
+              {description}
+            </Text>
+          </VStack>
+          {status && (
+            <Badge
+              colorScheme={status === 'Active' ? 'green' : status === 'Completed' ? 'blue' : 'gray'}
+              borderRadius="full"
+              px={3}
+              py={1}
+              fontSize="xs"
+              fontWeight="medium"
+            >
+              {status}
+            </Badge>
+          )}
+        </HStack>
+        
+        {(amount || date || location) && (
+          <HStack spacing={4} fontSize="sm" color="gray.500">
+            {amount && (
+              <HStack>
+                <Icon as={FiDollarSign} />
+                <Text>{amount}</Text>
+              </HStack>
+            )}
+            {date && (
+              <HStack>
+                <Icon as={FiCalendar} />
+                <Text>{date}</Text>
+              </HStack>
+            )}
+            {location && (
+              <HStack>
+                <Icon as={FiMapPin} />
+                <Text>{location}</Text>
+              </HStack>
+            )}
+          </HStack>
+        )}
+        
+        {onAction && actionLabel && (
+          <Button
+            size="sm"
+            colorScheme={actionColor}
+            variant="outline"
+            borderRadius="xl"
+            onClick={onAction}
+            _hover={{
+              bg: `${actionColor}.50`,
+            }}
+          >
+            {actionLabel}
+          </Button>
+        )}
+      </VStack>
+    </Box>
+);
+};
 
 const ProfilePage: React.FC = () => {
   const { 
@@ -112,8 +288,10 @@ const ProfilePage: React.FC = () => {
     profileLoading,
     loading: authLoading
   } = useAuth();
-  const { wallet, walletAddress } = useWallet();
+  const { wallet, walletAddress, lucid } = useWallet();
   const toast = useToast();
+  
+  // State management
   const [isEditing, setIsEditing] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
@@ -124,7 +302,7 @@ const ProfilePage: React.FC = () => {
   const [tempProfilePicture, setTempProfilePicture] = useState<string | null>(null);
   const [tempBannerImage, setTempBannerImage] = useState<string | null>(null);
   
-  // State for user content
+  // Content state
   const [userContent, setUserContent] = useState<{
     bounties: Bounty[];
     projects: Project[];
@@ -132,18 +310,19 @@ const ProfilePage: React.FC = () => {
     hackathons: Hackathon[];
   } | null>(null);
   const [contentLoading, setContentLoading] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  
+  // Bounty cancellation state
+  const [cancellingBounty, setCancellingBounty] = useState<string | null>(null);
+  const [bountyToCancel, setBountyToCancel] = useState<Bounty | null>(null);
+  const { isOpen: isCancelDialogOpen, onOpen: onCancelDialogOpen, onClose: onCancelDialogClose } = useDisclosure();
+  const { isOpen: isEditModalOpen, onOpen: onEditModalOpen, onClose: onEditModalClose } = useDisclosure();
+  const cancelRef = useRef<HTMLButtonElement>(null);
   
   const profilePicInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
-
-  // Track if initial load from userProfile prop is done
   const [formInitialized, setFormInitialized] = useState(false);
-
-  // Add a ref to track if we've already shown the loading state
-  // This prevents flickering between loading states if there are multiple auth changes
   const shownLoadingRef = useRef(false);
-
-  // Check if we have a cached profile
   const hasCachedProfile = useRef(currentUser ? !!getProfileFromCache(currentUser.id) : false);
 
   // Load profile data into form state when userProfile is available and not loading
@@ -244,9 +423,63 @@ const ProfilePage: React.FC = () => {
   };
 
   const handleUpdateProfile = async () => {
-    if (!currentUser) return; // userProfile might be null if creating for the first time
-    
+    if (!currentUser) return;
+
+    try {
+      let avatarUrl = profilePicture;
+      let bannerUrl = bannerImage;
+
+      // Upload new profile picture if changed
+      if (tempProfilePicture && tempProfilePicture !== profilePicture) {
+        if (tempProfilePicture.startsWith('data:')) {
+          const file = await dataURLtoFile(tempProfilePicture, 'profile-picture.jpg');
+          avatarUrl = await uploadProfileImage(currentUser.id, file);
+        } else {
+          avatarUrl = tempProfilePicture;
+        }
+      }
+
+      // Upload new banner if changed
+      if (tempBannerImage && tempBannerImage !== bannerImage) {
+        if (tempBannerImage.startsWith('data:')) {
+          const file = await dataURLtoFile(tempBannerImage, 'banner-image.jpg');
+          bannerUrl = await uploadBannerImage(currentUser.id, file);
+        } else {
+          bannerUrl = tempBannerImage;
+        }
+      }
+
+      const updatedProfile = {
+        username: displayName,
+        bio: bio,
+        skills: skills,
+        avatar_url: avatarUrl || undefined,
+        banner_url: bannerUrl || undefined,
+      };
+
+      await updateUserProfile(updatedProfile);
+      
+      setProfilePicture(avatarUrl);
+      setBannerImage(bannerUrl);
     setIsEditing(false);
+      onEditModalClose();
+      
+      toast({
+        title: 'Profile updated successfully',
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      toast({
+        title: 'Error updating profile',
+        description: error instanceof Error ? error.message : 'An unexpected error occurred',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    }
     
     let hasUploadErrors = false;
     
@@ -573,6 +806,78 @@ See the browser console for more detailed diagnostics.
     }
   };
 
+  // Handle bounty cancellation
+  const handleCancelBounty = async (bounty: Bounty) => {
+    if (!lucid || !walletAddress) {
+      toast({
+        title: 'Wallet Not Connected',
+        description: 'Please connect your wallet to cancel the bounty',
+        status: 'warning',
+        duration: 5000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    if (!bounty.is_contract_backed || !bounty.contract_tx_hash || !bounty.contract_address) {
+      toast({
+        title: 'Not Contract-Backed',
+        description: 'This bounty is not backed by a smart contract',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    try {
+      setCancellingBounty(bounty.id);
+      
+      // Cancel the bounty contract and get ADA back
+      const cancelTxHash = await cancelBountyContract(
+        lucid,
+        walletAddress,
+        bounty.contract_tx_hash!,
+        bounty.contract_address!
+      );
+      
+      // Update bounty status in database
+      await updateBounty(bounty.id, { 
+        status: 'closed',
+        contract_tx_hash: undefined,
+        contract_amount: undefined,
+        contract_address: undefined,
+        is_contract_backed: false
+      });
+      
+      toast({
+        title: 'Bounty Cancelled Successfully',
+        description: `${bounty.contract_amount} ADA returned to your wallet. TX: ${cancelTxHash}`,
+        status: 'success',
+        duration: 8000,
+        isClosable: true,
+      });
+      
+      // Refresh user content to show updated status
+      if (currentUser) {
+        const updatedContent = await getUserContent(currentUser.id);
+        setUserContent(updatedContent);
+      }
+      
+    } catch (error) {
+      console.error('Error cancelling bounty:', error);
+      toast({
+        title: 'Error Cancelling Bounty',
+        description: error instanceof Error ? error.message : 'Failed to cancel bounty',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setCancellingBounty(null);
+    }
+  };
+
   // Content card components
   const BountyCard = ({ bounty }: { bounty: Bounty }) => (
     <Card mb={4} bg="white" boxShadow="sm" borderRadius="md" overflow="hidden">
@@ -584,6 +889,12 @@ See the browser console for more detailed diagnostics.
                 <Badge colorScheme={getStatusColor(bounty.status)} fontSize="xs">
                   {bounty.status}
                 </Badge>
+                {bounty.is_contract_backed && (
+                  <ContractBadge 
+                    isContractBacked={true}
+                    amount={bounty.contract_amount ? `${bounty.contract_amount} ADA` : undefined}
+                  />
+                )}
                 <Text fontSize="sm" color="gray.600">
                   Created {formatDate(bounty.created_at)}
                 </Text>
@@ -615,7 +926,8 @@ See the browser console for more detailed diagnostics.
               {bounty.description}
             </Text>
 
-            <HStack spacing={4} mt={4}>
+            <HStack spacing={4} mt={4} justify="space-between">
+              <HStack spacing={4}>
               {bounty.payment && (
                 <Flex align="center">
                   <Icon as={FiDollarSign} mr={1} color="black" />
@@ -633,6 +945,29 @@ See the browser console for more detailed diagnostics.
                   <Icon as={FiMapPin} mr={1} color="black" />
                   <Text fontSize="sm" color="black">{bounty.location}</Text>
                 </Flex>
+                )}
+              </HStack>
+              
+              {/* Cancel button for contract-backed bounties */}
+              {bounty.is_contract_backed && bounty.status === 'open' && (
+                <Button
+                  size="sm"
+                  colorScheme="red"
+                  variant="outline"
+                  leftIcon={<Icon as={FiX} />}
+                  onClick={() => {
+                    setBountyToCancel(bounty);
+                    onCancelDialogOpen();
+                  }}
+                  isLoading={cancellingBounty === bounty.id}
+                  loadingText="Cancelling..."
+                  _hover={{
+                    bg: 'red.50',
+                    borderColor: 'red.300'
+                  }}
+                >
+                  Cancel & Get ADA Back
+                </Button>
               )}
             </HStack>
           </Box>
@@ -774,844 +1109,872 @@ See the browser console for more detailed diagnostics.
   );
 
   return (
-    <Box bg="background.secondary" py={8} minH="calc(100vh - 140px)">
-      <Container maxW="container.xl">
-        {isEditing ? (
-          // EDIT MODE - Better structured but keeps the vertical flow for editing
-          <Box>
-            <Card mb={6} overflow="hidden" boxShadow="md" bg="white">
-              <CardHeader bg="white" color="black" py={4} borderBottom="1px solid" borderColor="gray.200">
-                <Heading size="md">Edit Your Profile</Heading>
-              </CardHeader>
-              
-              {/* Banner Edit Section */}
+    <Box bg="gray.50" minH="100vh">
+      <Container maxW="container.xl" py={6}>
+        {/* iOS-style Profile Header */}
+        <VStack spacing={6} align="stretch">
+          {/* Hero Section with Banner */}
               <Box 
                 position="relative" 
-                h="200px" 
-                w="100%" 
-                bg="gray.100" 
-                backgroundSize="cover"
-                backgroundPosition="center"
+            h="300px"
+            borderRadius="3xl"
                 overflow="hidden"
+            bg="white"
+            boxShadow="0 4px 20px rgba(0,0,0,0.1)"
                 {...getBannerBackground()}
               >
+            {/* Gradient Overlay */}
                 <Box
                   position="absolute"
                   inset="0"
-                  bg="blackAlpha.100"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  color="gray.800"
-                  fontWeight="bold"
-                >
-                  <Button
-                    leftIcon={<FiImage />}
-                    onClick={() => bannerInputRef.current?.click()}
-                    bg="white"
-                    color="black"
-                    boxShadow="sm"
-                    _hover={{ bg: "gray.100" }}
-                  >
-                    {bannerImage || tempBannerImage ? "Change Banner" : "Add Banner"}
-                  </Button>
-                </Box>
-              </Box>
-              
-              {/* Main editing area - white background */}
-              <CardBody pt={0} pb={6} bg="white">
-                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6} mt={6}>
-                  {/* Profile Picture Section */}
-                  <Box borderWidth="1px" borderRadius="md" p={4} bg="white" borderColor="gray.200">
-                    <VStack spacing={3}>
-                      <Heading size="xs" textTransform="uppercase" color="gray.700" w="full">
-                        Profile Picture
-                      </Heading>
-                      
-                      <Avatar 
-                        size="2xl" 
-                        name={displayName || "User"} 
-                        src={tempProfilePicture || undefined}
-                        border="2px solid"
-                        borderColor="gray.200"
-                      />
-                      
-                      <Button
-                        size="sm"
-                        leftIcon={<FiCamera />}
-                        onClick={() => profilePicInputRef.current?.click()}
-                        variant="outline"
-                        borderColor="gray.300"
-                        color="gray.800"
-                        _hover={{ bg: "gray.50" }}
-                        w="full"
-                      >
-                        Change Profile Picture
-                      </Button>
-                    </VStack>
-                  </Box>
-                  
-                  {/* Basic Info Section */}
-                  <Box borderWidth="1px" borderRadius="md" p={4} bg="white" borderColor="gray.200">
-                    <Heading size="xs" textTransform="uppercase" color="gray.700" mb={3}>
-                      Basic Information
-                    </Heading>
-                    
-                    <FormControl id="displayName" mb={4} isDisabled={false}>
-                      <FormLabel fontWeight="bold" color="gray.800">Name</FormLabel>
-                      <Input 
-                        value={displayName} 
-                        onChange={(e) => {
-                          e.preventDefault();
-                          console.log("Name input change:", e.target.value);
-                          setDisplayName(e.target.value); 
-                        }}
-                        placeholder="Enter your name"
-                        bg="gray.50"
-                        borderColor="gray.300"
-                        color="black"
-                        _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
-                        _placeholder={{ color: "gray.400" }}
-                      />
-                    </FormControl>
-                    
-                    <FormControl id="email" isDisabled={true}>
-                      <FormLabel fontWeight="bold" color="gray.800">Email</FormLabel>
-                      <Input 
-                        value={currentUser.email || ""}
-                        isReadOnly
-                        bg="gray.100"
-                        color="gray.500"
-                        fontStyle="italic"
-                        borderColor="gray.300"
-                      />
-                      <Text fontSize="xs" color="gray.500" mt={1}>
-                        Email cannot be changed
-                      </Text>
-                    </FormControl>
-                  </Box>
-                </SimpleGrid>
-
-                <Divider my={6} borderColor="gray.200" />
-                
-                {/* Bio Section */}
-                <Card variant="outline" mb={6} bg="white" borderColor="gray.200">
-                  <CardHeader pb={0}>
-                    <Heading size="sm" color="gray.800">About You</Heading>
-                  </CardHeader>
-                  <CardBody>
-                    <FormControl id="bio" isDisabled={false}>
-                      <FormLabel fontWeight="bold" color="gray.800">Bio</FormLabel>
-                      <Textarea 
-                        value={bio} 
-                        onChange={(e) => {
-                          e.preventDefault();
-                          console.log("Bio input change:", e.target.value);
-                          setBio(e.target.value);
-                        }}
-                        placeholder="Tell others about yourself, your expertise, and interests..."
-                        minH="120px"
-                        bg="gray.50"
-                        borderColor="gray.300"
-                        color="black"
-                        _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
-                        _placeholder={{ color: "gray.400" }}
-                      />
-                      <Text fontSize="sm" color="gray.500" mt={2}>
-                        <FiInfo style={{ display: 'inline', marginRight: '5px' }} />
-                        A good bio helps others understand your background and expertise
-                      </Text>
-                    </FormControl>
-                  </CardBody>
-                </Card>
-                
-                {/* Skills Section */}
-                <Card variant="outline" mb={6} bg="white" borderColor="gray.200">
-                  <CardHeader pb={0}>
-                    <Heading size="sm" color="gray.800">Skills & Expertise</Heading>
-                  </CardHeader>
-                  <CardBody>
-                    <FormControl id="skills" isDisabled={false}>
-                      <FormLabel fontWeight="bold" color="gray.800">Add Your Skills</FormLabel>
-                      <InputGroup size="md">
-                        <Input 
-                          value={newSkill}
-                          onChange={(e) => {
-                            e.preventDefault();
-                            console.log("Skill input change:", e.target.value);
-                            setNewSkill(e.target.value);
-                          }}
-                          placeholder="Type a skill (e.g., JavaScript, Design)"
-                          pr="4.5rem"
-                          bg="gray.50"
-                          borderColor="gray.300"
-                          color="black"
-                          _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
-                          _placeholder={{ color: "gray.400" }}
-                          onKeyPress={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleAddSkill();
-                            }
-                          }}
-                        />
-                        <InputRightElement width="4.5rem">
-                          <Button 
-                            h="1.75rem" 
-                            size="sm" 
-                            onClick={handleAddSkill}
-                            bg="black"
-                            color="white"
-                            _hover={{ bg: "gray.800" }}
-                          >
-                            Add
-                          </Button>
-                        </InputRightElement>
-                      </InputGroup>
-                      
-                      <Box mt={4} bg="gray.50" borderRadius="md" p={skills.length > 0 ? 3 : 0}>
-                        {skills.length > 0 ? (
-                          <HStack spacing={2} wrap="wrap">
-                            {skills.map((skill, index) => (
-                              <Badge 
-                                key={index} 
-                                py={1.5} 
-                                px={3} 
-                                borderRadius="full"
-                                bg="black"
-                                color="white"
-                                display="flex"
-                                alignItems="center"
-                                mb={2}
-                                boxShadow="0 1px 2px rgba(0, 0, 0, 0.1)"
-                                transition="all 0.2s"
-                                _hover={{
-                                  boxShadow: "0 2px 3px rgba(0, 0, 0, 0.15)"
-                                }}
-                              >
-                                {skill}
-                                <IconButton
-                                  aria-label={`Remove ${skill}`}
-                                  icon={<FiX />}
-                                  size="xs"
-                                  variant="ghost"
-                                  color="white"
-                                  ml={1}
-                                  onClick={() => handleRemoveSkill(skill)}
-                                />
-                              </Badge>
-                            ))}
-                          </HStack>
-                        ) : (
-                          <Text fontSize="sm" color="gray.500" mt={2}>
-                            No skills added yet. Add skills that showcase your expertise.
-                          </Text>
-                        )}
-                      </Box>
-                    </FormControl>
-                  </CardBody>
-                </Card>
-              </CardBody>
-              
-              <CardFooter 
-                borderTopWidth="1px" 
-                borderColor="gray.200"
-                justifyContent="flex-end"
-                bg="gray.50"
-                py={4}
-              >
-                <Button
-                  variant="outline"
-                  mr={3}
-                  onClick={handleCancelEdit}
-                  leftIcon={<FiX />}
-                  borderColor="gray.400"
-                  color="gray.700"
-                  _hover={{ bg: "gray.100" }}
-                >
-                  Cancel
-                </Button>
-                
-                <Button
-                  bg="black"
-                  color="white"
-                  onClick={handleUpdateProfile}
-                  leftIcon={<FiCheck />}
-                  _hover={{ bg: "gray.800" }}
-                >
-                  Done
-                </Button>
-              </CardFooter>
-            </Card>
-          </Box>
-        ) : (
-          // VIEW MODE - Enhanced two-column layout with improved visuals
-          <Flex direction={{ base: 'column', lg: 'row' }} gap={6}>
-            {/* Left Column - Profile Information */}
-            <Box w={{ base: '100%', lg: '350px' }} flexShrink={0}>
-              <Card 
-                bg="white" 
-                boxShadow="0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)"
-                borderRadius="xl"
-                position="relative"
-                overflow="hidden"
-                p={0}
-                mb={6}
-                transition="all 0.3s ease"
-                _hover={{
-                  boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05)"
-                }}
-                sx={{ position: "sticky", top: "20px" }}
-              >
-                {/* Banner Image with improved height */}
+              bgGradient="linear(to-b, transparent 0%, blackAlpha.600 100%)"
+            />
+            
+            {/* Profile Content */}
                 <Box 
-                  position="relative" 
-                  h="140px" 
-                  w="100%" 
-                  bg="gray.50" 
-                  backgroundSize="cover"
-                  backgroundPosition="center"
-                  overflow="hidden"
-                  {...getBannerBackground()}
-                >
-                  {!bannerImage && (
-                    <Flex
                       position="absolute"
-                      inset="0"
-                      align="center"
-                      justify="center"
-                      color="gray.400"
-                      fontWeight="medium"
-                      fontSize="sm"
-                      bgGradient="linear(to-r, gray.50, gray.100, gray.50)"
-                      backgroundSize="200% 100%"
-                      animation="pulse 2s ease-in-out infinite"
-                      sx={{
-                        "@keyframes pulse": {
-                          "0%": { backgroundPosition: "0% 0%" },
-                          "100%": { backgroundPosition: "200% 0%" }
-                        }
-                      }}
+              bottom="0"
+              left="0"
+              right="0"
+              p={8}
+              color="white"
                     >
-                      <Text>Banner image will appear here</Text>
-                    </Flex>
-                  )}
-                </Box>
-
-                {/* Profile Information Section with improved layout */}
-                <Box px={6} pb={6}>
-                  {/* Avatar positioned overlapping the banner */}
-                  <Flex 
-                    position="relative" 
-                    mt="-50px" 
-                    mb="4"
-                    direction="column"
-                    alignItems="center"
-                  >
+              <HStack spacing={6} align="end">
                     <Avatar 
                       size="2xl" 
                       name={displayName || "User"} 
                       src={profilePicture || undefined}
                       border="4px solid white"
-                      boxShadow="0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)"
+                  boxShadow="0 8px 32px rgba(0,0,0,0.3)"
                     />
                     
-                    <VStack mt={4} spacing={1} textAlign="center">
-                      <Heading as="h2" size="lg" color="black" fontWeight="bold">
+                <VStack align="start" spacing={2} flex={1}>
+                  <Heading size="xl" fontWeight="bold" textShadow="0 2px 4px rgba(0,0,0,0.5)">
                         {displayName || "User"}
                       </Heading>
-                      <Text color="gray.600" fontSize="sm">{currentUser.email}</Text>
+                  <Text fontSize="lg" opacity={0.9} textShadow="0 1px 2px rgba(0,0,0,0.5)">
+                    {currentUser.email}
+                  </Text>
+                  {bio && (
+                    <Text fontSize="md" opacity={0.8} noOfLines={2} textShadow="0 1px 2px rgba(0,0,0,0.5)">
+                      {bio}
+                    </Text>
+                  )}
                     </VStack>
                     
                     <Button 
                       leftIcon={<FiEdit2 />}
-                      onClick={() => {
-                        console.log("Edit button clicked, setting isEditing to true");
-                        setIsEditing(true);
-                      }} 
-                      size="sm" 
-                      variant="outline"
-                      mt={4}
-                      w="full"
-                      transition="all 0.2s"
+                  onClick={onEditModalOpen}
+                  size="lg"
+                  bg="whiteAlpha.200"
+                  color="white"
+                  backdropFilter="blur(10px)"
+                  border="1px solid"
+                  borderColor="whiteAlpha.300"
                       _hover={{ 
-                        bg: "gray.50", 
-                        borderColor: "black",
-                        transform: "translateY(-1px)",
-                        boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)"
-                      }}
+                    bg: "whiteAlpha.300",
+                    transform: "translateY(-2px)",
+                  }}
+                  borderRadius="xl"
                     >
                       Edit Profile
                     </Button>
-                  </Flex>
-
-                  <Divider my={4} borderColor="gray.200" />
-
-                  <VStack align="start" spacing={6} width="100%">
-                    {(() => {
-                      console.log("Bio rendering debug info:", {
-                        bioState: bio,
-                        bioLength: bio ? bio.length : 0,
-                        bioTypeOf: typeof bio,
-                        userProfileBio: userProfile?.bio,
-                        userProfileBioLength: userProfile?.bio ? userProfile.bio.length : 0,
-                        isUserProfileBioEqual: userProfile?.bio === bio
-                      });
-                      
-                      const displayBio = bio || userProfile?.bio;
-                      
-                      return displayBio ? (
-                        <Box width="100%">
-                          <Heading as="h3" size="sm" mb={2} color="black" fontWeight="600">About</Heading>
-                          <Text fontSize="sm" color="gray.700" lineHeight="1.6">
-                            {displayBio}
-                          </Text>
+              </HStack>
                         </Box>
-                      ) : null;
-                    })()}
+          </Box>
                     
+          {/* Skills Section */}
                     {skills.length > 0 && (
-                      <Box width="100%">
-                        <Heading as="h3" size="sm" mb={2} color="black" fontWeight="600">Skills</Heading>
-                        <Flex wrap="wrap" gap={2}>
+            <Box
+              bg="white"
+              borderRadius="2xl"
+              p={6}
+              boxShadow="0 1px 3px rgba(0,0,0,0.1)"
+              border="1px solid"
+              borderColor="gray.100"
+            >
+              <Heading size="md" mb={4} color="gray.900">
+                Skills & Expertise
+              </Heading>
+              <Wrap spacing={3}>
                           {skills.map((skill, index) => (
+                  <WrapItem key={index}>
                             <Badge 
-                              key={index} 
-                              py={1} 
-                              px={2.5} 
+                      px={4}
+                      py={2}
                               borderRadius="full"
-                              bg="black"
-                              color="white"
-                              boxShadow="0 1px 2px rgba(0, 0, 0, 0.1)"
-                              transition="all 0.2s"
-                              _hover={{
-                                transform: "translateY(-1px)",
-                                boxShadow: "0 2px 3px rgba(0, 0, 0, 0.15)"
-                              }}
+                      bg="blue.50"
+                      color="blue.700"
+                      fontWeight="medium"
+                      fontSize="sm"
+                      border="1px solid"
+                      borderColor="blue.200"
                             >
                               {skill}
                             </Badge>
+                  </WrapItem>
                           ))}
-                        </Flex>
+              </Wrap>
                       </Box>
                     )}
                     
-                    {!bio && !userProfile?.bio && skills.length === 0 && (
-                      <Box 
-                        py={6} 
-                        px={4}
-                        textAlign="center" 
-                        width="100%"
-                        borderRadius="md"
-                        borderWidth="1px"
-                        borderStyle="dashed"
-                        borderColor="gray.200"
-                      >
-                        <Text color="gray.500" mb={3} fontSize="sm">
-                          Your profile is empty. Add some information to let others know about you.
-                        </Text>
-                        <Button 
-                          leftIcon={<FiEdit2 />}
-                          onClick={() => setIsEditing(true)} 
-                          size="sm"
-                          variant="outline"
-                        >
-                          Complete Your Profile
-                        </Button>
-                      </Box>
-                    )}
-                  </VStack>
-                </Box>
-              </Card>
-              
-              {/* Enhanced Stats Card */}
-              <Card 
-                bg="white" 
-                boxShadow="0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)" 
-                borderRadius="xl" 
-                p={5} 
-                mb={6}
-                transition="all 0.3s ease"
-                _hover={{
-                  boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05)"
-                }}
-              >
-                <Heading as="h3" size="sm" mb={4} color="black" fontWeight="600">Activity Summary</Heading>
-                <SimpleGrid columns={2} spacing={4}>
-                  <StatWithIcon 
+          {/* Stats Grid */}
+          <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4}>
+            <StatCard
                     icon={FiBriefcase} 
                     label="Bounties" 
                     value={userContent?.bounties.length || 0}
-                    color="black" 
+              color="blue.600"
+              bgGradient="linear(135deg, blue.50, blue.100)"
                   />
-                  <StatWithIcon 
+            <StatCard
                     icon={FiLayers} 
                     label="Projects" 
                     value={userContent?.projects.length || 0}
-                    color="black" 
+              color="green.600"
+              bgGradient="linear(135deg, green.50, green.100)"
                   />
-                  <StatWithIcon 
+            <StatCard
                     icon={FiGift} 
                     label="Grants" 
                     value={userContent?.grants.length || 0}
-                    color="black" 
+              color="purple.600"
+              bgGradient="linear(135deg, purple.50, purple.100)"
                   />
-                  <StatWithIcon 
+            <StatCard
                     icon={FiCalendar} 
                     label="Hackathons" 
                     value={userContent?.hackathons.length || 0}
-                    color="black" 
+              color="orange.600"
+              bgGradient="linear(135deg, orange.50, orange.100)"
                   />
                 </SimpleGrid>
-                {/* Added refresh button for content */}
-                <Center mt={4}>
-                  <Button 
-                    size="xs" 
-                    variant="ghost" 
-                    leftIcon={<FiRefreshCw />}
-                    isLoading={contentLoading}
-                    onClick={() => {
-                      if (currentUser) {
-                        setContentLoading(true);
-                        getUserContent(currentUser.id).then(content => {
-                          setUserContent(content);
-                          setContentLoading(false);
-                        }).catch(error => {
-                          console.error('Error refreshing user content:', error);
-                          setContentLoading(false);
-                          toast({
-                            title: 'Error refreshing content',
-                            status: 'error',
-                            duration: 3000,
-                            isClosable: true,
-                          });
-                        });
-                      }
-                    }}
-                  >
-                    Refresh
-                  </Button>
-                </Center>
-              </Card>
-            </Box>
-            
-            {/* Right Column - Content Tabs with improved styling */}
-            <Flex flex="1" direction="column">
-              <Card 
+
+          {/* Content Tabs */}
+          <Box
                 bg="white" 
-                boxShadow="0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)" 
-                borderRadius="xl" 
+            borderRadius="2xl"
                 overflow="hidden" 
-                width="100%"
-                transition="all 0.3s ease"
-                _hover={{
-                  boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05)"
-                }}
+            boxShadow="0 1px 3px rgba(0,0,0,0.1)"
+            border="1px solid"
+            borderColor="gray.100"
               >
-                <Tabs variant="line" colorScheme="gray" isLazy w="100%">
-                  <TabList borderBottom="1px solid" borderColor="gray.200" px={6} pt={4}>
-                    <Tab fontWeight="600" _selected={{ borderColor: "black", color: "black" }} color="gray.600">
+            <Tabs variant="unstyled" isLazy>
+              <TabList bg="gray.50" p={2}>
+                <HStack spacing={2} w="full">
+                  <Tab
+                    borderRadius="xl"
+                    fontWeight="medium"
+                    _selected={{
+                      bg: "white",
+                      color: "blue.600",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                    }}
+                    _hover={{ bg: "white" }}
+                    transition="all 0.2s"
+                  >
                       <Icon as={FiCreditCard} mr={2} />
                       Wallet
                     </Tab>
-                    <Tab fontWeight="600" _selected={{ borderColor: "black", color: "black" }} color="gray.600">
+                  <Tab
+                    borderRadius="xl"
+                    fontWeight="medium"
+                    _selected={{
+                      bg: "white",
+                      color: "blue.600",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                    }}
+                    _hover={{ bg: "white" }}
+                    transition="all 0.2s"
+                  >
+                    <Icon as={FiFileText} mr={2} />
+                    CV / Resume
+                  </Tab>
+                  <Tab
+                    borderRadius="xl"
+                    fontWeight="medium"
+                    _selected={{
+                      bg: "white",
+                      color: "blue.600",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                    }}
+                    _hover={{ bg: "white" }}
+                    transition="all 0.2s"
+                  >
+                    <Icon as={FiBriefcase} mr={2} />
                       Bounties
                       {userContent && userContent.bounties.length > 0 && (
-                        <Badge ml={2} bg="black" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="blue.500" color="white" borderRadius="full" fontSize="xs">
                           {userContent.bounties.length}
                         </Badge>
                       )}
                     </Tab>
-                    <Tab fontWeight="600" _selected={{ borderColor: "black", color: "black" }} color="gray.600">
+                  <Tab
+                    borderRadius="xl"
+                    fontWeight="medium"
+                    _selected={{
+                      bg: "white",
+                      color: "blue.600",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                    }}
+                    _hover={{ bg: "white" }}
+                    transition="all 0.2s"
+                  >
+                    <Icon as={FiLayers} mr={2} />
                       Projects
                       {userContent && userContent.projects.length > 0 && (
-                        <Badge ml={2} bg="black" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="green.500" color="white" borderRadius="full" fontSize="xs">
                           {userContent.projects.length}
                         </Badge>
                       )}
                     </Tab>
-                    <Tab fontWeight="600" _selected={{ borderColor: "black", color: "black" }} color="gray.600">
+                  <Tab
+                    borderRadius="xl"
+                    fontWeight="medium"
+                    _selected={{
+                      bg: "white",
+                      color: "blue.600",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                    }}
+                    _hover={{ bg: "white" }}
+                    transition="all 0.2s"
+                  >
+                    <Icon as={FiGift} mr={2} />
                       Grants
                       {userContent && userContent.grants.length > 0 && (
-                        <Badge ml={2} bg="black" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="purple.500" color="white" borderRadius="full" fontSize="xs">
                           {userContent.grants.length}
                         </Badge>
                       )}
                     </Tab>
-                    <Tab fontWeight="600" _selected={{ borderColor: "black", color: "black" }} color="gray.600">
+                  <Tab
+                    borderRadius="xl"
+                    fontWeight="medium"
+                    _selected={{
+                      bg: "white",
+                      color: "blue.600",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                    }}
+                    _hover={{ bg: "white" }}
+                    transition="all 0.2s"
+                  >
+                    <Icon as={FiCalendar} mr={2} />
                       Hackathons
                       {userContent && userContent.hackathons.length > 0 && (
-                        <Badge ml={2} bg="black" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="orange.500" color="white" borderRadius="full" fontSize="xs">
                           {userContent.hackathons.length}
                         </Badge>
                       )}
                     </Tab>
-                    <Tab fontWeight="600" _selected={{ borderColor: "black", color: "black" }} color="gray.600">
-                      Submissions
-                    </Tab>
+                </HStack>
                   </TabList>
                   
                   <TabPanels p={6}>
                     {/* Wallet Tab */}
                     <TabPanel px={0}>
-                      <VStack spacing={6} align="stretch" bg="white" p={6} borderRadius="lg" boxShadow="sm">
-                        <Box>
-                          <Heading as="h3" size="md" mb={4} display="flex" alignItems="center" color="black">
-                            <Icon as={FiCreditCard} mr={2} />
-                            Cardano Wallet
-                          </Heading>
+                      {wallet ? (
+                        <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={6}>
+                          {/* Wallet Info - Left Side */}
+                          <Box>
+                            <WalletConnect showBalance={true} />
+                          </Box>
                           
-                          <Box mb={6} borderRadius="md" p={6} bg="white" borderWidth="1px" borderColor="gray.200">
-                            <VStack align="stretch" spacing={4}>
-                              <Text color="black">
-                                Connect your Cardano wallet to use premium features like featuring your content on listings.
-                              </Text>
-                              
-                              {wallet ? (
-                                <Box mt={2}>
-                                  <WalletConnect showBalance={true} />
+                          {/* Send Feature - Right Side */}
+                          <Box>
+                            <SimpleTransaction />
+                          </Box>
+                        </SimpleGrid>
+                      ) : (
+                        <Box
+                          bg="white"
+                          borderRadius="xl"
+                          border="1px solid"
+                          borderColor="gray.200"
+                          overflow="hidden"
+                        >
+                          <Box p={6}>
+                            <VStack spacing={4}>
+                              <HStack spacing={3}>
+                                <Box
+                                  p={2}
+                                  bg="gray.100"
+                                  borderRadius="lg"
+                                >
+                                  <Icon as={FiCreditCard} boxSize={5} color="black" />
                                 </Box>
-                              ) : (
-                                <Box mt={2}>
-                                  <WalletConnect buttonText="Connect Cardano Wallet" />
-                                </Box>
-                              )}
-                              
-                              {/* Simple Transaction Component - Only show when wallet is connected */}
-                              {walletAddress && (
-                                <Box mt={4}>
-                                  <SimpleTransaction />
-                                </Box>
-                              )}
-                              
-                              <Divider />
-                              
-                              <Box>
-                                <Heading as="h4" size="sm" mb={2} color="black">
-                                  Why connect a wallet?
-                                </Heading>
-                                <VStack align="start" spacing={2}>
-                                  <HStack align="start">
-                                    <Icon as={FiStar} color="gold" mt={1} />
-                                    <Text fontSize="sm" color="black">Feature your content (Premium)</Text>
-                                  </HStack>
-                                  <HStack align="start">
-                                    <Icon as={FiCheck} color="green.500" mt={1} />
-                                    <Text fontSize="sm" color="black">Verify your identity with Cardano</Text>
-                                  </HStack>
-                                  <HStack align="start">
-                                    <Icon as={FiDollarSign} color="green.500" mt={1} />
-                                    <Text fontSize="sm" color="black">Process payments for premium features</Text>
-                                  </HStack>
+                                <VStack align="start" spacing={0}>
+                                  <Heading size="md" color="black" fontWeight="600">
+                                    Connect Cardano Wallet
+                                  </Heading>
+                                  <Text fontSize="sm" color="gray.600">
+                                    Access premium features and verify your identity
+                                  </Text>
                                 </VStack>
-                              </Box>
+                              </HStack>
+                              
+                              <WalletConnect buttonText="Connect Cardano Wallet" />
                             </VStack>
                           </Box>
+                          
+                          <Box
+                            bg="gray.50"
+                            p={4}
+                            borderTop="1px solid"
+                            borderColor="gray.200"
+                          >
+                            <Text fontSize="xs" fontWeight="500" color="gray.700" mb={2}>
+                              Benefits:
+                            </Text>
+                            <HStack spacing={4} flexWrap="wrap">
+                              <HStack spacing={1}>
+                                <Icon as={FiStar} boxSize={3} color="orange.500" />
+                                <Text fontSize="xs" color="gray.600">Premium features</Text>
+                              </HStack>
+                              <HStack spacing={1}>
+                                <Icon as={FiCheck} boxSize={3} color="green.500" />
+                                <Text fontSize="xs" color="gray.600">Identity verification</Text>
+                              </HStack>
+                              <HStack spacing={1}>
+                                <Icon as={FiDollarSign} boxSize={3} color="green.500" />
+                                <Text fontSize="xs" color="gray.600">Payment processing</Text>
+                              </HStack>
+                            </HStack>
+                          </Box>
                         </Box>
-                      </VStack>
+                      )}
+                    </TabPanel>
+                    
+                    {/* CV / Resume Tab */}
+                    <TabPanel px={0}>
+                      {userProfile && (
+                        <CVSection
+                          profile={userProfile}
+                          isEditing={true}
+                          onUpdateProfile={async (updates) => {
+                            const { error } = await updateUserProfile(updates);
+                            if (error) {
+                              throw error;
+                            }
+                          }}
+                        />
+                      )}
                     </TabPanel>
                     
                     {/* Bounties Tab */}
                     <TabPanel px={0}>
                       {contentLoading ? (
-                        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={6}>
-                          {[1, 2, 3].map(i => (
-                            <Card key={i} borderRadius="lg" overflow="hidden" boxShadow="sm">
-                              <Skeleton height="200px" />
-                              <CardBody>
-                                <Skeleton height="20px" width="80%" mb={2} />
-                                <Skeleton height="15px" width="60%" mb={4} />
-                                <Skeleton height="15px" width="100%" mb={2} />
-                                <Skeleton height="15px" width="100%" mb={2} />
-                                <Skeleton height="15px" width="70%" />
-                              </CardBody>
-                            </Card>
+                    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+                      {[1, 2, 3, 4].map(i => (
+                        <Skeleton key={i} height="200px" borderRadius="2xl" />
                           ))}
                         </SimpleGrid>
                       ) : userContent?.bounties && userContent.bounties.length > 0 ? (
-                        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={6}>
-                          {userContent.bounties.map((bounty, index) => (
-                            <BountyCard key={index} bounty={bounty} />
-                          ))}
-                        </SimpleGrid>
-                      ) : (
-                        <Box textAlign="center" py={10}>
-                          <Icon as={FiBriefcase} boxSize={12} color="gray.300" mb={4} />
-                          <Heading as="h3" size="md" color="gray.500" mb={2}>No Bounties Yet</Heading>
-                          <Text color="gray.500" mb={6} maxW="md" mx="auto">
+                    <VStack spacing={4} align="stretch">
+                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                        Your Bounties ({userContent.bounties.length})
+                      </Text>
+                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+                        {userContent.bounties.map((bounty) => (
+                          <ContentCard
+                            key={bounty.id}
+                            id={bounty.id}
+                            contentType="bounty"
+                            title={bounty.title}
+                            description={bounty.description}
+                            status={bounty.status}
+                            amount={bounty.contract_amount ? `${bounty.contract_amount} ADA` : bounty.payment || 'TBD'}
+                            date={formatDate(bounty.deadline)}
+                            isContractBacked={bounty.is_contract_backed}
+                            onAction={bounty.is_contract_backed ? () => {
+                              setBountyToCancel(bounty);
+                              onCancelDialogOpen();
+                            } : undefined}
+                            actionLabel={bounty.is_contract_backed ? "Cancel & Get ADA" : undefined}
+                            actionColor="red"
+                          />
+                        ))}
+                      </SimpleGrid>
+                    </VStack>
+                  ) : (
+                    <VStack spacing={6} py={12} textAlign="center">
+                      <Icon as={FiBriefcase} boxSize={16} color="gray.300" />
+                      <VStack spacing={2}>
+                        <Heading size="lg" color="gray.500">No Bounties Yet</Heading>
+                        <Text color="gray.500" maxW="md">
                             You haven't created any bounties yet. Bounties are tasks you offer to the community with rewards.
                           </Text>
+                      </VStack>
                           <Button 
                             as={RouterLink} 
                             to="/bounties/create" 
-                            colorScheme="black" 
-                            bg="black"
-                            _hover={{ bg: "gray.800" }}
+                        size="lg"
+                        colorScheme="blue"
+                        borderRadius="xl"
+                        leftIcon={<FiPlus />}
                           >
-                            Create Bounty
+                        Create Your First Bounty
                           </Button>
-                        </Box>
+                    </VStack>
                       )}
                     </TabPanel>
                     
                     {/* Projects Tab */}
                     <TabPanel px={0}>
                       {contentLoading ? (
-                        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={6}>
-                          {[1, 2, 3].map(i => (
-                            <Card key={i} borderRadius="lg" overflow="hidden" boxShadow="sm">
-                              <Skeleton height="200px" />
-                              <CardBody>
-                                <Skeleton height="20px" width="80%" mb={2} />
-                                <Skeleton height="15px" width="60%" mb={4} />
-                                <Skeleton height="15px" width="100%" mb={2} />
-                                <Skeleton height="15px" width="100%" mb={2} />
-                                <Skeleton height="15px" width="70%" />
-                              </CardBody>
-                            </Card>
+                    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+                      {[1, 2, 3, 4].map(i => (
+                        <Skeleton key={i} height="200px" borderRadius="2xl" />
                           ))}
                         </SimpleGrid>
                       ) : userContent?.projects && userContent.projects.length > 0 ? (
-                        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={6}>
-                          {userContent.projects.map((project, index) => (
-                            <ProjectCard key={index} project={project} />
+                    <VStack spacing={4} align="stretch">
+                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                        Your Projects ({userContent.projects.length})
+                      </Text>
+                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+                        {userContent.projects.map((project) => (
+                          <ContentCard
+                            key={project.id}
+                            id={project.id}
+                            contentType="project"
+                            title={project.title}
+                            description={project.description}
+                            status={project.status}
+                            date={formatDate(project.created_at)}
+                          />
                           ))}
                         </SimpleGrid>
+                    </VStack>
                       ) : (
-                        <Box textAlign="center" py={10}>
-                          <Icon as={FiLayers} boxSize={12} color="gray.300" mb={4} />
-                          <Heading as="h3" size="md" color="gray.500" mb={2}>No Projects Yet</Heading>
-                          <Text color="gray.500" mb={6} maxW="md" mx="auto">
+                    <VStack spacing={6} py={12} textAlign="center">
+                      <Icon as={FiLayers} boxSize={16} color="gray.300" />
+                      <VStack spacing={2}>
+                        <Heading size="lg" color="gray.500">No Projects Yet</Heading>
+                        <Text color="gray.500" maxW="md">
                             You haven't created any projects yet. Projects are long-term opportunities for collaboration.
                           </Text>
+                      </VStack>
                           <Button 
                             as={RouterLink} 
                             to="/projects/create" 
-                            colorScheme="black" 
-                            bg="black"
-                            _hover={{ bg: "gray.800" }}
+                        size="lg"
+                        colorScheme="green"
+                        borderRadius="xl"
+                        leftIcon={<FiPlus />}
                           >
-                            Create Project
+                        Create Your First Project
                           </Button>
-                        </Box>
+                    </VStack>
                       )}
                     </TabPanel>
                     
                     {/* Grants Tab */}
                     <TabPanel px={0}>
                       {contentLoading ? (
-                        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={6}>
-                          {[1, 2, 3].map(i => (
-                            <Card key={i} borderRadius="lg" overflow="hidden" boxShadow="sm">
-                              <Skeleton height="200px" />
-                              <CardBody>
-                                <Skeleton height="20px" width="80%" mb={2} />
-                                <Skeleton height="15px" width="60%" mb={4} />
-                                <Skeleton height="15px" width="100%" mb={2} />
-                                <Skeleton height="15px" width="100%" mb={2} />
-                                <Skeleton height="15px" width="70%" />
-                              </CardBody>
-                            </Card>
+                    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+                      {[1, 2, 3, 4].map(i => (
+                        <Skeleton key={i} height="200px" borderRadius="2xl" />
                           ))}
                         </SimpleGrid>
                       ) : userContent?.grants && userContent.grants.length > 0 ? (
-                        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={6}>
-                          {userContent.grants.map((grant, index) => (
-                            <GrantCard key={index} grant={grant} />
+                    <VStack spacing={4} align="stretch">
+                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                        Your Grants ({userContent.grants.length})
+                      </Text>
+                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+                        {userContent.grants.map((grant) => (
+                          <ContentCard
+                            key={grant.id}
+                            id={grant.id}
+                            contentType="grant"
+                            title={grant.title}
+                            description={grant.description}
+                            status={grant.status}
+                            amount={grant.funding_amount}
+                            date={formatDate(grant.deadline)}
+                          />
                           ))}
                         </SimpleGrid>
+                    </VStack>
                       ) : (
-                        <Box textAlign="center" py={10}>
-                          <Icon as={FiGift} boxSize={12} color="gray.300" mb={4} />
-                          <Heading as="h3" size="md" color="gray.500" mb={2}>No Grants Yet</Heading>
-                          <Text color="gray.500" mb={6} maxW="md" mx="auto">
+                    <VStack spacing={6} py={12} textAlign="center">
+                      <Icon as={FiGift} boxSize={16} color="gray.300" />
+                      <VStack spacing={2}>
+                        <Heading size="lg" color="gray.500">No Grants Yet</Heading>
+                        <Text color="gray.500" maxW="md">
                             You haven't created any grants yet. Grants provide funding for innovative projects.
                           </Text>
+                      </VStack>
                           <Button 
                             as={RouterLink} 
                             to="/grants/create" 
-                            colorScheme="black" 
-                            bg="black"
-                            _hover={{ bg: "gray.800" }}
+                        size="lg"
+                        colorScheme="purple"
+                        borderRadius="xl"
+                        leftIcon={<FiPlus />}
                           >
-                            Create Grant
+                        Create Your First Grant
                           </Button>
-                        </Box>
+                    </VStack>
                       )}
                     </TabPanel>
                     
                     {/* Hackathons Tab */}
                     <TabPanel px={0}>
                       {contentLoading ? (
-                        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={6}>
-                          {[1, 2, 3].map(i => (
-                            <Card key={i} borderRadius="lg" overflow="hidden" boxShadow="sm">
-                              <Skeleton height="200px" />
-                              <CardBody>
-                                <Skeleton height="20px" width="80%" mb={2} />
-                                <Skeleton height="15px" width="60%" mb={4} />
-                                <Skeleton height="15px" width="100%" mb={2} />
-                                <Skeleton height="15px" width="100%" mb={2} />
-                                <Skeleton height="15px" width="70%" />
-                              </CardBody>
-                            </Card>
+                    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+                      {[1, 2, 3, 4].map(i => (
+                        <Skeleton key={i} height="200px" borderRadius="2xl" />
                           ))}
                         </SimpleGrid>
                       ) : userContent?.hackathons && userContent.hackathons.length > 0 ? (
-                        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={6}>
-                          {userContent.hackathons.map((hackathon, index) => (
-                            <HackathonCard key={index} hackathon={hackathon} />
+                    <VStack spacing={4} align="stretch">
+                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                        Your Hackathons ({userContent.hackathons.length})
+                      </Text>
+                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
+                        {userContent.hackathons.map((hackathon) => (
+                          <ContentCard
+                            key={hackathon.id}
+                            id={hackathon.id}
+                            contentType="hackathon"
+                            title={hackathon.title}
+                            description={hackathon.description}
+                            status={hackathon.status}
+                            date={`${formatDate(hackathon.start_date)} - ${formatDate(hackathon.end_date)}`}
+                            location={hackathon.location}
+                          />
                           ))}
                         </SimpleGrid>
+                    </VStack>
                       ) : (
-                        <Box textAlign="center" py={10}>
-                          <Icon as={FiCalendar} boxSize={12} color="gray.300" mb={4} />
-                          <Heading as="h3" size="md" color="gray.500" mb={2}>No Hackathons Yet</Heading>
-                          <Text color="gray.500" mb={6} maxW="md" mx="auto">
+                    <VStack spacing={6} py={12} textAlign="center">
+                      <Icon as={FiCalendar} boxSize={16} color="gray.300" />
+                      <VStack spacing={2}>
+                        <Heading size="lg" color="gray.500">No Hackathons Yet</Heading>
+                        <Text color="gray.500" maxW="md">
                             You haven't created any hackathons yet. Hackathons are time-limited events to build solutions.
                           </Text>
+                      </VStack>
                           <Button 
                             as={RouterLink} 
                             to="/hackathons/create" 
-                            colorScheme="black" 
-                            bg="black"
-                            _hover={{ bg: "gray.800" }}
+                        size="lg"
+                        colorScheme="orange"
+                        borderRadius="xl"
+                        leftIcon={<FiPlus />}
                           >
-                            Create Hackathon
+                        Create Your First Hackathon
                           </Button>
-                        </Box>
+                    </VStack>
                       )}
                     </TabPanel>
+              </TabPanels>
+            </Tabs>
+          </Box>
+        </VStack>
                     
-                    {/* Submissions Tab */}
-                    <TabPanel px={0}>
-                      <Box textAlign="center" py={10}>
-                        <Icon as={FiHeart} boxSize={12} color="gray.300" mb={4} />
-                        <Heading as="h3" size="md" color="gray.500" mb={2}>No Submissions Yet</Heading>
-                        <Text color="gray.500" mb={6} maxW="md" mx="auto">
-                          Your submissions to bounties, projects, grants, and hackathons will appear here.
+        {/* Edit Profile Modal */}
+        <Modal isOpen={isEditModalOpen} onClose={handleCancelEdit} size="2xl">
+          <ModalOverlay backdropFilter="blur(10px)" />
+          <ModalContent 
+            borderRadius="2xl" 
+            mx={4}
+            bg="white"
+            color="black"
+            boxShadow="xl"
+          >
+            <ModalHeader bg="white" color="black">
+              <HStack>
+                <Icon as={FiSettings} color="black" />
+                <Text color="black">Edit Profile</Text>
+              </HStack>
+            </ModalHeader>
+            <ModalCloseButton color="black" />
+            <ModalBody pb={6} bg="white">
+              <VStack spacing={6} align="stretch">
+                {/* Banner Upload */}
+                <Box>
+                  <Text fontWeight="semibold" mb={3} color="black">Banner Image</Text>
+                  <Box
+                    position="relative"
+                    h="150px"
+                    borderRadius="xl"
+                    overflow="hidden"
+                    bg="gray.100"
+                    border="2px dashed"
+                    borderColor="gray.300"
+                    cursor="pointer"
+                    onClick={() => bannerInputRef.current?.click()}
+                    _hover={{ borderColor: "blue.400" }}
+                    {...getBannerBackground()}
+                  >
+                    <Center h="full">
+                      <VStack>
+                        <Icon as={FiImage} boxSize={8} color="gray.400" />
+                        <Text fontSize="sm" color="gray.500">
+                          {tempBannerImage ? "Change Banner" : "Upload Banner"}
                         </Text>
+                      </VStack>
+                    </Center>
+                  </Box>
+                </Box>
+
+                {/* Profile Picture */}
+                <HStack spacing={6}>
+                  <VStack>
+                    <Text fontWeight="semibold" alignSelf="start" color="black">Profile Picture</Text>
+                    <Avatar
+                      size="xl"
+                      name={displayName || "User"}
+                      src={tempProfilePicture || undefined}
+                      cursor="pointer"
+                      onClick={() => profilePicInputRef.current?.click()}
+                      _hover={{ opacity: 0.8 }}
+                    />
                         <Button 
-                          as={RouterLink} 
-                          to="/"
-                          colorScheme="black" 
-                          bg="black"
-                          _hover={{ bg: "gray.800" }}
+                      size="sm"
+                      variant="outline"
+                      leftIcon={<FiCamera />}
+                      onClick={() => profilePicInputRef.current?.click()}
+                      bg="white"
+                      color="black"
+                      borderColor="gray.300"
+                      _hover={{ bg: "gray.50" }}
                         >
-                          Browse Opportunities
+                      Change
                         </Button>
-                      </Box>
-                    </TabPanel>
-                  </TabPanels>
-                </Tabs>
-              </Card>
-            </Flex>
-          </Flex>
-        )}
+                  </VStack>
+
+                  <VStack flex={1} align="stretch">
+                    <FormControl>
+                      <FormLabel color="black">Display Name</FormLabel>
+                      <Input
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="Enter your name"
+                        borderRadius="xl"
+                        bg="white"
+                        color="black"
+                        borderColor="gray.300"
+                        _placeholder={{ color: "gray.500" }}
+                        _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                      />
+                    </FormControl>
+                    
+                    <FormControl>
+                      <FormLabel color="black">Email</FormLabel>
+                      <Input
+                        value={currentUser.email || ""}
+                        isReadOnly
+                        bg="gray.50"
+                        color="black"
+                        borderRadius="xl"
+                        borderColor="gray.300"
+                      />
+                    </FormControl>
+                  </VStack>
+                </HStack>
+
+                {/* Bio */}
+                <FormControl>
+                  <FormLabel color="black">Bio</FormLabel>
+                  <Textarea
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Tell others about yourself..."
+                    rows={4}
+                    borderRadius="xl"
+                    bg="white"
+                    color="black"
+                    borderColor="gray.300"
+                    _placeholder={{ color: "gray.500" }}
+                    _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                  />
+                </FormControl>
+
+                {/* Skills */}
+                <FormControl>
+                  <FormLabel color="black">Skills</FormLabel>
+                  <VStack align="stretch" spacing={3}>
+                    <InputGroup>
+                      <Input
+                        value={newSkill}
+                        onChange={(e) => setNewSkill(e.target.value)}
+                        placeholder="Add a skill..."
+                        borderRadius="xl"
+                        bg="white"
+                        color="black"
+                        borderColor="gray.300"
+                        _placeholder={{ color: "gray.500" }}
+                        _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                        onKeyPress={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddSkill();
+                          }
+                        }}
+                      />
+                      <InputRightElement>
+                        <IconButton
+                          aria-label="Add skill"
+                          icon={<FiPlus />}
+                          size="sm"
+                          onClick={handleAddSkill}
+                          variant="ghost"
+                          color="black"
+                          _hover={{ bg: "gray.100" }}
+                        />
+                      </InputRightElement>
+                    </InputGroup>
+                    
+                    {skills.length > 0 && (
+                      <Wrap>
+                        {skills.map((skill, index) => (
+                          <WrapItem key={index}>
+                            <Badge
+                              px={3}
+                              py={1}
+                              borderRadius="full"
+                              bg="blue.100"
+                              color="blue.800"
+                              cursor="pointer"
+                              onClick={() => handleRemoveSkill(skill)}
+                              _hover={{ bg: "red.100", color: "red.800" }}
+                            >
+                              {skill} ×
+                            </Badge>
+                          </WrapItem>
+                        ))}
+                      </Wrap>
+                    )}
+                  </VStack>
+                </FormControl>
+
+                {/* CV / Resume Section */}
+                <Box>
+                  <Text fontWeight="semibold" mb={3} color="black">CV / Resume</Text>
+                  {userProfile && (
+                    <CVSection
+                      profile={userProfile}
+                      isEditing={true}
+                      onUpdateProfile={async (updates) => {
+                        const { error } = await updateUserProfile(updates);
+                        if (error) {
+                          throw error;
+                        }
+                      }}
+                    />
+                  )}
+                </Box>
+
+                {/* Action Buttons */}
+                <HStack spacing={3} pt={4}>
+                  <Button
+                    flex={1}
+                    variant="outline"
+                    onClick={handleCancelEdit}
+                    borderRadius="xl"
+                    bg="white"
+                    color="black"
+                    borderColor="gray.300"
+                    _hover={{ bg: "gray.50" }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    flex={1}
+                    colorScheme="blue"
+                    onClick={handleUpdateProfile}
+                    borderRadius="xl"
+                    bg="blue.500"
+                    color="white"
+                    _hover={{ bg: "blue.600" }}
+                  >
+                    Save Changes
+                  </Button>
+                </HStack>
+              </VStack>
+            </ModalBody>
+          </ModalContent>
+        </Modal>
         
         {/* Hidden file inputs */}
         {profilePicturePicker}
         {bannerPicker}
+
+        {/* Cancel Bounty Confirmation Dialog */}
+        <AlertDialog
+          isOpen={isCancelDialogOpen}
+          leastDestructiveRef={cancelRef}
+          onClose={onCancelDialogClose}
+        >
+          <AlertDialogOverlay>
+            <AlertDialogContent 
+              borderRadius="2xl" 
+              bg="white" 
+              color="black"
+              boxShadow="xl"
+            >
+              <AlertDialogHeader 
+                fontSize="lg" 
+                fontWeight="bold"
+                bg="white"
+                color="black"
+              >
+                Cancel Bounty & Retrieve ADA
+              </AlertDialogHeader>
+
+              <AlertDialogBody bg="white" color="black">
+                <VStack spacing={4} align="stretch">
+                  <Text color="black">
+                    Are you sure you want to cancel this bounty? This action will:
+                  </Text>
+                  <VStack spacing={2} align="start" pl={4}>
+                    <Text fontSize="sm" color="black">• Close the bounty to new applicants</Text>
+                    <Text fontSize="sm" color="black">• Return {bountyToCancel?.contract_amount} ADA to your wallet</Text>
+                    <Text fontSize="sm" color="black">• Remove the smart contract backing</Text>
+                  </VStack>
+                  <Text fontSize="sm" color="gray.700">
+                    This action cannot be undone.
+                  </Text>
+                </VStack>
+              </AlertDialogBody>
+
+              <AlertDialogFooter bg="white">
+                <Button 
+                  ref={cancelRef} 
+                  onClick={onCancelDialogClose} 
+                  borderRadius="xl"
+                  bg="gray.100"
+                  color="black"
+                  _hover={{ bg: "gray.200" }}
+                >
+                  Keep Bounty Open
+                </Button>
+                <Button 
+                  colorScheme="red" 
+                  onClick={async () => {
+                    if (bountyToCancel) {
+                      await handleCancelBounty(bountyToCancel);
+                      onCancelDialogClose();
+                      setBountyToCancel(null);
+                    }
+                  }}
+                  ml={3}
+                  isLoading={cancellingBounty === bountyToCancel?.id}
+                  loadingText="Cancelling..."
+                  borderRadius="xl"
+                  bg="red.500"
+                  color="white"
+                  _hover={{ bg: "red.600" }}
+                >
+                  Cancel Bounty & Get ADA Back
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialogOverlay>
+        </AlertDialog>
       </Container>
     </Box>
   );
