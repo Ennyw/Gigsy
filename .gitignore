@@ -60,3 +60,7 @@ supabase/.temp/
 
 # seed wallet keys (test only)
 scripts/.seed-wallets.json
+
+# Private notes and design drafts, kept out of the public repo
+private/
+design/

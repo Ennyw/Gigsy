@@ -151,7 +151,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   colorScheme,
   redirectPath,
 }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, loading: authLoading } = useAuth();
   const { wallet, walletAddress } = useWallet();
   const navigate = useNavigate();
   const toast = useToast();
@@ -195,9 +195,10 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   const [formData, setFormData] = useState(initialFormData);
 
 
-  // Redirect if not logged in
+  // Redirect if not logged in (once the session has loaded: on a fresh page
+  // load currentUser is null for a moment even when signed in).
   useEffect(() => {
-    if (!currentUser) {
+    if (!authLoading && !currentUser) {
       toast({
         title: 'Authentication required',
         description: `You must be logged in to post a ${contentType}`,
@@ -205,9 +206,9 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
         duration: 5000,
         isClosable: true,
       });
-      navigate('/auth/login');
+      navigate(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
     }
-  }, [currentUser, navigate, toast, contentType]);
+  }, [authLoading, currentUser, navigate, toast, contentType]);
 
   // Field validation function
   const validateField = (id: string, value: any): string => {

@@ -259,6 +259,9 @@ const ProfilePage: React.FC = () => {
   } = useAuth();
   const { wallet, walletAddress, getLucid } = useWallet();
   const toast = useToast();
+  // Wallet accounts have an internal placeholder email (…@wallet.gigsy.invalid); never show it.
+  const shownEmail = currentUser?.email && !currentUser.email.endsWith('.invalid')
+    && currentUser.user_metadata?.auth_method !== 'cardano_wallet' ? currentUser.email : null;
   
   // State management
   const [isEditing, setIsEditing] = useState(false);
@@ -1059,9 +1062,11 @@ const ProfilePage: React.FC = () => {
                   <Heading color="white" fontSize={{ base: '3xl', md: '5xl' }} letterSpacing="-0.04em" lineHeight="1">
                         {displayName || "User"}
                       </Heading>
-                  <Text fontSize="lg" opacity={0.9} textShadow="0 1px 2px rgba(0,0,0,0.5)">
-                    {currentUser.email}
-                  </Text>
+                  {shownEmail && (
+                    <Text fontSize="lg" opacity={0.9} textShadow="0 1px 2px rgba(0,0,0,0.5)">
+                      {shownEmail}
+                    </Text>
+                  )}
                   {bio && (
                     <Text fontSize="md" opacity={0.8} noOfLines={2} textShadow="0 1px 2px rgba(0,0,0,0.5)">
                       {bio}
@@ -1632,7 +1637,7 @@ const ProfilePage: React.FC = () => {
                     <FormControl>
                       <FormLabel color="black">Email</FormLabel>
                       <Input
-                        value={currentUser.email || ""}
+                        value={shownEmail || 'Signed in with a Cardano wallet'}
                         isReadOnly
                         bg="board"
                         color="black"
