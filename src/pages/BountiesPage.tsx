@@ -2,9 +2,13 @@ import React, { useCallback } from 'react';
 import { getBounties } from '../supabase/content';
 import ListingPage from '../components/listing/ListingPage';
 import { bountyToItem } from '../components/bounty/bountyItem';
+import { fetchLockedEscrows } from '../utils/escrowCheck';
 
 const BountiesPage = () => {
-  const load = useCallback(async () => (await getBounties({ status: 'open' })).map(bountyToItem), []);
+  const load = useCallback(async () => {
+    const [bounties, locked] = await Promise.all([getBounties({ status: 'open' }), fetchLockedEscrows().catch(() => null)]);
+    return bounties.map((b) => bountyToItem(b, locked));
+  }, []);
   return (
     <ListingPage
       title="Bounties"

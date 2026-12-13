@@ -19,6 +19,7 @@ import { bountyToItem, formatAdaAmount } from '../components/bounty/bountyItem';
 import PinCard, { LedgerItem } from '../components/listing/PinCard';
 import { CardBoard } from '../components/listing/ListingPage';
 import { tokens } from '../theme/enhanced-theme';
+import { useLockedEscrows } from '../utils/escrowCheck';
 
 const ex = (id: string, title: string, subtitle: string, amount: string): LedgerItem =>
   ({ id, href: '/bounties', title, subtitle, when: '', amount, searchText: '' });
@@ -203,9 +204,10 @@ const HeadlineText = ({ stacked }: { stacked?: boolean }) => (
   </>
 );
 
-const statsSentence = (s: PlatformStats) => {
+// Escrow total is read from the chain (everything at the script), not the database.
+const statsSentence = (s: PlatformStats, lockedAda: number) => {
   const parts = [`${s.openBounties} open ${s.openBounties === 1 ? 'bounty' : 'bounties'}`];
-  if (s.escrowedAda > 0) parts.push(`${formatAdaAmount(s.escrowedAda)} in escrow`);
+  if (lockedAda > 0) parts.push(`${formatAdaAmount(lockedAda)} in escrow`);
   parts.push(`${s.builders} ${s.builders === 1 ? 'builder' : 'builders'}`);
   return parts.join(', ');
 };
@@ -229,7 +231,9 @@ const HomePage = () => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, [location.hash]);
 
-  const real = useMemo(() => (bounties ?? []).map(bountyToItem), [bounties]);
+  const locked = useLockedEscrows();
+  const lockedAda = locked ? Number(Array.from(locked.values()).reduce((a, v) => a + v, BigInt(0))) / 1_000_000 : 0;
+  const real = useMemo(() => (bounties ?? []).map((b) => bountyToItem(b, locked ?? null)), [bounties, locked]);
   const example = bounties !== null && real.length === 0;
   const slots = SLOTS.filter((sl) => width === 'xl' || !sl.xl);
   // Real bounties first, then labelled examples to fill the rest of the board.
@@ -283,7 +287,7 @@ const HomePage = () => {
           </Text>
           {ctas}
           <Text fontSize="sm" color="muted">
-            {stats && !example ? `${statsSentence(stats)}. ` : ''}Cards marked Example are samples. Drag anything around.
+            {stats && !example ? `${statsSentence(stats, lockedAda)}. ` : ''}{boardItems.some(isExample) ? 'Cards marked Example are samples. ' : ''}Drag the cards around.
           </Text>
         </Stack>
       </Box>

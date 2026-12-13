@@ -4,13 +4,17 @@ import { getBountyById } from '../supabase/content';
 import DetailLayout, { DetailStatus, useDetail } from '../components/listing/DetailLayout';
 import { formatDate } from '../components/listing/ListingPage';
 import { bountyReward } from '../components/bounty/bountyItem';
+import { useLockedEscrows } from '../utils/escrowCheck';
+import { explorerTx, NETWORK } from '../config/network';
 
 const BountyDetailPage = () => {
   const { item: b, state } = useDetail(getBountyById);
+  const locked = useLockedEscrows();
   if (state !== 'ready' || !b) {
     return <DetailStatus state={state === 'ready' ? 'missing' : state} backTo="/bounties" backLabel="All bounties" noun="bounty" />;
   }
-  const reward = bountyReward(b);
+  const reward = bountyReward(b, locked ?? null);
+  const claimed = Boolean(b.is_contract_backed && b.contract_tx_hash);
   return (
     <DetailLayout
       id={b.id}
@@ -38,15 +42,18 @@ const BountyDetailPage = () => {
         : b.contact_email ? { label: 'Email the poster', href: `mailto:${b.contact_email}` } : undefined}
       note={reward.escrowed ? (
         <>
-          The reward is locked in the Gigsy escrow script on Preprod. It can only go to the winner, or back to the
+          The reward is locked in the Gigsy escrow script on {NETWORK}. It can only go to the winner, or back to the
           poster after the deadline.{' '}
           {b.contract_tx_hash && (
-            <Link href={`https://preprod.cexplorer.io/tx/${b.contract_tx_hash}`} isExternal fontWeight={600} color="cardano">
+            <Link href={explorerTx(b.contract_tx_hash)} isExternal fontWeight={600} color="cardano">
               See the lock transaction
             </Link>
           )}
         </>
-      ) : 'This reward is not in escrow. Agree payment with the poster before you start.'}
+      ) : claimed && locked === undefined ? 'Checking the escrow lock on-chain.'
+        : claimed && locked === null ? 'Could not reach the chain to check the escrow lock. Reload to try again.'
+        : claimed ? 'The poster says this reward was locked, but the funds are no longer at the escrow script (or the lock is not confirmed yet). Agree payment before you start.'
+        : 'This reward is not in escrow. Agree payment with the poster before you start.'}
       email={b.application_url ? b.contact_email : undefined}
       website={b.website}
     />

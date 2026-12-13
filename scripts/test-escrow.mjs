@@ -99,5 +99,14 @@ await rejects('award: two escrows in one tx are rejected', async () => {
   return (await tx.sign.withWallet().complete()).submit();
 });
 
+// The UI reads locks from fixed addresses; they must match the compiled validator.
+{
+  const { validatorToAddress } = await import('@lucid-evolution/lucid');
+  const { ESCROW_ADDRESSES } = await import('../src/config/network.ts');
+  for (const net of ['Preprod', 'Mainnet']) {
+    ok(`config: ${net} escrow address matches the validator`, validatorToAddress(net, escrow.escrowValidator()) === ESCROW_ADDRESSES[net]);
+  }
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
