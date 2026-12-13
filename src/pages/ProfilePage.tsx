@@ -257,7 +257,7 @@ const ProfilePage: React.FC = () => {
     profileLoading,
     loading: authLoading
   } = useAuth();
-  const { wallet, walletAddress, lucid } = useWallet();
+  const { wallet, walletAddress, getLucid } = useWallet();
   const toast = useToast();
   
   // State management
@@ -735,7 +735,7 @@ const ProfilePage: React.FC = () => {
 
   // Award an escrow-backed bounty to a winner, or refund it after the deadline.
   const handleEscrowAction = async (bounty: Bounty, action: 'award' | 'refund') => {
-    if (!lucid || !walletAddress) {
+    if (!walletAddress) {
       toast({ title: 'Connect your wallet first', status: 'warning', duration: 5000, isClosable: true });
       return;
     }
@@ -746,6 +746,7 @@ const ProfilePage: React.FC = () => {
 
     try {
       setCancellingBounty(bounty.id);
+      const lucid = await getLucid();
       const txHash =
         action === 'award'
           ? await awardBounty(lucid, walletAddress, bounty.contract_tx_hash, winnerAddress.trim())

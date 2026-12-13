@@ -1,215 +1,69 @@
-import { Lucid, Koios } from "@lucid-evolution/lucid";
+import { CML, Lucid, Koios } from "@lucid-evolution/lucid";
 import { NETWORK, NETWORK_ID, KOIOS_URL, WRONG_NETWORK_MESSAGE } from "../config/network";
 
 // The network (Preprod by default) and chain API come from src/config/network.ts.
 export { NETWORK };
 
-// Define the wallets we support
 export const SUPPORTED_WALLETS = [
-  { name: "nami", displayName: "Nami", icon: "/logo192.png" },
-  { name: "eternl", displayName: "Eternl", icon: "/eternl.png" },
   { name: "lace", displayName: "Lace", icon: "/lace.png" },
+  { name: "eternl", displayName: "Eternl", icon: "/eternl.png" },
   { name: "vespr", displayName: "Vespr", icon: "/vespr.png" },
+  { name: "nami", displayName: "Nami", icon: "/logo192.png" },
 ];
 
-// Initialize Lucid with Koios as provider
-export const initLucid = async (): Promise<any> => {
-  try {
-    return await Lucid(new Koios(KOIOS_URL), NETWORK);
-  } catch (error: any) {
-    console.error("Error initializing Lucid:", error);
-    return null;
-  }
-};
-
-// Get installed wallets
 export const getInstalledWallets = () => {
-  if (typeof window === 'undefined') return [];
-  
-  return SUPPORTED_WALLETS.filter(wallet => 
-    window.cardano && window.cardano[wallet.name]
-  );
+  if (typeof window === "undefined" || !window.cardano) return [];
+  return SUPPORTED_WALLETS.filter((w) => window.cardano && window.cardano[w.name]);
 };
 
-// Connect to wallet and initialize Lucid
-export const connectWalletAndInitLucid = async (walletName: string) => {
+/** Lovelace in a CIP-30 getBalance() result (a CBOR-encoded Value). */
+export const lovelaceFromCborValue = (cborHex: string): string => {
   try {
-    // Check if wallet is available
-    if (!window.cardano) {
-      throw new Error("No Cardano wallet found. Please install a wallet extension.");
-    }
-    
-    if (!window.cardano[walletName]) {
-      throw new Error(`${walletName} wallet is not installed.`);
-    }
-    
-    // Connect to wallet
-    console.log(`Connecting to ${walletName} wallet...`);
-    const walletApi = await window.cardano[walletName].enable();
-    console.log(`${walletName} wallet connected successfully`);
-
-    const networkId = await walletApi.getNetworkId();
-    if (networkId !== NETWORK_ID) {
-      throw new Error(WRONG_NETWORK_MESSAGE);
-    }
-    
-    // Initialize Lucid - with retry mechanism
-    console.log("Initializing Lucid...");
-    let lucid = null;
-    let attempts = 0;
-    const maxAttempts = 3;
-    
-    while (!lucid && attempts < maxAttempts) {
-      attempts++;
-      try {
-        console.log(`Lucid initialization attempt ${attempts}/${maxAttempts}...`);
-        
-        // Add a small delay between retries
-        if (attempts > 1) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        }
-        
-        // Try to import the module again to ensure it's properly loaded
-        if (attempts > 1) {
-          await import('@lucid-evolution/lucid');
-        }
-        
-        lucid = await initLucid();
-      } catch (initError) {
-        console.warn(`Lucid initialization attempt ${attempts} failed:`, initError);
-        
-        if (attempts === maxAttempts) {
-          throw initError;
-        }
-      }
-    }
-    
-    if (!lucid) {
-      throw new Error("Failed to initialize Lucid after multiple attempts");
-    }
-    
-    // Connect Lucid to wallet
-    console.log("Connecting Lucid to wallet...");
-    await lucid.selectWallet.fromAPI(walletApi);
-    console.log("Lucid connected to wallet successfully");
-    
-    // Get wallet address
-    const address = await lucid.wallet().address();
-    console.log("Wallet address:", address);
-    
-    // Get reward (staking) address if needed
-    const rewardAddresses = await walletApi.getRewardAddresses();
-    const rewardAddress = rewardAddresses.length > 0 ? rewardAddresses[0] : null;
-    
-    // Get wallet balance in lovelace
-    console.log("Getting wallet balance...");
-    const lovelaceAmount = await getWalletBalanceInLovelace(lucid);
-    console.log("Wallet balance:", lovelaceAmount ? formatLovelaceToAda(lovelaceAmount) : "0");
-    
-    return {
-      lucid,
-      walletApi,
-      address,
-      rewardAddress,
-      // Lovelace as a plain integer string (no locale formatting)
-      balance: lovelaceAmount !== null ? lovelaceAmount.toString() : null,
-      walletName
-    };
-  } catch (error: any) {
-    console.error("Error connecting wallet:", error);
-    throw error;
+    return CML.Value.from_cbor_hex(cborHex).coin().toString();
+  } catch {
+    return "0";
   }
 };
 
-// Get wallet balance in lovelace
-export const getWalletBalanceInLovelace = async (lucid: any): Promise<bigint | null> => {
+/**
+ * Connects through CIP-30 only: enabling the wallet, checking its network and
+ * reading the address and balance need no chain API. Lucid (which does) is
+ * started later by lucidForWallet, when a transaction is built.
+ */
+export const connectWallet = async (walletName: string) => {
+  const provider = window.cardano?.[walletName];
+  if (!provider) throw new Error(`${walletName} is not installed in this browser.`);
+
+  let walletApi: any;
   try {
-    const utxos = await lucid.wallet().getUtxos();
-    if (!utxos || utxos.length === 0) {
-      return BigInt(0);
-    }
-    
-    let totalLovelace = BigInt(0);
-    
-    for (const utxo of utxos) {
-      const assets = utxo.assets;
-      if (assets.lovelace) {
-        totalLovelace += assets.lovelace;
-      }
-    }
-    
-    return totalLovelace;
+    walletApi = await provider.enable();
+  } catch {
+    throw new Error("The wallet did not allow the connection. Approve it in the wallet pop-up and try again.");
+  }
+
+  if ((await walletApi.getNetworkId()) !== NETWORK_ID) throw new Error(WRONG_NETWORK_MESSAGE);
+
+  // Prefer the change address; fall back to the first used or unused one.
+  const hex: string | undefined =
+    (await walletApi.getChangeAddress?.()) ||
+    (await walletApi.getUsedAddresses?.())?.[0] ||
+    (await walletApi.getUnusedAddresses?.())?.[0];
+  if (!hex) throw new Error("The wallet did not share an address.");
+  const address = CML.Address.from_hex(hex).to_bech32();
+
+  const balance = lovelaceFromCborValue(await walletApi.getBalance());
+  return { walletApi, address, balance };
+};
+
+/** A Lucid instance using the chain API and this wallet, for building transactions. */
+export const lucidForWallet = async (walletApi: any) => {
+  let lucid;
+  try {
+    lucid = await Lucid(new Koios(KOIOS_URL), NETWORK);
   } catch (error) {
-    console.error("Error getting wallet balance:", error);
-    return null;
+    console.error("Lucid could not start:", error);
+    throw new Error("Could not reach the Cardano chain API. Try again in a minute.");
   }
+  lucid.selectWallet.fromAPI(walletApi);
+  return lucid;
 };
-
-// Format lovelace to ADA for display (1 ADA = 1,000,000 lovelace)
-export const formatLovelaceToAda = (lovelace: bigint): string => {
-  const ada = Number(lovelace) / 1_000_000;
-  return ada.toLocaleString(undefined, { minimumFractionDigits: 6, maximumFractionDigits: 6 });
-};
-
-// Convert ADA to lovelace for transactions
-export const adaToLovelace = (ada: number): bigint => {
-  return BigInt(Math.floor(ada * 1_000_000));
-};
-
-// Send ADA transaction
-export const sendAda = async (
-  lucid: any,
-  recipientAddress: string,
-  amountInAda: number
-): Promise<{ success: boolean; txHash?: string; error?: string }> => {
-  try {
-    // Convert ADA to lovelace
-    const lovelaceAmount = adaToLovelace(amountInAda);
-    
-    // Build transaction
-    const tx = await lucid
-      .newTx()
-      .pay.ToAddress(recipientAddress, { lovelace: lovelaceAmount })
-      .complete();
-    
-    // Sign transaction
-    const signedTx = await tx.sign.withWallet().complete();
-    
-    // Submit transaction
-    const txHash = await signedTx.submit();
-    
-    return { success: true, txHash };
-  } catch (error: any) {
-    console.error("Error sending ADA:", error);
-    return { success: false, error: error.message || "Failed to send ADA" };
-  }
-};
-
-// Payment with metadata
-export const payWithMetadata = async (
-  lucid: any,
-  recipientAddress: string,
-  amountInAda: number,
-  metadata: any
-): Promise<{ success: boolean; txHash?: string; error?: string }> => {
-  try {
-    // Convert ADA to lovelace
-    const lovelaceAmount = adaToLovelace(amountInAda);
-    
-    // Build transaction with metadata
-    const tx = await lucid
-      .newTx()
-      .pay.ToAddress(recipientAddress, { lovelace: lovelaceAmount })
-      .attachMetadata(721, metadata) // 721 is a common label for NFT/metadata
-      .complete();
-    
-    // Sign and submit
-    const signedTx = await tx.sign.withWallet().complete();
-    const txHash = await signedTx.submit();
-    
-    return { success: true, txHash };
-  } catch (error: any) {
-    console.error("Error in payment with metadata:", error);
-    return { success: false, error: error.message || "Failed to send payment with metadata" };
-  }
-}; 

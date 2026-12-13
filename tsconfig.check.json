@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "effect": [
+        "scripts/typecheck/effect-stub.d.ts"
+      ],
+      "effect/*": [
+        "scripts/typecheck/effect-stub.d.ts"
+      ],
+      "@effect/*": [
+        "scripts/typecheck/effect-stub.d.ts"
+      ]
+    }
+  }
+}

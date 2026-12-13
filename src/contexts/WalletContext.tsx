@@ -1,20 +1,15 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useToast } from '@chakra-ui/react';
 import { useAuth } from './AuthContext';
-import { CML } from '@lucid-evolution/lucid';
 import { linkWalletToAccount } from '../supabase/walletAuth';
-import { connectWalletAndInitLucid, sendAda, payWithMetadata, SUPPORTED_WALLETS } from '../utils/lucidEvolution';
+import {
+  connectWallet,
+  getInstalledWallets,
+  lovelaceFromCborValue,
+  lucidForWallet,
+  SUPPORTED_WALLETS,
+} from '../utils/lucidEvolution';
 
-// Read the lovelace amount from a CIP-30 getBalance() result (CBOR-encoded Value)
-const lovelaceFromCborValue = (cborHex: string): string => {
-  try {
-    return CML.Value.from_cbor_hex(cborHex).coin().toString();
-  } catch (error) {
-    console.warn('Could not decode wallet balance:', error);
-    return "0";
-  }
-};
-
-// Add a backward compatibility type to maintain compatibility with existing components
 interface Wallet {
   name: string;
   icon: string;
@@ -24,232 +19,162 @@ interface Wallet {
 }
 
 interface WalletContextType {
-  lucid: any | null;
   walletApi: any | null;
-  // Add wallet property back for backward compatibility
   wallet: Wallet | null;
   walletAddress: string | undefined;
+  /** Lovelace, as a string. */
   walletBalance: string | null;
-  connectToWallet: (walletName: string) => Promise<any>;
+  /** Connects and returns the address, or null (the reason is shown as a toast). */
+  connectToWallet: (walletName: string) => Promise<string | null>;
   disconnectFromWallet: () => void;
   isConnecting: boolean;
-  installedWallets: Array<{ name: string, displayName: string, icon: string }>;
+  installedWallets: Array<{ name: string; displayName: string; icon: string }>;
   refreshBalance: () => Promise<string | null | undefined>;
   updateWalletInProfile: (walletName: string, address: string) => Promise<void>;
-  sendTransaction: (
-    recipientAddress: string, 
-    amountInAda: number, 
-    metadata?: any
-  ) => Promise<{ success: boolean; txHash?: string; error?: string }>;
+  /** Lucid for the connected wallet; starts it on first use (needs the chain API). */
+  getLucid: () => Promise<any>;
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
 export const useWallet = () => {
   const context = useContext(WalletContext);
-  if (context === undefined) {
-    throw new Error('useWallet must be used within a WalletProvider');
-  }
+  if (context === undefined) throw new Error('useWallet must be used within a WalletProvider');
   return context;
 };
 
-export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children }) => {
+export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentUser, userProfile, updateUserProfile, refreshProfile } = useAuth();
-  const [lucid, setLucid] = useState<any | null>(null);
+  const toast = useToast();
   const [walletApi, setWalletApi] = useState<any | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | undefined>(undefined);
   const [walletBalance, setWalletBalance] = useState<string | null>(null);
   const [walletName, setWalletName] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isManuallyDisconnected, setIsManuallyDisconnected] = useState(false);
-  const [installedWallets, setInstalledWallets] = useState<Array<{ name: string, displayName: string, icon: string }>>([]);
-  
-  // Get list of installed wallets on mount
+  const [installedWallets, setInstalledWallets] = useState<WalletContextType['installedWallets']>([]);
+  const lucidRef = useRef<{ api: any; lucid: Promise<any> } | null>(null);
+
+  // Wallet extensions inject window.cardano shortly after load.
   useEffect(() => {
-    // Use the old function to get installed wallets since it still works
-    const wallets = SUPPORTED_WALLETS.filter(wallet => 
-      window.cardano && window.cardano[wallet.name]
-    );
-    setInstalledWallets(wallets);
+    setInstalledWallets(getInstalledWallets());
+    const t = setTimeout(() => setInstalledWallets(getInstalledWallets()), 1000);
+    return () => clearTimeout(t);
   }, []);
 
-  // Restore wallet connection from user profile if available
-  useEffect(() => {
-    const autoConnectWallet = async () => {
-      // Only auto-connect if:
-      // 1. There's a wallet saved in the profile
-      // 2. No wallet is currently connected
-      // 3. The user hasn't manually disconnected in this session
-      if (userProfile?.cardano_wallet && !lucid && !isManuallyDisconnected) {
-        try {
-          setIsConnecting(true);
-          await connectToWallet(userProfile.cardano_wallet);
-        } catch (error) {
-          console.error('Failed to auto-connect wallet:', error);
-        } finally {
-          setIsConnecting(false);
-        }
-      }
-    };
-
-    if (currentUser && userProfile) {
-      autoConnectWallet();
-    }
-  }, [currentUser, userProfile, lucid, isManuallyDisconnected]);
-
-  // Refresh balance
-  const refreshBalance = async () => {
-    if (!walletAddress) {
-      return walletBalance;
-    }
-    
+  // Links the wallet to the signed-in account (proves ownership with signData).
+  const updateWalletInProfile = useCallback(async (name: string, address: string) => {
+    if (!currentUser) return;
+    if (userProfile?.wallet_identity && userProfile.cardano_address === address) return;
     try {
-      if (!walletApi?.getBalance) {
-        return walletBalance;
-      }
-      const balance = lovelaceFromCborValue(await walletApi.getBalance());
-      setWalletBalance(balance);
-      return balance;
-    } catch (error) {
-      console.error('Error refreshing balance:', error);
-      return walletBalance;
+      await linkWalletToAccount(name);
+      await refreshProfile();
+    } catch (error: any) {
+      toast({
+        title: 'Wallet connected, but not linked to your account',
+        description: error?.message ?? 'The link signature was not accepted.',
+        status: 'warning',
+        duration: 6000,
+        isClosable: true,
+      });
     }
-  };
-  
-  // Connect to a wallet - using the simplified approach
-  const connectToWallet = async (walletName: string): Promise<any> => {
+  }, [currentUser, userProfile, refreshProfile, toast]);
+
+  const connectToWallet = useCallback(async (name: string, quiet = false): Promise<string | null> => {
     setIsConnecting(true);
-    
     try {
-      console.log(`Attempting to connect to ${walletName} wallet...`);
-      
-      // Use the main connection function from lucidEvolution
-      const result = await connectWalletAndInitLucid(walletName);
-      
-      if (result) {
-        setLucid(result.lucid);
-        setWalletApi(result.walletApi);
-        setWalletAddress(result.address);
-        
-        // result.balance is already lovelace; otherwise ask the wallet directly
-        const balance = result.balance ?? lovelaceFromCborValue(await result.walletApi.getBalance());
-        
-        setWalletBalance(balance);
-        setWalletName(walletName);
-        
-        // Save to user profile if authenticated
-        if (currentUser) {
-          await updateWalletInProfile(walletName, result.address);
-        }
-        
-        console.log(`Successfully connected to ${walletName} wallet`);
-        return result;
+      const { walletApi: api, address, balance } = await connectWallet(name);
+      setWalletApi(api);
+      setWalletAddress(address);
+      setWalletBalance(balance);
+      setWalletName(name);
+      setIsManuallyDisconnected(false);
+      lucidRef.current = null;
+      if (currentUser) await updateWalletInProfile(name, address);
+      return address;
+    } catch (error: any) {
+      if (!quiet) {
+        toast({
+          title: 'Could not connect the wallet',
+          description: error?.message ?? String(error),
+          status: 'error',
+          duration: 7000,
+          isClosable: true,
+        });
       }
-      
-      return null;
-    } catch (error) {
-      console.error('Error connecting to wallet:', error);
       return null;
     } finally {
       setIsConnecting(false);
     }
+  }, [currentUser, updateWalletInProfile, toast]);
+
+  // Reconnect the wallet saved on the profile, without prompts if it fails.
+  useEffect(() => {
+    if (currentUser && userProfile?.cardano_wallet && !walletApi && !isManuallyDisconnected && !isConnecting) {
+      connectToWallet(userProfile.cardano_wallet, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, userProfile?.cardano_wallet]);
+
+  const refreshBalance = async () => {
+    if (!walletApi) return walletBalance;
+    try {
+      const balance = lovelaceFromCborValue(await walletApi.getBalance());
+      setWalletBalance(balance);
+      return balance;
+    } catch {
+      return walletBalance;
+    }
   };
-  
-  // Disconnect from wallet
+
+  const getLucid = useCallback(async () => {
+    if (!walletApi) throw new Error('Connect a wallet first.');
+    if (!lucidRef.current || lucidRef.current.api !== walletApi) {
+      const lucid = lucidForWallet(walletApi);
+      lucidRef.current = { api: walletApi, lucid };
+      lucid.catch(() => { lucidRef.current = null; });
+    }
+    return lucidRef.current.lucid;
+  }, [walletApi]);
+
   const disconnectFromWallet = () => {
-    setLucid(null);
     setWalletApi(null);
     setWalletAddress(undefined);
     setWalletBalance(null);
     setWalletName(null);
-    
-    // Clear the wallet preference from localStorage
-    localStorage.removeItem('preferredWallet');
-    
-    // Remove from user profile if authenticated
-    if (currentUser && userProfile?.cardano_wallet) {
-      updateUserProfile({
-        cardano_wallet: null,
-        cardano_address: null
-      }).catch(err => {
-        console.error('Error updating user profile on wallet disconnect:', err);
-      });
-    }
-    
-    console.log('Wallet disconnected, all state cleared');
+    lucidRef.current = null;
     setIsManuallyDisconnected(true);
+    if (currentUser && userProfile?.cardano_wallet) {
+      updateUserProfile({ cardano_wallet: null, cardano_address: null }).catch((err: unknown) =>
+        console.error('Could not clear the wallet on the profile:', err));
+    }
   };
-  
-  // Update wallet in user profile
-  const updateWalletInProfile = async (walletName: string, address: string) => {
-    if (!currentUser) return;
 
-    // Already linked to this wallet: nothing to sign.
-    if (userProfile?.wallet_identity && userProfile.cardano_address === address) return;
-
-    try {
-      // Proves ownership with signData; the server sets wallet_identity and the address.
-      await linkWalletToAccount(walletName);
-      await refreshProfile();
-    } catch (error) {
-      console.error('Error linking wallet to profile:', error);
-    }
-  };
-  
-  // Send a transaction (with optional metadata)
-  const sendTransaction = async (
-    recipientAddress: string, 
-    amountInAda: number, 
-    metadata?: any
-  ): Promise<{ success: boolean; txHash?: string; error?: string }> => {
-    if (!lucid) {
-      return { 
-        success: false, 
-        error: "Wallet not connected or Lucid not initialized" 
-      };
-    }
-    
-    try {
-      if (metadata) {
-        return await payWithMetadata(lucid, recipientAddress, amountInAda, metadata);
-      } else {
-        return await sendAda(lucid, recipientAddress, amountInAda);
-      }
-    } catch (error: any) {
-      return { 
-        success: false, 
-        error: error.message || "Transaction failed" 
-      };
-    }
-  };
-  
-  // Create a backwards-compatible wallet object
-  const backwardCompatibleWallet: Wallet | null = walletName && walletApi ? {
+  const wallet: Wallet | null = walletName && walletApi ? {
     name: walletName,
-    icon: SUPPORTED_WALLETS.find(w => w.name === walletName)?.icon || '',
+    icon: SUPPORTED_WALLETS.find((w) => w.name === walletName)?.icon || '',
     api: walletApi,
     connected: true,
-    address: walletAddress
+    address: walletAddress,
   } : null;
 
   return (
     <WalletContext.Provider
       value={{
-        lucid,
         walletApi,
-        wallet: backwardCompatibleWallet, // Add backward compatibility
+        wallet,
         walletAddress,
         walletBalance,
-        connectToWallet,
+        connectToWallet: (name: string) => connectToWallet(name),
         disconnectFromWallet,
         isConnecting,
         installedWallets,
         refreshBalance,
         updateWalletInProfile,
-        sendTransaction
+        getLucid,
       }}
     >
       {children}
     </WalletContext.Provider>
   );
-}; 
+};

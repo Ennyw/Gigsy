@@ -81,29 +81,22 @@ const WalletConnect: React.FC<WalletConnectProps> = ({
       setConnecting(walletName);
       const connected = await connectToWallet(walletName);
       
-      if (connected && connected.address) {
+      if (connected) {
         toast({
           title: 'Wallet Connected',
-          description: `Connected to ${connected.name} wallet`,
+          description: `Connected to ${walletName}`,
           status: 'success',
           duration: 3000,
           isClosable: true,
         });
         
         if (onConnect) {
-          onConnect(connected.address);
+          onConnect(connected);
         }
         
         onClose();
-      } else {
-        toast({
-          title: 'Connection Failed',
-          description: 'Failed to connect to wallet',
-          status: 'error',
-          duration: 3000,
-          isClosable: true,
-        });
       }
+      // On failure the wallet context has already shown why.
     } catch (error) {
       console.error('Error connecting wallet:', error);
       toast({

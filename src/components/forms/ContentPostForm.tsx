@@ -152,7 +152,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   redirectPath,
 }) => {
   const { currentUser } = useAuth();
-  const { wallet, walletAddress, sendTransaction } = useWallet();
+  const { wallet, walletAddress } = useWallet();
   const navigate = useNavigate();
   const toast = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);

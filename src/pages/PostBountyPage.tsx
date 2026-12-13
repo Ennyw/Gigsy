@@ -61,10 +61,11 @@ const basicFields: FormField[] = [
   },
   {
     id: 'contact_email',
-    label: 'Contact Email',
+    label: 'Contact email (optional)',
     type: 'email',
     placeholder: 'you@company.com',
-    required: true,
+    required: false,
+    helperText: 'People apply on Gigsy. Add an email only if you want to be contacted directly.',
     icon: <FiMail />
   },
   {
@@ -76,10 +77,10 @@ const basicFields: FormField[] = [
   },
   {
     id: 'application_url',
-    label: 'Application URL',
+    label: 'Outside application form (optional)',
     type: 'url',
     placeholder: 'https://',
-    helperText: 'Link where developers can apply',
+    helperText: 'People apply on Gigsy. Only add this if you also take applications elsewhere.',
     icon: <FiLink />
   }
 ];
@@ -164,7 +165,7 @@ const additionalFields: FormField[] = [
 
 const PostBountyPage: React.FC = () => {
   const { currentUser } = useAuth();
-  const { walletAddress, lucid } = useWallet();
+  const { walletAddress, getLucid } = useWallet();
 
   // ContentPostForm shows the success/error toast and redirects; errors must propagate.
   const handleSubmit = async (formData: any): Promise<void> => {
@@ -186,7 +187,7 @@ const PostBountyPage: React.FC = () => {
       skills: formData.skills ? formData.skills.split(',').map((skill: string) => skill.trim()) : [],
       application_url: formData.application_url || undefined,
       status: 'open',
-      contact_email: formData.contact_email,
+      contact_email: formData.contact_email || null,
       website: formData.website || undefined,
       featured: false, // featuring is not self-serve
     };
@@ -200,7 +201,7 @@ const PostBountyPage: React.FC = () => {
 
     // ADA reward: save a draft, lock the funds in escrow, then publish.
     // If locking fails the draft is removed, so funds and posts never diverge.
-    if (!walletAddress || !lucid) {
+    if (!walletAddress) {
       throw new Error(`Connect your Cardano wallet to lock ${amount} ADA in escrow`);
     }
     const draft = await createBounty({ ...bountyData, status: 'draft' });
@@ -208,7 +209,7 @@ const PostBountyPage: React.FC = () => {
 
     let lock;
     try {
-      lock = await lockBountyFunds(lucid, walletAddress, amount, bountyDeadlineMs(bountyData.deadline));
+      lock = await lockBountyFunds(await getLucid(), walletAddress, amount, bountyDeadlineMs(bountyData.deadline));
     } catch (error) {
       await deleteBounty(draft.id);
       throw error;

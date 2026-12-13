@@ -42,7 +42,8 @@
     "test:wallet-auth": "node --test scripts/test-cip8.mjs",
     "test:e2e-live": "node scripts/e2e-live.mjs",
     "eject": "react-scripts eject",
-    "test:escrow": "node --import ./scripts/ts-hooks.mjs scripts/test-escrow.mjs"
+    "test:escrow": "node --import ./scripts/ts-hooks.mjs scripts/test-escrow.mjs",
+    "typecheck": "tsc -p tsconfig.check.json"
   },
   "eslintConfig": {
     "extends": [
