@@ -247,14 +247,14 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
       </Box>
       
       <Box mb={2}>
-        <Text fontWeight="600" fontSize="sm" fontFamily="Poppins" color="black">{displayName}</Text>
+        <Text fontWeight="600" fontSize="sm" color="black">{displayName}</Text>
         <Heading 
           as="h3" 
           size="md" 
           lineHeight="1.2"
           noOfLines={2}
           fontWeight="700"
-          fontFamily="Poppins"
+         
           letterSpacing="-0.01em"
           color="black"
           mb={2}

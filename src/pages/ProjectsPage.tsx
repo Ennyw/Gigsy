@@ -127,7 +127,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, featured = false }) 
           borderRadius="md"
         />
         <Box>
-          <Text fontWeight="600" fontSize="sm" fontFamily="Poppins" color="black">
+          <Text fontWeight="600" fontSize="sm" color="black">
             {project.profiles?.username || project.company}
           </Text>
           <Badge colorScheme="purple" fontSize="xs" py={0.5} px={1.5}>
@@ -143,7 +143,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, featured = false }) 
         lineHeight="1.2"
         noOfLines={2}
         fontWeight="700"
-        fontFamily="Poppins"
+       
         letterSpacing="-0.01em"
         color="black"
         >

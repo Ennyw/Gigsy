@@ -240,7 +240,7 @@ const PostBountyPage: React.FC = () => {
       }}
       submitHandler={handleSubmit}
       colorScheme="black"
-      redirectPath="/"
+      redirectPath="/bounties"
     />
   );
 };

@@ -1,227 +1,126 @@
-import { extendTheme } from '@chakra-ui/react';
+import { extendTheme, type ThemeConfig } from '@chakra-ui/react';
 
-// Enhanced theme for the application
-const enhancedTheme = extendTheme({
-  // Enhanced colors
+// Gigsy: work orders on carbon-copy paper.
+//   paper   page background          ink     headings, actions (ballpoint blue)
+//   canary  locked funds only        rose    deadlines and refunds
+//   rule    hairlines                graphite body text
+export const tokens = {
+  paper: '#F4F5F7',
+  surface: '#FFFFFF',
+  ink: '#1D2B6F',
+  graphite: '#2E323C',
+  muted: '#5B6070',
+  canary: '#FFE27A',
+  rose: '#F3B9C4',
+  rule: '#D9DCE3',
+};
+
+const config: ThemeConfig = { initialColorMode: 'light', useSystemColorMode: false };
+
+const theme = extendTheme({
+  config,
   colors: {
-    black: '#111111',
-    accent: {
-      50: '#FFF9EB',
-      100: '#FFF3D6',
-      200: '#FFEAC0',
-      300: '#FFE0A9',
-      400: '#FFD793',
-      500: '#FFCE7D',
-      600: '#FFB94D',
-      700: '#FFA41D',
-      800: '#ED8B00',
-      900: '#BD7000',
+    // Many pages use color="black" / bg="black": map that to ink.
+    black: tokens.ink,
+    ink: tokens.ink,
+    // Scale for colorScheme props and hover shades.
+    brand: {
+      50: '#EEF0F8',
+      100: '#D6DBEF',
+      200: '#AEB7DE',
+      300: '#8090C9',
+      400: '#5468B2',
+      500: '#34489A',
+      600: tokens.ink,
+      700: '#172258',
+      800: '#111A43',
+      900: '#0C122F',
     },
+    canary: {
+      DEFAULT: tokens.canary,
+      50: '#FFFBE8',
+      100: '#FFF4C2',
+      200: '#FFEB99',
+      300: tokens.canary,
+      400: '#F5D04A',
+      500: '#E0B822',
+      600: '#B38F0E',
+      700: '#846907',
+      800: '#5A4704',
+      900: '#332802',
+    },
+    rose: { 100: '#FBE3E8', 300: tokens.rose, 600: '#A33A52' },
+    paper: tokens.paper,
+    rule: tokens.rule,
+    graphite: tokens.graphite,
+    muted: tokens.muted,
   },
-  
-  // Global style overrides
+  fonts: {
+    heading: `'Archivo', system-ui, sans-serif`,
+    body: `'Archivo', system-ui, sans-serif`,
+  },
+  // Scale on a 1.25 ratio from a 16px base.
+  fontSizes: {
+    xs: '0.8rem',
+    sm: '0.875rem',
+    md: '1rem',
+    lg: '1.25rem',
+    xl: '1.5625rem',
+    '2xl': '1.953rem',
+    '3xl': '2.441rem',
+    '4xl': '3.052rem',
+    '5xl': '3.815rem',
+    '6xl': '4.768rem',
+  },
+  radii: { sm: '2px', base: '3px', md: '4px', lg: '6px', xl: '8px', '2xl': '10px' },
+  shadows: {
+    sm: '0 1px 0 rgba(29, 43, 111, 0.08)',
+    md: '0 1px 0 rgba(29, 43, 111, 0.08)',
+    lg: '0 1px 0 rgba(29, 43, 111, 0.10)',
+    xl: '0 1px 0 rgba(29, 43, 111, 0.10)',
+    outline: `0 0 0 3px ${tokens.canary}`,
+  },
   styles: {
     global: {
       body: {
-        bg: 'gray.50',
-        color: 'gray.900',
+        bg: 'paper',
+        color: 'graphite',
+        fontFeatureSettings: '"tnum" 1',
+        textRendering: 'optimizeLegibility',
+      },
+      '::selection': { background: tokens.canary, color: tokens.ink },
+      ':focus-visible': { outline: `2px solid ${tokens.ink}`, outlineOffset: '2px' },
+      '@media (prefers-reduced-motion: reduce)': {
+        '*, *::before, *::after': { animationDuration: '0.01ms !important', transitionDuration: '0.01ms !important' },
       },
     },
   },
-  
-  // Component style overrides
   components: {
+    Heading: {
+      baseStyle: { color: 'ink', fontWeight: 800, letterSpacing: '-0.01em', fontStretch: '112%' },
+    },
     Button: {
-      baseStyle: {
-        fontWeight: 'semibold',
-        borderRadius: 'md',
-        _focus: {
-          boxShadow: '0 0 0 3px rgba(0, 0, 0, 0.1)',
-        },
-      },
+      defaultProps: { colorScheme: 'brand' },
+      baseStyle: { fontWeight: 600, borderRadius: 'md' },
       variants: {
-        solid: {
-          bg: 'black',
-          color: 'white',
-          _hover: {
-            bg: 'gray.800',
-            transform: 'translateY(-1px)',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-          },
-          _active: {
-            bg: 'gray.900',
-            transform: 'translateY(0)',
-            boxShadow: 'none',
-          },
-          transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-        },
-        outline: {
-          border: '1px solid',
-          borderColor: 'black',
-          color: 'black',
-          _hover: {
-            bg: 'gray.50',
-            transform: 'translateY(-1px)',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-          },
-          _active: {
-            bg: 'gray.100',
-            transform: 'translateY(0)',
-            boxShadow: 'none',
-          },
-          transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-        },
-        ghost: {
-          _hover: {
-            bg: 'gray.50',
-            transform: 'translateY(-1px)',
-          },
-          _active: {
-            bg: 'gray.100',
-            transform: 'translateY(0)',
-          },
-          transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-        },
+        solid: (props: any) =>
+          props.colorScheme !== 'brand'
+            ? {}
+            : { bg: 'ink', color: 'white', _hover: { bg: 'brand.700', _disabled: { bg: 'ink' } }, _active: { bg: 'brand.800' } },
+        outline: (props: any) => (props.colorScheme === 'brand' ? { borderColor: 'ink', color: 'ink', _hover: { bg: 'brand.50' } } : {}),
+        ghost: (props: any) => (props.colorScheme === 'brand' ? { color: 'ink', _hover: { bg: 'brand.50' } } : {}),
       },
     },
     Card: {
       baseStyle: {
-        container: {
-          borderRadius: 'lg',
-          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
-          overflow: 'hidden',
-          transition: 'all 0.3s ease',
-          _hover: {
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-          },
-        }
-      }
-    },
-    Input: {
-      baseStyle: {
-        field: {
-          borderRadius: 'md',
-          _focus: {
-            borderColor: 'black',
-            boxShadow: '0 0 0 1px black',
-          },
-          _hover: {
-            borderColor: 'gray.400',
-          },
-          transition: 'all 0.2s ease',
-        },
-      },
-      defaultProps: {
-        focusBorderColor: 'black',
+        container: { bg: 'white', borderWidth: '1px', borderColor: 'rule', boxShadow: 'none', borderRadius: 'md' },
       },
     },
-    Textarea: {
-      baseStyle: {
-        borderRadius: 'md',
-        _focus: {
-          borderColor: 'black',
-          boxShadow: '0 0 0 1px black',
-        },
-        _hover: {
-          borderColor: 'gray.400',
-        },
-        transition: 'all 0.2s ease',
-      },
-      defaultProps: {
-        focusBorderColor: 'black',
-      },
-    },
-    Select: {
-      baseStyle: {
-        field: {
-          borderRadius: 'md',
-          _focus: {
-            borderColor: 'black',
-            boxShadow: '0 0 0 1px black',
-          },
-          _hover: {
-            borderColor: 'gray.400',
-          },
-          transition: 'all 0.2s ease',
-        },
-      },
-      defaultProps: {
-        focusBorderColor: 'black',
-      },
-    },
-    Badge: {
-      baseStyle: {
-        borderRadius: 'full',
-        px: 2,
-        py: 1,
-        fontWeight: 'medium',
-        textTransform: 'capitalize',
-        boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
-        transition: 'all 0.2s',
-        _hover: {
-          transform: 'translateY(-1px)',
-          boxShadow: '0 2px 3px rgba(0, 0, 0, 0.1)',
-        },
-      },
-    },
-    Avatar: {
-      baseStyle: {
-        container: {
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06)',
-        },
-      },
-    },
-    Tabs: {
-      variants: {
-        line: {
-          tab: {
-            _selected: {
-              color: 'black',
-              borderColor: 'black',
-            },
-            _hover: {
-              color: 'gray.800',
-              borderColor: 'gray.300',
-            },
-            transition: 'all 0.2s ease',
-          },
-        },
-      },
-    },
-  },
-  
-  // Typography enhancements 
-  fonts: {
-    heading: "'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'",
-    body: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'",
-  },
-  
-  // Rounded corners
-  radii: {
-    none: '0',
-    sm: '0.125rem',
-    base: '0.25rem',
-    md: '0.375rem',
-    lg: '0.5rem',
-    xl: '0.75rem',
-    '2xl': '1rem',
-    '3xl': '1.5rem',
-    full: '9999px',
-  },
-  
-  // Shadows
-  shadows: {
-    xs: '0 0 0 1px rgba(0, 0, 0, 0.05)',
-    sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-    base: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
-    md: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-    lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-    xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-    '2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-    outline: '0 0 0 3px rgba(0, 0, 0, 0.6)',
-    inner: 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.06)',
-    none: 'none',
+    Input: { defaultProps: { focusBorderColor: 'brand.600' } },
+    Textarea: { defaultProps: { focusBorderColor: 'brand.600' } },
+    Select: { defaultProps: { focusBorderColor: 'brand.600' } },
+    Link: { baseStyle: { color: 'ink', textUnderlineOffset: '3px' } },
   },
 });
 
-export default enhancedTheme; 
+export default theme;

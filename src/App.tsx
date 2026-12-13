@@ -9,6 +9,7 @@ import { preloadAdaPrice } from './utils/adaPrice';
 
 // Pages
 import HomePage from './pages/HomePage';
+import BountiesPage from './pages/BountiesPage';
 import NotFoundPage from './pages/NotFoundPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
@@ -53,6 +54,7 @@ function App() {
               <Route path="/grants/:id" element={<GrantDetailPage />} />
               <Route path="/hackathons" element={<HackathonsPage />} />
               <Route path="/hackathons/:id" element={<HackathonDetailPage />} />
+              <Route path="/bounties" element={<BountiesPage />} />
               <Route path="/bounties/:id" element={<BountyDetailPage />} />
               <Route path="/post-bounty" element={<PostBountyPage />} />
               <Route path="/post-project" element={<PostProjectPage />} />

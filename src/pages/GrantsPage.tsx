@@ -134,7 +134,7 @@ const GrantCard: React.FC<GrantCardProps> = ({ grant, featured = false }) => {
           borderRadius="md"
         />
         <Box>
-          <Text fontWeight="600" fontSize="sm" fontFamily="Poppins" color="black">
+          <Text fontWeight="600" fontSize="sm" color="black">
             {grant.profiles?.username || grant.organization}
           </Text>
           <Badge colorScheme="green" fontSize="xs" py={0.5} px={1.5}>
@@ -150,7 +150,7 @@ const GrantCard: React.FC<GrantCardProps> = ({ grant, featured = false }) => {
         lineHeight="1.2"
         noOfLines={2}
         fontWeight="700"
-        fontFamily="Poppins"
+       
         letterSpacing="-0.01em"
         color="black"
         >

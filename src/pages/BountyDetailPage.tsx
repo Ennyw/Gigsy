@@ -111,7 +111,7 @@ const BountyDetailPage: React.FC = () => {
           <SlideFade in={true} offsetY="20px">
             <Button
               as={RouterLink}
-              to="/"
+              to="/bounties"
               variant="ghost"
               leftIcon={<FiArrowLeft color="black" />}
               mb={8}
@@ -132,7 +132,7 @@ const BountyDetailPage: React.FC = () => {
                 </Text>
                 <Button 
                   as={RouterLink} 
-                  to="/" 
+                  to="/bounties" 
                   bg="black"
                   color="white"
                   size="lg"
@@ -160,7 +160,7 @@ const BountyDetailPage: React.FC = () => {
         <SlideFade in={true} offsetY="20px">
           <Button
             as={RouterLink}
-            to="/"
+            to="/bounties"
             variant="ghost"
             leftIcon={<FiArrowLeft color="black" />}
             mb={8}
