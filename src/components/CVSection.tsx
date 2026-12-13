@@ -50,7 +50,7 @@ import {
 } from 'react-icons/fi';
 import { Profile } from '../supabase/profiles';
 import { parseCVFile, mergeCVDataWithProfile, ParsedCVData } from '../services/cvParser';
-import { uploadCVFile } from '../supabase/storage';
+import { uploadCVFile, getCVDownloadUrl, downloadCVFile } from '../supabase/storage';
 
 interface CVSectionProps {
   profile: Profile;
@@ -177,10 +177,11 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
     setIsParsing(true);
     setParseProgress(0);
     
+    let fileUrl: string | null = null;
     try {
       // Step 1: Upload file to Supabase storage
       setParseProgress(20);
-      const fileUrl = await uploadCVFile(profile.user_id, file);
+      fileUrl = await uploadCVFile(profile.user_id, file);
       
       if (!fileUrl) {
         throw new Error('Failed to upload file to storage');
@@ -244,9 +245,9 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
     } catch (error) {
       console.error('Error uploading/parsing CV:', error);
       
-      // Still try to upload the file even if parsing fails
+      // Keep the uploaded file even if parsing fails (upload only if it hadn't happened yet)
       try {
-        const fileUrl = await uploadCVFile(profile.user_id, file);
+        fileUrl = fileUrl ?? (await uploadCVFile(profile.user_id, file));
         
         if (fileUrl) {
           await onUpdateProfile({
@@ -525,10 +526,11 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                       <Button
                         size="sm"
                         leftIcon={<FiDownload />}
-                        as={Link}
-                        href={profile.cv_file_url}
-                        target="_blank"
-                        isExternal
+                        onClick={async () => {
+                          if (!profile.cv_file_url) return;
+                          const url = await getCVDownloadUrl(profile.cv_file_url);
+                          if (url) window.open(url, '_blank', 'noopener');
+                        }}
                         bg="black"
                         color="white"
                         _hover={{ bg: "gray.800" }}
@@ -548,8 +550,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                           try {
                             // Fetch the file from the URL
                             setParseProgress(20);
-                            const response = await fetch(profile.cv_file_url);
-                            const blob = await response.blob();
+                            const blob = await downloadCVFile(profile.cv_file_url);
                             
                             // Determine correct MIME type based on file extension
                             const fileName = profile.cv_file_name || 'cv.pdf';
