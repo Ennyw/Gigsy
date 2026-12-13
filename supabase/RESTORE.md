@@ -18,14 +18,25 @@ Open https://supabase.com/dashboard/project/plspuoopoypiqviswphk
 
 1. Create a new project in the dashboard (free plan is fine).
 2. Choose one:
-   - **You have the backup**: restore it with `psql`, using the connection
-     string from Project Settings > Database:
-     `psql "<connection string>" -f <backup>.sql`
-     The backup has the real schema and your data, so skip the next option.
+   - **You have the backup**: unzip it if it ends in `.gz`, then load it with
+     `psql`, using the **Session pooler** connection string from the new
+     project's Connect dialog (reset the database password under Database
+     Settings if needed):
+     `psql -d "<session pooler connection string>" -f <backup_file>.backup`
+     Errors like `already exists` are expected, because a new project already
+     has Supabase's own schemas. The backup has the real schema and your data,
+     so don't run the fresh schema file as well.
    - **No backup / starting clean**: open the SQL editor and run
      `supabase/migrations/20261213000000_init_schema.sql`. It creates all
      tables, RLS policies, the sign-up trigger and the three storage buckets.
-3. Re-upload storage files (profile images, banners, CVs) if your backup has them.
+3. Storage files (profile images, banners, CVs) are not in the database
+   backup. Download them per bucket from the old project, then upload each
+   bucket with the Supabase CLI:
+   `supabase login`
+   `supabase link --project-ref <new ref>`
+   `supabase storage cp ./<bucket folder> ss:///<bucket> -r --experimental --remote`
+4. Don't delete the old project until the new one works: deleting it deletes
+   its backups too.
 
 ## 3. Point the app at it
 
