@@ -6,7 +6,7 @@ scripts/                Node checks: test-escrow (Lucid emulator), test-cip8, e2
 src/
   bounty-contract/      Copy of the compiled blueprint the app uses
   components/
-    bounty/             Bounty card helpers (reward, due date)
+    bounty/             Bounty card helpers, apply form, applicants list
     forms/              ContentPostForm, the shared multi-step post form
     layout/             Header and footer
     listing/            PinCard, ListingPage (card boards) and DetailLayout
@@ -16,10 +16,11 @@ src/
   pages/                One file per route
   supabase/             Supabase client and data access (content, profiles, storage, wallet auth)
   theme/                Chakra theme: Pinboard palette, fonts, components
-  utils/                escrow.ts (lock, award, refund) and lucidEvolution.ts (Koios, Preprod)
+  config/               network.ts: Preprod or Mainnet, escrow addresses
+  utils/                escrow.ts (lock, award, refund), escrowCheck.ts (on-chain check), lucidEvolution.ts
 supabase/
-  migrations/           Schema, wallet auth and hardening
-  functions/            wallet-auth (CIP-8 sign-in) and parse-cv
+  migrations/           Schema, wallet auth, hardening, bounty applications
+  functions/            chain (Koios relay), wallet-auth (CIP-8 sign-in) and parse-cv
 ```
 
-Everything chain-related targets the Cardano **Preprod** testnet. See README.md to run it.
+Chain features target the Cardano **Preprod** testnet unless REACT_APP_CARDANO_NETWORK=Mainnet. See README.md to run it.

@@ -1,6 +1,6 @@
 # Gigsy bounty escrow
 
-One Plutus V3 validator, `validators/escrow.ak`. **Preprod only.**
+One Plutus V3 validator, `validators/escrow.ak`. Tested on Preprod; not yet audited for mainnet.
 
 | Action | Who signs | Other conditions |
 | --- | --- | --- |

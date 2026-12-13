@@ -4,6 +4,7 @@ Server-side code that holds secrets the browser must never see.
 
 | Function | JWT check | What it does |
 |---|---|---|
+| `chain` | no | Relays an allowlist of read-only Koios endpoints (plus `submittx`) for the browser, since Koios no longer allows browser calls. |
 | `parse-cv` | yes | Sends CV text to Gemini and returns structured profile data. |
 | `wallet-auth` | no (checks the session itself for `link`) | Verifies a CIP-30 `signData` challenge, then signs the user in or links the wallet. Needs migration `20261213010000_wallet_auth.sql`. |
 
@@ -19,12 +20,16 @@ supabase secrets set GEMINI_API_KEY=... ALLOWED_ORIGINS=http://localhost:3000
 - `GEMINI_MODEL` (optional): defaults to `gemini-2.5-flash`
 - `WALLET_EMAIL_DOMAIN` (optional): domain for wallet users' placeholder emails
   (default `wallet.gigsy.invalid`; no mail is ever sent to them).
+- `CARDANO_NETWORK` (optional): `Preprod` (default) or `Mainnet`. Read by `chain`
+  and `wallet-auth`; must match the app's `REACT_APP_CARDANO_NETWORK`.
+- `KOIOS_API_TOKEN` (optional): a free koios.rest token for higher rate limits.
 - `ALLOWED_ORIGINS`: comma-separated origins allowed by CORS. Add the
   production URL when the site is deployed.
 
 ## Deploy
 
 ```
+supabase functions deploy chain --no-verify-jwt
 supabase functions deploy parse-cv
 supabase functions deploy wallet-auth --no-verify-jwt
 ```
