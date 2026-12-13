@@ -19,6 +19,7 @@ export interface Profile {
   };
   cardano_wallet?: string | null;
   cardano_address?: string | null;
+  wallet_identity?: string | null; // set only by the wallet-auth function
   // CV-related fields
   cv_file_url?: string | null;
   cv_file_name?: string | null;

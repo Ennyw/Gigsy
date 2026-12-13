@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import supabase from '../supabase/supabaseConfig';
+import { signInWithWallet } from '../supabase/walletAuth';
 import { Profile, getProfileByUserId, updateProfile, initializeUserProfile } from '../supabase/profiles';
 
 // Maximum attempts for profile fetching
@@ -259,176 +260,17 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
     });
   };
 
-  // Sign in with Cardano Wallet
+  // Sign in with a Cardano wallet. The wallet signs a one-time challenge and
+  // the wallet-auth Edge Function verifies it before issuing a session.
   const signInWithCardanoWallet = async (walletName: string) => {
     try {
-      // Check if wallet is available
-      if (!window.cardano || !window.cardano[walletName]) {
-        throw new Error(`${walletName} wallet not found. Please install the wallet extension.`);
-      }
-
-      const walletApi = window.cardano[walletName];
-      
-      // Check if wallet is enabled
-      const isEnabled = await walletApi.isEnabled();
-      let wallet;
-      
-      if (!isEnabled) {
-        // Request wallet access
-        wallet = await walletApi.enable();
-      } else {
-        // Get the enabled wallet API
-        wallet = await walletApi.enable();
-      }
-
-      // Verify wallet has required methods
-      if (!wallet.getUsedAddresses || !wallet.getChangeAddress || !wallet.signData) {
-        throw new Error(`${walletName} wallet does not support required CIP-30 methods`);
-      }
-
-      // Get wallet address
-      const addresses = await wallet.getUsedAddresses();
-      const changeAddress = await wallet.getChangeAddress();
-      const address = addresses.length > 0 ? addresses[0] : changeAddress;
-
-      if (!address) {
-        throw new Error('Could not get wallet address');
-      }
-
-      console.log('🔍 DEBUG: Raw Cardano address:', address);
-
-      // Create challenge message
-      const timestamp = Date.now();
-      const challenge = `Sign this message to authenticate with Gigsy: ${timestamp}`;
-      
-      // Convert challenge to hex
-      const encoder = new TextEncoder();
-      const challengeBytes = encoder.encode(challenge);
-      const challengeHex = Array.from(challengeBytes)
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('');
-
-      // Sign the challenge
-      const signature = await wallet.signData(address, challengeHex);
-
-      // Verify signature format
-      if (!signature || !signature.signature || !signature.key) {
-        throw new Error('Invalid signature format received from wallet');
-      }
-
-      console.log('✅ Cardano wallet signature verified');
-      
-      // Create deterministic credentials from Cardano address
-      const addressHash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(address));
-      const hashArray = Array.from(new Uint8Array(addressHash));
-      const shortHash = hashArray.slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
-      
-      // Create consistent email and password from Cardano address
-      const email = `cardano_${shortHash}@gigsy.local`;
-      const password = hashArray.map(b => b.toString(16).padStart(2, '0')).join(''); // Full hash as password
-      
-      console.log(`🔑 DEBUG: Generated email: ${email}`);
-      console.log(`🔑 DEBUG: Password length: ${password.length} chars`);
-      console.log(`🔑 Using deterministic credentials for address: ${address.slice(0, 16)}...`);
-      
-      // STEP 1: Try to sign in with deterministic credentials first
-      console.log('🔐 Attempting sign in with deterministic credentials...');
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      console.log('🔍 DEBUG: Sign in attempt result:', { 
-        success: !!signInData?.user, 
-        error: signInError?.message,
-        userId: signInData?.user?.id 
-      });
-
-      if (signInData?.user && !signInError) {
-        console.log('✅ Successfully signed in with existing Cardano user');
-        
-        // After successful sign-in, update profile with Cardano info if needed
-        // This happens after authentication, so RLS policies should allow it
-        setTimeout(async () => {
-          try {
-            console.log('📝 Post-authentication: Updating profile with Cardano information...');
-            const { data: currentProfile } = await supabase
-              .from('profiles')
-              .select('cardano_address, cardano_wallet')
-              .eq('user_id', signInData.user.id)
-              .single();
-              
-            console.log('🔍 DEBUG: Current profile check:', currentProfile);
-              
-            if (currentProfile && !currentProfile.cardano_address) {
-              console.log('📝 Updating profile with missing Cardano information...');
-              const { error: updateError } = await supabase
-                .from('profiles')
-                .update({
-                  cardano_address: address,
-                  cardano_wallet: walletName
-                })
-                .eq('user_id', signInData.user.id);
-                
-              if (updateError) {
-                console.warn('❌ Failed to update profile with Cardano info:', updateError);
-              } else {
-                console.log('✅ Profile updated with Cardano information');
-              }
-            } else if (currentProfile?.cardano_address) {
-              console.log('✅ Profile already has Cardano information');
-            }
-          } catch (updateError) {
-            console.warn('❌ Post-auth profile update failed:', updateError);
-          }
-        }, 1000); // Wait 1 second for auth state to settle
-        
-        return { data: signInData, error: null };
-      }
-
-      // STEP 2: User doesn't exist, create new account
-      console.log('🆕 Creating new Cardano user account...');
-      console.log('🔍 DEBUG: About to create account with email:', email);
-      
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            cardano_address: address,
-            wallet_name: walletName,
-            auth_method: 'cardano_wallet'
-          }
-        }
-      });
-
-      console.log('🔍 DEBUG: Account creation result:', { 
-        success: !!authData?.user, 
-        error: signUpError?.message,
-        userId: authData?.user?.id 
-      });
-
-      if (signUpError) {
-        console.error('❌ Account creation failed:', signUpError);
-        throw new Error(`Account creation failed: ${signUpError.message}`);
-      }
-
-      if (!authData.user) {
-        throw new Error('Account creation failed: No user returned');
-      }
-
-      console.log('✅ New Cardano user created successfully');
-      
-      // The profile will be created automatically by the auth state change handler
-      // and will include the Cardano information from the user metadata
-      
-      return { data: authData, error: null };
-
+      const data = await signInWithWallet(walletName);
+      return { data, error: null };
     } catch (error) {
-      console.error('❌ Cardano wallet authentication error:', error);
-      return { 
-        data: null, 
-        error: error instanceof Error ? error : new Error('Unknown error occurred')
+      console.error('Cardano wallet sign-in failed:', error);
+      return {
+        data: null,
+        error: error instanceof Error ? error : new Error('Unknown error occurred'),
       };
     }
   };

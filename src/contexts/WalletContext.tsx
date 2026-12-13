@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import { CML } from '@lucid-evolution/lucid';
+import { linkWalletToAccount } from '../supabase/walletAuth';
 import { connectWalletAndInitLucid, sendAda, payWithMetadata, SUPPORTED_WALLETS } from '../utils/lucidEvolution';
 
 // Read the lovelace amount from a CIP-30 getBalance() result (CBOR-encoded Value)
@@ -53,7 +54,7 @@ export const useWallet = () => {
 };
 
 export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children }) => {
-  const { currentUser, userProfile, updateUserProfile } = useAuth();
+  const { currentUser, userProfile, updateUserProfile, refreshProfile } = useAuth();
   const [lucid, setLucid] = useState<any | null>(null);
   const [walletApi, setWalletApi] = useState<any | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | undefined>(undefined);
@@ -182,14 +183,16 @@ export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children
   // Update wallet in user profile
   const updateWalletInProfile = async (walletName: string, address: string) => {
     if (!currentUser) return;
-    
+
+    // Already linked to this wallet: nothing to sign.
+    if (userProfile?.wallet_identity && userProfile.cardano_address === address) return;
+
     try {
-      await updateUserProfile({
-        cardano_wallet: walletName,
-        cardano_address: address
-      });
+      // Proves ownership with signData; the server sets wallet_identity and the address.
+      await linkWalletToAccount(walletName);
+      await refreshProfile();
     } catch (error) {
-      console.error('Error updating wallet in user profile:', error);
+      console.error('Error linking wallet to profile:', error);
     }
   };
   
