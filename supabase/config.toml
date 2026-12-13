@@ -1,0 +1,11 @@
+project_id = "gigsy"
+
+# Per-function settings used by `supabase functions deploy`.
+# Only the settings Gigsy depends on are listed here.
+
+[functions.parse-cv]
+verify_jwt = true
+
+[functions.blockfrost-proxy]
+# Lucid's Blockfrost provider cannot send a Supabase JWT; see the function header.
+verify_jwt = false

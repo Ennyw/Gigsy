@@ -1,17 +1,14 @@
 import { Lucid, Blockfrost } from "@lucid-evolution/lucid";
 
-// Define network type
-type Network = "Mainnet" | "Preprod" | "Preview";
+// Gigsy runs on Preprod only. Mainnet is deliberately not supported here.
+export const NETWORK = "Preprod" as const;
+// CIP-30 getNetworkId(): 0 = any testnet, 1 = mainnet.
+const TESTNET_NETWORK_ID = 0;
 
-// Define the network to use - allow override from environment variables
-const NETWORK = (process.env.REACT_APP_CARDANO_NETWORK || "Mainnet") as Network; // "Mainnet", "Preprod", or "Preview"
-
-// Get API key from environment variables
-const BLOCKFROST_API_KEY = process.env.REACT_APP_BLOCKFROST_API_KEY || "mainnetUdsqRK6s3ZqAr7c79RjGhpaUFXXtDp1Z";
-
-console.log("Using network:", NETWORK);
-// Don't log the full API key for security reasons
-console.log("Using Blockfrost API key:", BLOCKFROST_API_KEY ? "***configured***" : "Not configured");
+// Chain queries go through the blockfrost-proxy Edge Function, which holds the
+// Preprod Blockfrost key server-side. Lucid's provider requires a project id
+// string; the proxy ignores it.
+const BLOCKFROST_PROXY_URL = `${process.env.REACT_APP_SUPABASE_URL}/functions/v1/blockfrost-proxy`;
 
 // Define the wallets we support
 export const SUPPORTED_WALLETS = [
@@ -21,65 +18,12 @@ export const SUPPORTED_WALLETS = [
   { name: "vespr", displayName: "Vespr", icon: "/vespr.png" },
 ];
 
-// Initialize Lucid with Blockfrost provider
+// Initialize Lucid with the Blockfrost proxy as provider
 export const initLucid = async (): Promise<any> => {
   try {
-    // Log information for debugging
-    console.log("Initializing Lucid with Blockfrost provider");
-    console.log(`Network: ${NETWORK}, API endpoint: https://cardano-${NETWORK.toLowerCase()}.blockfrost.io/api/v0/`);
-    
-    // Validate the API key
-    if (!BLOCKFROST_API_KEY || BLOCKFROST_API_KEY === "your_blockfrost_api_key_here") {
-      console.error(`
-        ---------------------------------------------------------------
-        ERROR: Invalid or missing Blockfrost API key
-        
-        Please create a free account at https://blockfrost.io and generate 
-        an API key for the ${NETWORK} network. Then create a .env.local file 
-        in your project root with:
-        
-        REACT_APP_BLOCKFROST_API_KEY=your_actual_key_here
-        REACT_APP_CARDANO_NETWORK=${NETWORK}
-        ---------------------------------------------------------------
-      `);
-      throw new Error("Invalid or missing Blockfrost API key");
-    }
-    
-    // Log if using fallback API key
-    if (BLOCKFROST_API_KEY === "mainnetUdsqRK6s3ZqAr7c79RjGhpaUFXXtDp1Z") {
-      console.log("Using fallback Blockfrost API key");
-    }
-    
-    // Initialize with Blockfrost provider
-    const lucid = await Lucid(
-      new Blockfrost(
-        `https://cardano-${NETWORK.toLowerCase()}.blockfrost.io/api/v0/`,
-        BLOCKFROST_API_KEY
-      ),
-      NETWORK
-    );
-    
-    console.log("Lucid initialized successfully");
-    return lucid;
+    return await Lucid(new Blockfrost(BLOCKFROST_PROXY_URL, "via-proxy"), NETWORK);
   } catch (error: any) {
     console.error("Error initializing Lucid:", error);
-    
-    // Provide more detailed error information
-    if (error.message && error.message.includes("403")) {
-      console.error(`
-        ---------------------------------------------------------------
-        ERROR: Blockfrost API key rejected (403 Forbidden)
-        
-        Your API key was rejected by Blockfrost. Possible reasons:
-        1. The API key is incorrect
-        2. The API key has reached its rate limit
-        3. The API key doesn't have access to the ${NETWORK} network
-        
-        Please check your API key or create a new one at https://blockfrost.io
-        ---------------------------------------------------------------
-      `);
-    }
-    
     return null;
   }
 };
@@ -109,6 +53,11 @@ export const connectWalletAndInitLucid = async (walletName: string) => {
     console.log(`Connecting to ${walletName} wallet...`);
     const walletApi = await window.cardano[walletName].enable();
     console.log(`${walletName} wallet connected successfully`);
+
+    const networkId = await walletApi.getNetworkId();
+    if (networkId !== TESTNET_NETWORK_ID) {
+      throw new Error("Gigsy runs on the Cardano Preprod testnet. Switch your wallet to Preprod and try again.");
+    }
     
     // Initialize Lucid - with retry mechanism
     console.log("Initializing Lucid...");
@@ -168,7 +117,8 @@ export const connectWalletAndInitLucid = async (walletName: string) => {
       walletApi,
       address,
       rewardAddress,
-      balance: lovelaceAmount ? formatLovelaceToAda(lovelaceAmount) : null,
+      // Lovelace as a plain integer string (no locale formatting)
+      balance: lovelaceAmount !== null ? lovelaceAmount.toString() : null,
       walletName
     };
   } catch (error: any) {
@@ -180,7 +130,7 @@ export const connectWalletAndInitLucid = async (walletName: string) => {
 // Get wallet balance in lovelace
 export const getWalletBalanceInLovelace = async (lucid: any): Promise<bigint | null> => {
   try {
-    const utxos = await lucid.wallet.getUtxos();
+    const utxos = await lucid.wallet().getUtxos();
     if (!utxos || utxos.length === 0) {
       return BigInt(0);
     }

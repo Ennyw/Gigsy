@@ -1,70 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
+import { CML } from '@lucid-evolution/lucid';
 import { connectWalletAndInitLucid, sendAda, payWithMetadata, SUPPORTED_WALLETS } from '../utils/lucidEvolution';
 
-// Blockfrost API keys for different networks
-const MAINNET_BLOCKFROST_API_KEY = "mainnetUdsqRK6s3ZqAr7c79RjGhpaUFXXtDp1Z";
-const PREPROD_BLOCKFROST_API_KEY = "preprodYourPreprodAPIKeyHere"; // You'll need a Preprod API key
-
-// Helper function to detect network from address
-const getNetworkFromAddress = (address: string): "mainnet" | "preprod" => {
-  if (address.startsWith('addr_test')) {
-    return "preprod";
-  } else if (address.startsWith('addr')) {
-    return "mainnet";
-  }
-  // Default to mainnet for unknown formats
-  return "mainnet";
-};
-
-// Add a function to get wallet balance from Blockfrost
-const getWalletBalanceFromBlockfrost = async (address: string): Promise<string> => {
+// Read the lovelace amount from a CIP-30 getBalance() result (CBOR-encoded Value)
+const lovelaceFromCborValue = (cborHex: string): string => {
   try {
-    console.log('Fetching balance from Blockfrost for address:', address);
-    
-    // Detect network from address
-    const network = getNetworkFromAddress(address);
-    const apiKey = network === "mainnet" ? MAINNET_BLOCKFROST_API_KEY : PREPROD_BLOCKFROST_API_KEY;
-    
-    console.log(`Using ${network} Blockfrost API for address: ${address}`);
-    
-    // Use the appropriate Blockfrost API endpoint
-    const response = await fetch(
-      `https://cardano-${network}.blockfrost.io/api/v0/addresses/${address}`,
-      {
-        headers: {
-          'project_id': apiKey
-        }
-      }
-    );
-    
-    if (!response.ok) {
-      console.error(`Blockfrost API error (${network}):`, response.status, response.statusText);
-      if (network === "preprod" && response.status === 403) {
-        console.warn("Preprod API key may be invalid. Please get a free API key from https://blockfrost.io");
-      }
-      return "0";
-    }
-    
-    const data = await response.json();
-    
-    // The balance is in lovelace
-    if (data && data.amount) {
-      // Find the lovelace entry (native ADA)
-      const lovelace = data.amount.find((item: any) => 
-        !item.unit || item.unit === 'lovelace'
-      );
-      
-      if (lovelace) {
-        console.log('Blockfrost balance found:', lovelace.quantity);
-        return lovelace.quantity;
-      }
-    }
-    
-    console.log('No balance found in Blockfrost response:', data);
-    return "0";
+    return CML.Value.from_cbor_hex(cborHex).coin().toString();
   } catch (error) {
-    console.error('Error fetching balance from Blockfrost:', error);
+    console.warn('Could not decode wallet balance:', error);
     return "0";
   }
 };
@@ -152,55 +96,6 @@ export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children
     }
   }, [currentUser, userProfile, lucid, isManuallyDisconnected]);
 
-  // Try to extract ADA balance from wallet API response
-  const extractLovelaceFromWalletResponse = (response: string): string => {
-    try {
-      console.log('Attempting to extract lovelace from wallet response...');
-      
-      // Check if it's a simple number
-      if (/^\d+$/.test(response)) {
-        return response;
-      }
-      
-      // Some wallets return a hex representation with 0x prefix
-      if (typeof response === 'string' && response.startsWith('0x')) {
-        return BigInt(response).toString();
-      }
-      
-      // Eternl and some other wallets return a CBOR-like encoding of all assets
-      if (response.includes('1a') && response.length > 100) {
-        // Look for patterns where ADA/lovelace values are encoded 
-        // They often appear as '1a' followed by 8 hex digits
-        const matches = response.match(/1a([0-9a-f]{8})/g);
-        if (matches && matches.length > 0) {
-          // Try each match to find a reasonable ADA value
-          for (const match of matches) {
-            try {
-              // Extract the hex value (remove the '1a' prefix)
-              const hexValue = match.substring(2);
-              // Convert to decimal
-              const decimal = parseInt(hexValue, 16);
-              // If it's a reasonable lovelace amount (between 1 ADA and 10 million ADA)
-              if (decimal >= 1_000_000 && decimal <= 10_000_000_000_000) {
-                console.log('Found likely lovelace value:', decimal);
-                return decimal.toString();
-              }
-            } catch (e) {
-              // Continue to next match
-            }
-          }
-        }
-      }
-      
-      // If we couldn't extract a value, use Blockfrost instead
-      console.log('Could not extract lovelace from wallet response, will fall back to Blockfrost');
-      return "0";
-    } catch (error) {
-      console.error('Error extracting lovelace from wallet response:', error);
-      return "0";
-    }
-  };
-
   // Refresh balance
   const refreshBalance = async () => {
     if (!walletAddress) {
@@ -208,31 +103,10 @@ export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children
     }
     
     try {
-      let balance;
-      
-      // First try to get balance from the wallet API
-      if (walletApi && walletApi.getBalance) {
-        try {
-          const rawBalance = await walletApi.getBalance();
-          console.log('Raw balance from wallet API:', rawBalance);
-          
-          // Extract lovelace from complex wallet response
-          balance = extractLovelaceFromWalletResponse(rawBalance);
-          
-          if (balance !== "0") {
-            console.log('Extracted balance from wallet API:', balance);
-          }
-        } catch (walletError) {
-          console.warn('Could not get balance from wallet API:', walletError);
-        }
+      if (!walletApi?.getBalance) {
+        return walletBalance;
       }
-      
-      // If wallet API failed or didn't return a valid balance, use Blockfrost
-      if (!balance || balance === "0") {
-        balance = await getWalletBalanceFromBlockfrost(walletAddress);
-        console.log('Balance from Blockfrost:', balance);
-      }
-      
+      const balance = lovelaceFromCborValue(await walletApi.getBalance());
       setWalletBalance(balance);
       return balance;
     } catch (error) {
@@ -256,15 +130,8 @@ export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children
         setWalletApi(result.walletApi);
         setWalletAddress(result.address);
         
-        // Set balance from the connection result or fallback to Blockfrost
-        let balance = "0";
-        if (result.balance) {
-          // Convert ADA to lovelace for consistency
-          balance = (parseFloat(result.balance) * 1_000_000).toString();
-        } else {
-          // Fallback to Blockfrost
-          balance = await getWalletBalanceFromBlockfrost(result.address);
-        }
+        // result.balance is already lovelace; otherwise ask the wallet directly
+        const balance = result.balance ?? lovelaceFromCborValue(await result.walletApi.getBalance());
         
         setWalletBalance(balance);
         setWalletName(walletName);

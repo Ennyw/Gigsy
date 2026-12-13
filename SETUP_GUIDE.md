@@ -46,40 +46,17 @@ aiken --version
 Create a `.env.local` file in the root directory:
 
 ```env
-# Cardano Network Configuration
-REACT_APP_BLOCKFROST_API_KEY=your_blockfrost_api_key_here
-REACT_APP_CARDANO_NETWORK=Mainnet
-
-# Supabase Configuration  
+# Supabase → Project Settings → API
 REACT_APP_SUPABASE_URL=https://your-project.supabase.co
 REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key_here
-
-# AI Features (Optional - for CV parsing)
-REACT_APP_GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
-### Getting API Keys:
-
-#### 🔗 Blockfrost API Key
-1. Go to [Blockfrost.io](https://blockfrost.io/)
-2. Sign up for a free account
-3. Create a new project
-4. Copy the API key from your project dashboard
-5. Paste it in `.env.local` as `REACT_APP_BLOCKFROST_API_KEY`
+Gemini and Blockfrost keys are **not** frontend variables any more. They are
+Edge Function secrets; see [supabase/functions/README.md](supabase/functions/README.md).
 
 #### 🗄️ Supabase Setup
-1. Go to [Supabase.com](https://supabase.com/)
-2. Sign up and create a new project
-3. Wait for the project to be ready (2-3 minutes)
-4. Go to Settings → API
-5. Copy the "Project URL" and "anon public" key
-6. Add them to `.env.local`
-
-#### 🤖 Gemini AI Key (Optional)
-1. Go to [Google AI Studio](https://ai.google.dev/)
-2. Sign in with Google account
-3. Create an API key
-4. Add it to `.env.local` as `REACT_APP_GEMINI_API_KEY`
+1. Create a project at [Supabase.com](https://supabase.com/)
+2. Go to Settings → API, copy the "Project URL" and "anon public" key into `.env.local`
 
 ## 🗄️ Step 4: Database Setup
 

@@ -54,17 +54,13 @@ Cardano Create is a modern web application built with React that connects Cardan
 4. **Create environment file:**
    Create a `.env.local` file in the root directory:
    ```env
-   # Cardano Network Configuration
-   REACT_APP_BLOCKFROST_API_KEY=your_blockfrost_api_key_here
-   REACT_APP_CARDANO_NETWORK=Mainnet
-   
-   # Supabase Configuration
-   REACT_APP_SUPABASE_URL=your_supabase_url
-   REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key
-   
-   # AI Features (Optional - for CV parsing)
-   REACT_APP_GEMINI_API_KEY=your_gemini_api_key_here
+   # Supabase → Project Settings → API
+   REACT_APP_SUPABASE_URL=https://your-project.supabase.co
+   REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key_here
    ```
+
+   Gemini and Blockfrost keys are **not** frontend variables any more. They are
+   Edge Function secrets; see [supabase/functions/README.md](supabase/functions/README.md).
 
 5. **Set up Supabase Database:**
    
