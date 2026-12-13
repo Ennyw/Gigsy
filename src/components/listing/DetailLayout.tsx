@@ -22,6 +22,7 @@ export function useDetail<T>(fetcher: (id: string) => Promise<T | null>) {
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<T | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -31,9 +32,11 @@ export function useDetail<T>(fetcher: (id: string) => Promise<T | null>) {
       .then((row) => { if (!live) return; setItem(row); setState(row ? 'ready' : 'missing'); })
       .catch(() => { if (live) setState('error'); });
     return () => { live = false; };
-  }, [id, fetcher]);
+  }, [id, fetcher, version]);
 
-  return { id, item, state };
+  /** Fetch again, e.g. after the page changed the post. */
+  const reload = () => setVersion((v) => v + 1);
+  return { id, item, state, reload };
 }
 
 const BackLink = ({ to, label }: { to: string; label: string }) => (
@@ -95,6 +98,12 @@ interface DetailLayoutProps {
   sections: DetailSection[];
   facts: DetailFact[];
   action?: { label: string; href: string };
+  /** Replaces `action` with something interactive, e.g. the apply form. */
+  actionSlot?: React.ReactNode;
+  /** A secondary link under the action. */
+  secondaryLink?: { label: string; href: string };
+  /** Extra panels under the brief, e.g. the poster's applications list. */
+  below?: React.ReactNode;
   /** Shown under the action, e.g. escrow proof. */
   note?: React.ReactNode;
   email?: string;
@@ -107,7 +116,7 @@ const Panel = ({ children, ...rest }: React.ComponentProps<typeof Box>) => (
 );
 
 const DetailLayout = ({
-  id, backTo, backLabel, amount, sticker, title, by, avatar, chips, sections, facts, action, note, email, website, cover,
+  id, backTo, backLabel, amount, sticker, title, by, avatar, chips, sections, facts, action, actionSlot, secondaryLink, below, note, email, website, cover,
 }: DetailLayoutProps) => {
   const shown = sections.filter((s) => (s.body && s.body.trim()) || (s.chips && s.chips.length));
   const knownFacts = facts.filter((f) => f.value !== undefined && f.value !== null && f.value !== '');
@@ -188,6 +197,7 @@ const DetailLayout = ({
               )}
             </Panel>
           ))}
+          {below}
         </Stack>
 
         {/* Facts and the one thing to do next */}
@@ -201,10 +211,16 @@ const DetailLayout = ({
                 </Box>
               ))}
             </Stack>
-            {action && (
+            {actionSlot}
+            {!actionSlot && action && (
               <Button as="a" href={action.href} target="_blank" rel="noopener noreferrer" size="lg" w="full" mt={6}>
                 {action.label}
               </Button>
+            )}
+            {secondaryLink && (
+              <Link href={secondaryLink.href} isExternal display="block" mt={3} fontSize="sm" fontWeight={600} color="cardano">
+                {secondaryLink.label}
+              </Link>
             )}
             {note && <Box mt={4} fontSize="sm" color="muted">{note}</Box>}
             {(email || website) && (

@@ -19,7 +19,7 @@ export interface Bounty {
   skills?: string[];
   application_url?: string;
   status: 'open' | 'closed' | 'draft';
-  contact_email: string;
+  contact_email?: string | null;
   website?: string;
   created_at?: string;
   updated_at?: string;

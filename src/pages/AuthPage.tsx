@@ -15,7 +15,8 @@ import {
 } from '@chakra-ui/react';
 import { FcGoogle } from 'react-icons/fc';
 import { FaDiscord } from 'react-icons/fa';
-import { Link as RouterLink, Navigate } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
+import { rememberNext, takeNext } from '../utils/afterSignIn';
 import { IS_MAINNET } from '../config/network';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
@@ -60,7 +61,9 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
   const [busy, setBusy] = useState<string | null>(null);
 
   const social = useSocialProviders();
-  if (currentUser) return <Navigate to="/profile" />;
+  const { search } = useLocation();
+  rememberNext(search); // idempotent; must run before the redirect below
+  if (currentUser) return <Navigate to={takeNext()} replace />;
 
   const run = async (key: string, label: string, fn: () => Promise<{ error?: unknown } | any>) => {
     setBusy(key);

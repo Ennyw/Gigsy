@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from '@chakra-ui/react';
 import { getBountyById } from '../supabase/content';
 import DetailLayout, { DetailStatus, useDetail } from '../components/listing/DetailLayout';
@@ -6,10 +6,19 @@ import { formatDate } from '../components/listing/ListingPage';
 import { bountyReward } from '../components/bounty/bountyItem';
 import { useLockedEscrows } from '../utils/escrowCheck';
 import { explorerTx, NETWORK } from '../config/network';
+import { useAuth } from '../contexts/AuthContext';
+import { getApplicationCount } from '../supabase/applications';
+import ApplyPanel from '../components/bounty/ApplyPanel';
+import ApplicantsPanel from '../components/bounty/ApplicantsPanel';
 
 const BountyDetailPage = () => {
-  const { item: b, state } = useDetail(getBountyById);
+  const { item: b, state, reload } = useDetail(getBountyById);
   const locked = useLockedEscrows();
+  const { currentUser } = useAuth();
+  const [applicants, setApplicants] = useState<number | null>(null);
+  useEffect(() => {
+    if (b?.id) getApplicationCount(b.id).then(setApplicants);
+  }, [b?.id]);
   if (state !== 'ready' || !b) {
     return <DetailStatus state={state === 'ready' ? 'missing' : state} backTo="/bounties" backLabel="All bounties" noun="bounty" />;
   }
@@ -36,10 +45,13 @@ const BountyDetailPage = () => {
         { label: 'Reward', value: reward.label },
         { label: 'Due', value: b.deadline ? formatDate(b.deadline) : 'No deadline' },
         { label: 'Posted', value: formatDate(b.created_at) },
+        { label: 'Applications', value: applicants === null ? undefined : String(applicants) },
       ]}
-      action={b.application_url
-        ? { label: 'Apply for this bounty', href: b.application_url }
-        : b.contact_email ? { label: 'Email the poster', href: `mailto:${b.contact_email}` } : undefined}
+      actionSlot={<ApplyPanel bounty={b} escrowed={reward.escrowed} />}
+      secondaryLink={b.application_url ? { label: 'The poster also takes applications here', href: b.application_url } : undefined}
+      below={currentUser?.id === b.user_id
+        ? <ApplicantsPanel bounty={b} escrowed={reward.escrowed} rewardLabel={reward.label} onClosed={reload} />
+        : undefined}
       note={reward.escrowed ? (
         <>
           The reward is locked in the Gigsy escrow script on {NETWORK}. It can only go to the winner, or back to the
@@ -54,7 +66,7 @@ const BountyDetailPage = () => {
         : claimed && locked === null ? 'Could not reach the chain to check the escrow lock. Reload to try again.'
         : claimed ? 'The poster says this reward was locked, but the funds are no longer at the escrow script (or the lock is not confirmed yet). Agree payment before you start.'
         : 'This reward is not in escrow. Agree payment with the poster before you start.'}
-      email={b.application_url ? b.contact_email : undefined}
+      email={b.contact_email || undefined}
       website={b.website}
     />
   );
