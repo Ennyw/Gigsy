@@ -88,26 +88,22 @@ Cardano Create is a modern web application built with React that connects Cardan
 
 ### Aiken Smart Contracts
 
-The project includes Aiken smart contracts for bounty management:
+One Plutus V3 escrow validator, **Preprod only**: `bounty/bounty/validators/escrow.ak`
+(see `bounty/bounty/README.md` for the rules it enforces).
 
-- **Location**: `bounty/bounty/validators/`
-- **Main Contract**: `bounty.ak` - Full bounty contract with escrow
-- **Simple Contract**: `simple_bounty.ak` - Simplified version for testing
+- **Fund**: the creator locks ADA with their key hash and a refund deadline.
+- **Award**: the creator signs and the named winner must receive the full amount.
+- **Refund**: the creator signs, only after the deadline.
 
-### Building Contracts
+### Building and testing
 
 ```bash
 cd bounty/bounty
-aiken build
-aiken check
+aiken check     # 14 validator unit tests
+aiken build     # then copy plutus.json to src/bounty-contract/
+cd ../..
+npm run test:escrow   # fund/award/refund end to end in Lucid's emulator
 ```
-
-### Contract Features
-
-- **Escrow System**: Secure ADA holding for bounties
-- **Multi-signature Support**: Require multiple approvals
-- **Deadline Management**: Automatic deadline enforcement
-- **Dispute Resolution**: Built-in arbitration system
 
 ## 🛠️ Built With
 

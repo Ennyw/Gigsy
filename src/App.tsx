@@ -25,7 +25,6 @@ import ProjectDetailPage from './pages/ProjectDetailPage';
 import BountyDetailPage from './pages/BountyDetailPage';
 import GrantDetailPage from './pages/GrantDetailPage';
 import HackathonDetailPage from './pages/HackathonDetailPage';
-import BountyContractTestPage from './pages/BountyContractTestPage';
 
 // Components
 import Header from './components/layout/Header';
@@ -59,8 +58,6 @@ function App() {
               <Route path="/post-project" element={<PostProjectPage />} />
               <Route path="/post-grant" element={<PostGrantPage />} />
               <Route path="/post-hackathon" element={<PostHackathonPage />} />
-              <Route path="/bounty-contract-test" element={<BountyContractTestPage />} />
-              <Route path="/bounty-contract" element={<BountyContractTestPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <Footer />

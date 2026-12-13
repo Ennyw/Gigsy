@@ -43,13 +43,12 @@ src/
 │   ├── 📄 AuthContext.tsx      # Authentication state
 │   └── 📄 WalletContext.tsx    # Wallet connection state
 ├── 📁 utils/                   # Utility functions
-│   ├── 📄 lucidEvolution.ts    # Main Cardano integration
-│   ├── 📄 simpleLucid.ts       # Simplified Lucid wrapper
-│   ├── 📄 bountyContract.ts    # Smart contract interactions
-│   ├── 📄 universalContract.ts # Universal contract utilities
+│   ├── 📄 lucidEvolution.ts    # Lucid setup (Preprod, Koios)
+│   ├── 📄 escrow.ts            # Bounty escrow: fund, award, refund
 │   ├── 📄 cardanoWallet.ts     # Wallet utilities
-│   ├── 📄 adaPrice.ts          # ADA price fetching
-│   └── 📄 wasmInitializer.ts   # WASM initialization
+│   └── 📄 adaPrice.ts          # ADA price fetching
+├── 📁 bounty-contract/
+│   └── 📄 plutus.json          # Compiled escrow validator (copied from bounty/bounty)
 ├── 📁 services/                # External service integrations
 │   └── 📄 cvParser.ts          # AI-powered CV parsing
 ├── 📁 supabase/                # Supabase integration
@@ -70,10 +69,8 @@ bounty/
     ├── 📄 aiken.toml           # Project configuration
     ├── 📄 aiken.lock           # Dependency lock file
     ├── 📄 plutus.json          # Compiled contract artifacts
-    ├── 📁 validators/          # Smart contract code
-    │   ├── 📄 bounty.ak        # Main bounty contract
-    │   └── 📄 simple_bounty.ak # Simplified contract
-    ├── 📁 lib/                 # Aiken libraries
+    ├── 📁 validators/
+    │   └── 📄 escrow.ak        # Escrow validator and its tests
     └── 📁 build/               # Build artifacts (ignored)
 ```
 
@@ -102,15 +99,14 @@ supabase/
 
 ### 📁 `src/utils/`
 - **lucidEvolution.ts**: Main Cardano blockchain integration
-- **bountyContract.ts**: Smart contract interaction utilities
+- **escrow.ts**: Bounty escrow transactions (fund, award, refund)
 - **cardanoWallet.ts**: Wallet connection and management
 
 ### 📁 `src/services/`
 - **cvParser.ts**: AI-powered CV parsing with Gemini integration
 
 ### 📁 `bounty/bounty/validators/`
-- **bounty.ak**: Production-ready bounty escrow contract
-- **simple_bounty.ak**: Simplified contract for testing
+- **escrow.ak**: Bounty escrow validator (Preprod) with unit tests
 
 ## 🚀 Getting Started
 

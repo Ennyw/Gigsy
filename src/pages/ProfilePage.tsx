@@ -100,7 +100,7 @@ import { getProfileFromCache } from '../supabase/profiles';
 import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateBounty } from '../supabase/content';
 import SimpleTransaction from '../components/wallet/SimpleTransaction';
 import ContractBadge from '../components/ContractBadge';
-import { cancelBountyContract } from '../utils/bountyContract';
+import { awardBounty, refundBounty } from '../utils/escrow';
 import CVSection from '../components/CVSection';
 
 // iOS-style stat component
@@ -313,6 +313,7 @@ const ProfilePage: React.FC = () => {
   
   // Bounty cancellation state
   const [cancellingBounty, setCancellingBounty] = useState<string | null>(null);
+  const [winnerAddress, setWinnerAddress] = useState('');
   const [bountyToCancel, setBountyToCancel] = useState<Bounty | null>(null);
   const { isOpen: isCancelDialogOpen, onOpen: onCancelDialogOpen, onClose: onCancelDialogClose } = useDisclosure();
   const { isOpen: isEditModalOpen, onOpen: onEditModalOpen, onClose: onEditModalClose } = useDisclosure();
@@ -762,71 +763,48 @@ const ProfilePage: React.FC = () => {
     }
   };
 
-  // Handle bounty cancellation
-  const handleCancelBounty = async (bounty: Bounty) => {
+  // Award an escrow-backed bounty to a winner, or refund it after the deadline.
+  const handleEscrowAction = async (bounty: Bounty, action: 'award' | 'refund') => {
     if (!lucid || !walletAddress) {
-      toast({
-        title: 'Wallet Not Connected',
-        description: 'Please connect your wallet to cancel the bounty',
-        status: 'warning',
-        duration: 5000,
-        isClosable: true,
-      });
+      toast({ title: 'Connect your wallet first', status: 'warning', duration: 5000, isClosable: true });
       return;
     }
-
-    if (!bounty.is_contract_backed || !bounty.contract_tx_hash || !bounty.contract_address) {
-      toast({
-        title: 'Not Contract-Backed',
-        description: 'This bounty is not backed by a smart contract',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
+    if (!bounty.is_contract_backed || !bounty.contract_tx_hash) {
+      toast({ title: 'This bounty has no escrow', status: 'error', duration: 5000, isClosable: true });
       return;
     }
 
     try {
       setCancellingBounty(bounty.id);
-      
-      // Cancel the bounty contract and get ADA back
-      const cancelTxHash = await cancelBountyContract(
-        lucid,
-        walletAddress,
-        bounty.contract_tx_hash!,
-        bounty.contract_address!
-      );
-      
-      // Update bounty status in database
-      await updateBounty(bounty.id, { 
-        status: 'closed',
-        contract_tx_hash: undefined,
-        contract_amount: undefined,
-        contract_address: undefined,
-        is_contract_backed: false
-      });
-      
+      const txHash =
+        action === 'award'
+          ? await awardBounty(lucid, walletAddress, bounty.contract_tx_hash, winnerAddress.trim())
+          : await refundBounty(lucid, walletAddress, bounty.contract_tx_hash);
+
+      // Keep the escrow fields: they are the on-chain record of this bounty.
+      await updateBounty(bounty.id, { status: 'closed' });
+
       toast({
-        title: 'Bounty Cancelled Successfully',
-        description: `${bounty.contract_amount} ADA returned to your wallet. TX: ${cancelTxHash}`,
+        title: action === 'award' ? 'Bounty awarded' : 'Bounty refunded',
+        description: `${bounty.contract_amount} ADA ${action === 'award' ? 'sent to the winner' : 'returned to your wallet'}. TX: ${txHash}`,
         status: 'success',
         duration: 8000,
         isClosable: true,
       });
-      
-      // Refresh user content to show updated status
+      onCancelDialogClose();
+      setBountyToCancel(null);
+      setWinnerAddress('');
+
       if (currentUser) {
-        const updatedContent = await getUserContent(currentUser.id);
-        setUserContent(updatedContent);
+        setUserContent(await getUserContent(currentUser.id));
       }
-      
     } catch (error) {
-      console.error('Error cancelling bounty:', error);
+      console.error(`Error during escrow ${action}:`, error);
       toast({
-        title: 'Error Cancelling Bounty',
-        description: error instanceof Error ? error.message : 'Failed to cancel bounty',
+        title: action === 'award' ? 'Could not award bounty' : 'Could not refund bounty',
+        description: error instanceof Error ? error.message : 'Transaction failed',
         status: 'error',
-        duration: 5000,
+        duration: 7000,
         isClosable: true,
       });
     } finally {
@@ -916,13 +894,13 @@ const ProfilePage: React.FC = () => {
                     onCancelDialogOpen();
                   }}
                   isLoading={cancellingBounty === bounty.id}
-                  loadingText="Cancelling..."
+                  loadingText="Working..."
                   _hover={{
                     bg: 'red.50',
                     borderColor: 'red.300'
                   }}
                 >
-                  Cancel & Get ADA Back
+                  Award or refund
                 </Button>
               )}
             </HStack>
@@ -1441,11 +1419,11 @@ const ProfilePage: React.FC = () => {
                             amount={bounty.contract_amount ? `${bounty.contract_amount} ADA` : bounty.payment || 'TBD'}
                             date={formatDate(bounty.deadline)}
                             isContractBacked={bounty.is_contract_backed}
-                            onAction={bounty.is_contract_backed ? () => {
+                            onAction={bounty.is_contract_backed && bounty.status === 'open' ? () => {
                               setBountyToCancel(bounty);
                               onCancelDialogOpen();
                             } : undefined}
-                            actionLabel={bounty.is_contract_backed ? "Cancel & Get ADA" : undefined}
+                            actionLabel={bounty.is_contract_backed && bounty.status === 'open' ? "Award or refund" : undefined}
                             actionColor="red"
                           />
                         ))}
@@ -1878,21 +1856,28 @@ const ProfilePage: React.FC = () => {
                 bg="white"
                 color="black"
               >
-                Cancel Bounty & Retrieve ADA
+                Award or refund this bounty
               </AlertDialogHeader>
 
               <AlertDialogBody bg="white" color="black">
                 <VStack spacing={4} align="stretch">
                   <Text color="black">
-                    Are you sure you want to cancel this bounty? This action will:
+                    {bountyToCancel?.contract_amount} ADA is held in escrow for this bounty.
                   </Text>
-                  <VStack spacing={2} align="start" pl={4}>
-                    <Text fontSize="sm" color="black">• Close the bounty to new applicants</Text>
-                    <Text fontSize="sm" color="black">• Return {bountyToCancel?.contract_amount} ADA to your wallet</Text>
-                    <Text fontSize="sm" color="black">• Remove the smart contract backing</Text>
-                  </VStack>
+                  <FormControl>
+                    <Text fontSize="sm" fontWeight="600" mb={1}>Award to (winner's Preprod address)</Text>
+                    <Input
+                      placeholder="addr_test1..."
+                      value={winnerAddress}
+                      onChange={(e) => setWinnerAddress(e.target.value)}
+                      fontFamily="mono"
+                      fontSize="sm"
+                    />
+                  </FormControl>
                   <Text fontSize="sm" color="gray.700">
-                    This action cannot be undone.
+                    Or refund it to yourself once the deadline
+                    {bountyToCancel?.deadline ? ` (${formatDate(bountyToCancel.deadline)})` : ''} has passed.
+                    Both close the bounty and cannot be undone.
                   </Text>
                 </VStack>
               </AlertDialogBody>
@@ -1906,26 +1891,29 @@ const ProfilePage: React.FC = () => {
                   color="black"
                   _hover={{ bg: "gray.200" }}
                 >
-                  Keep Bounty Open
+                  Close
                 </Button>
-                <Button 
-                  colorScheme="red" 
-                  onClick={async () => {
-                    if (bountyToCancel) {
-                      await handleCancelBounty(bountyToCancel);
-                      onCancelDialogClose();
-                      setBountyToCancel(null);
-                    }
-                  }}
+                <Button
+                  onClick={() => bountyToCancel && handleEscrowAction(bountyToCancel, 'refund')}
                   ml={3}
                   isLoading={cancellingBounty === bountyToCancel?.id}
-                  loadingText="Cancelling..."
                   borderRadius="xl"
-                  bg="red.500"
-                  color="white"
-                  _hover={{ bg: "red.600" }}
+                  variant="outline"
                 >
-                  Cancel Bounty & Get ADA Back
+                  Refund to me
+                </Button>
+                <Button
+                  onClick={() => bountyToCancel && handleEscrowAction(bountyToCancel, 'award')}
+                  ml={3}
+                  isDisabled={!winnerAddress.trim().startsWith('addr_test1')}
+                  isLoading={cancellingBounty === bountyToCancel?.id}
+                  loadingText="Submitting..."
+                  borderRadius="xl"
+                  bg="black"
+                  color="white"
+                  _hover={{ bg: "gray.800" }}
+                >
+                  Award bounty
                 </Button>
               </AlertDialogFooter>
             </AlertDialogContent>

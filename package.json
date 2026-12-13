@@ -45,7 +45,8 @@
     "test": "react-app-rewired test",
     "test:wallet-auth": "node --test scripts/test-cip8.mjs",
     "test:e2e-live": "node scripts/e2e-live.mjs",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "test:escrow": "node --import ./scripts/ts-hooks.mjs scripts/test-escrow.mjs"
   },
   "eslintConfig": {
     "extends": [

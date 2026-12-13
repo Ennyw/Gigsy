@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { createBounty, Bounty } from '../supabase/content';
+import { createBounty, updateBounty, deleteBounty, Bounty } from '../supabase/content';
 import ContentPostForm from '../components/forms/ContentPostForm';
 import type { FormField } from '../components/forms/ContentPostForm';
 import { 
@@ -19,11 +19,7 @@ import {
 } from 'react-icons/fi';
 import { useWallet } from '../contexts/WalletContext';
 
-// Import universal contract utilities
-import { 
-  processFormDataWithContract,
-  extractPaymentAmount,
-} from '../utils/universalContract';
+import { lockBountyFunds, bountyDeadlineMs } from '../utils/escrow';
 
 // Define categories and bounty types
 const categories = [
@@ -195,19 +191,40 @@ const PostBountyPage: React.FC = () => {
       featured: false, // featuring is not self-serve
     };
 
-    // A bounty with an ADA reward locks it in the escrow contract first.
-    // TODO(step 3): the contract and this ordering are being reviewed.
-    let data = bountyData;
-    const paymentAmount = extractPaymentAmount(formData);
-    if (paymentAmount && paymentAmount > 0) {
-      if (!walletAddress || !lucid) {
-        throw new Error(`Connect your Cardano wallet to lock ${paymentAmount} ADA in escrow`);
-      }
-      data = await processFormDataWithContract(bountyData, lucid, walletAddress, 'bounty');
+    const amount = bountyData.payment_amount;
+    if (!amount || amount <= 0) {
+      const result = await createBounty(bountyData);
+      if (!result) throw new Error('Could not save the bounty');
+      return;
     }
 
-    const result = await createBounty(data);
-    if (!result) throw new Error('Could not save the bounty');
+    // ADA reward: save a draft, lock the funds in escrow, then publish.
+    // If locking fails the draft is removed, so funds and posts never diverge.
+    if (!walletAddress || !lucid) {
+      throw new Error(`Connect your Cardano wallet to lock ${amount} ADA in escrow`);
+    }
+    const draft = await createBounty({ ...bountyData, status: 'draft' });
+    if (!draft) throw new Error('Could not save the bounty');
+
+    let lock;
+    try {
+      lock = await lockBountyFunds(lucid, walletAddress, amount, bountyDeadlineMs(bountyData.deadline));
+    } catch (error) {
+      await deleteBounty(draft.id);
+      throw error;
+    }
+
+    const published = await updateBounty(draft.id, {
+      status: 'open',
+      payment: `${amount} ADA (escrow)`,
+      is_contract_backed: true,
+      contract_tx_hash: lock.txHash,
+      contract_address: lock.contractAddress,
+      contract_amount: lock.amount,
+    });
+    if (!published) {
+      throw new Error(`Funds are locked (tx ${lock.txHash}) but the bounty could not be published. Open your profile to retry or refund after the deadline.`);
+    }
   };
 
   return (
