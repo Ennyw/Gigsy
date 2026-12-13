@@ -28,13 +28,13 @@ import {
   Text,
   VStack,
   useDisclosure,
+  Spinner,
 } from '@chakra-ui/react';
 import { ChevronDownIcon, HamburgerIcon } from '@chakra-ui/icons';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { FiCreditCard, FiRefreshCw } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWallet } from '../../contexts/WalletContext';
-import ProfileLoadingStatus from '../ProfileLoadingStatus';
 
 const NAV_ITEMS = [
   { label: 'Bounties', href: '/bounties' },
@@ -215,7 +215,7 @@ const Header = () => {
                   <Menu>
                     <MenuButton as={Button} size="sm" variant="ghost" px={1} rightIcon={<ChevronDownIcon />} aria-label="Account menu">
                       {loading || profileLoading ? (
-                        <ProfileLoadingStatus />
+                        <Spinner size="xs" color="cardano" />
                       ) : (
                         <HStack spacing={2}>
                           <Avatar size="xs" name={displayName} src={avatarUrl} />

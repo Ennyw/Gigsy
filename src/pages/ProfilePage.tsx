@@ -98,7 +98,6 @@ import { uploadProfileImage, uploadBannerImage, dataURLtoFile } from '../supabas
 import ProfileSkeleton from '../components/ProfileSkeleton';
 import { getProfileFromCache } from '../supabase/profiles';
 import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateBounty } from '../supabase/content';
-import SimpleTransaction from '../components/wallet/SimpleTransaction';
 import ContractBadge from '../components/ContractBadge';
 import { awardBounty, refundBounty } from '../utils/escrow';
 import CVSection from '../components/CVSection';
@@ -1247,17 +1246,9 @@ const ProfilePage: React.FC = () => {
                     {/* Wallet Tab */}
                     <TabPanel px={0}>
                       {wallet ? (
-                        <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={6}>
-                          {/* Wallet Info - Left Side */}
-                          <Box>
-                            <WalletConnect showBalance={true} />
-                          </Box>
-                          
-                          {/* Send Feature - Right Side */}
-                          <Box>
-                            <SimpleTransaction />
-                          </Box>
-                        </SimpleGrid>
+                        <Box maxW="520px">
+                          <WalletConnect showBalance={true} />
+                        </Box>
                       ) : (
                         <Box
                           bg="white"

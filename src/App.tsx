@@ -1,11 +1,10 @@
 // Remove WASM loader imports - let Lucid Evolution handle WASM internally
-import React, { useEffect } from 'react';
+import React from 'react';
 import { ChakraProvider } from '@chakra-ui/react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { WalletProvider } from './contexts/WalletContext';
 import enhancedTheme from './theme/enhanced-theme';
-import { preloadAdaPrice } from './utils/adaPrice';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -31,10 +30,6 @@ import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 
 function App() {
-  useEffect(() => {
-    preloadAdaPrice().catch((error) => console.error('Error preloading ADA price:', error));
-  }, []);
-
   return (
     <ChakraProvider theme={enhancedTheme}>
       <AuthProvider>

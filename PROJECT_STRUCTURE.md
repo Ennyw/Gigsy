@@ -1,140 +1,25 @@
-# 📁 Project Structure
-
-This document outlines the clean, organized structure of the Cardano Create project.
-
-## 🏗️ Root Directory
+# Project structure
 
 ```
-cardano-create/
-├── 📄 README.md                 # Main project documentation
-├── 📄 SETUP_GUIDE.md            # Complete setup instructions
-├── 📄 PROJECT_STRUCTURE.md      # This file - project organization
-├── 📄 env.template              # Environment variables template
-├── 📄 package.json              # Dependencies and scripts
-├── 📄 tsconfig.json             # TypeScript configuration
-├── 📄 config-overrides.js       # Webpack configuration overrides
-├── 📄 .gitignore                # Git ignore rules
-├── 📁 src/                      # Source code
-├── 📁 public/                   # Static assets
-├── 📁 bounty/                   # Smart contracts (Aiken)
-├── 📁 scripts/                  # Dev scripts (wallet-auth signature tests)
-└── 📁 supabase/                 # Migrations, Edge Functions, restore guide
-```
-
-## 🎯 Source Code Structure
-
-```
+bounty/bounty/          Aiken escrow validator (validators/escrow.ak) and its blueprint
+scripts/                Node checks: test-escrow (Lucid emulator), test-cip8, e2e-live, seed data
 src/
-├── 📁 components/               # React components
-│   ├── 📁 layout/              # Layout components (Header, etc.)
-│   ├── 📁 wallet/              # Wallet-related components
-│   ├── 📁 forms/               # Form components
-│   ├── 📄 CVSection.tsx        # CV/Resume functionality
-│   ├── 📄 AdaPrice.tsx         # ADA price display
-│   └── 📄 ContractBadge.tsx    # Smart contract indicators
-├── 📁 pages/                   # Page components
-│   ├── 📄 HomePage.tsx         # Landing page
-│   ├── 📄 ProfilePage.tsx      # User profiles
-│   ├── 📄 LoginPage.tsx        # Authentication
-│   ├── 📄 PostBountyPage.tsx   # Create bounties
-│   ├── 📄 BountyDetailPage.tsx # Bounty details
-│   └── 📄 ...                  # Other pages
-├── 📁 contexts/                # React contexts
-│   ├── 📄 AuthContext.tsx      # Authentication state
-│   └── 📄 WalletContext.tsx    # Wallet connection state
-├── 📁 utils/                   # Utility functions
-│   ├── 📄 lucidEvolution.ts    # Lucid setup (Preprod, Koios)
-│   ├── 📄 escrow.ts            # Bounty escrow: fund, award, refund
-│   ├── 📄 cardanoWallet.ts     # Wallet utilities
-│   └── 📄 adaPrice.ts          # ADA price fetching
-├── 📁 bounty-contract/
-│   └── 📄 plutus.json          # Compiled escrow validator (copied from bounty/bounty)
-├── 📁 services/                # External service integrations
-│   └── 📄 cvParser.ts          # AI-powered CV parsing
-├── 📁 supabase/                # Supabase integration
-│   ├── 📄 supabaseConfig.ts    # Configuration
-│   ├── 📄 profiles.ts          # Profile management
-│   ├── 📄 content.ts           # Content management
-│   └── 📄 storage.ts           # File storage
-└── 📁 types/                   # TypeScript definitions
-    ├── 📄 cardano.d.ts         # Cardano wallet types
-    └── 📄 pdfjs.d.ts           # PDF.js types
-```
-
-## ⚡ Smart Contracts
-
-```
-bounty/
-└── bounty/                     # Aiken project
-    ├── 📄 aiken.toml           # Project configuration
-    ├── 📄 aiken.lock           # Dependency lock file
-    ├── 📄 plutus.json          # Compiled contract artifacts
-    ├── 📁 validators/
-    │   └── 📄 escrow.ak        # Escrow validator and its tests
-    └── 📁 build/               # Build artifacts (ignored)
-```
-
-## 🗄️ Database and Server Code
-
-```
+  bounty-contract/      Copy of the compiled blueprint the app uses
+  components/
+    bounty/             Bounty card helpers (reward, due date)
+    forms/              ContentPostForm, the shared multi-step post form
+    layout/             Header and footer
+    listing/            PinCard, ListingPage (card boards) and DetailLayout
+    CVSection.tsx       CV upload and parsed CV on the profile
+    WalletConnect.tsx   Wallet picker and balance
+  contexts/             AuthContext (Supabase auth, wallet sign-in) and WalletContext (CIP-30)
+  pages/                One file per route
+  supabase/             Supabase client and data access (content, profiles, storage, wallet auth)
+  theme/                Chakra theme: Pinboard palette, fonts, components
+  utils/                escrow.ts (lock, award, refund) and lucidEvolution.ts (Koios, Preprod)
 supabase/
-├── 📁 migrations/      # Schema, RLS, storage buckets (run in order)
-├── 📁 functions/       # Edge Functions: parse-cv, wallet-auth
-├── 📄 config.toml      # Per-function verify_jwt settings
-└── 📄 RESTORE.md       # Rebuilding the backend from scratch
+  migrations/           Schema, wallet auth and hardening
+  functions/            wallet-auth (CIP-8 sign-in) and parse-cv
 ```
 
-## 🎨 Key Features by Directory
-
-### 📁 `src/components/`
-- **CVSection.tsx**: Complete CV/resume system with AI parsing
-- **wallet/**: Wallet connection, balance display, transactions
-- **forms/**: Content creation forms (bounties, projects, etc.)
-- **layout/**: Navigation, headers, and layout components
-
-### 📁 `src/pages/`
-- **ProfilePage.tsx**: User profiles with wallet integration
-- **PostBountyPage.tsx**: Smart contract-backed bounty creation
-- **HomePage.tsx**: Landing page with content discovery
-
-### 📁 `src/utils/`
-- **lucidEvolution.ts**: Main Cardano blockchain integration
-- **escrow.ts**: Bounty escrow transactions (fund, award, refund)
-- **cardanoWallet.ts**: Wallet connection and management
-
-### 📁 `src/services/`
-- **cvParser.ts**: AI-powered CV parsing with Gemini integration
-
-### 📁 `bounty/bounty/validators/`
-- **escrow.ak**: Bounty escrow validator (Preprod) with unit tests
-
-## 🚀 Getting Started
-
-1. **Clone the repository**
-2. **Follow SETUP_GUIDE.md** for complete setup instructions
-3. **Copy env.template to .env.local** and fill in your API keys
-4. **Run the setup scripts** for database and smart contracts
-5. **Start developing** with `npm start`
-
-## 🧹 Clean Architecture
-
-This project follows clean architecture principles:
-
-- **Separation of Concerns**: Components, utilities, and services are clearly separated
-- **Type Safety**: Full TypeScript coverage with proper type definitions
-- **Modular Design**: Each feature is self-contained and reusable
-- **Production Ready**: No development artifacts or redundant files
-- **Well Documented**: Comprehensive documentation and setup guides
-
-## 📦 Dependencies
-
-All dependencies are production-ready and actively maintained:
-
-- **React 18**: Latest React with modern features
-- **Chakra UI**: Professional component library
-- **Lucid Evolution**: Latest Cardano transaction library
-- **Supabase**: Modern backend-as-a-service
-- **Aiken**: Production-ready smart contract language
-- **TypeScript**: Full type safety throughout
-
-This structure ensures your friends can easily understand, navigate, and contribute to the codebase! 🎉 
+Everything chain-related targets the Cardano **Preprod** testnet. See README.md to run it.

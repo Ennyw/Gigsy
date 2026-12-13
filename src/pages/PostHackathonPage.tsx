@@ -158,30 +158,6 @@ const additionalFields: FormField[] = [
     placeholder: 'e.g. DeFi, NFTs, Gaming, Privacy (comma separated)',
     helperText: 'Enter tracks separated by commas',
     icon: <FiList />
-  },
-  {
-    id: 'video_url',
-    label: 'Video Recording URL',
-    type: 'url',
-    placeholder: 'https://youtube.com/embed/...',
-    helperText: 'Enter a URL to a video recording of the hackathon (YouTube embed URL)',
-    icon: <FiLink />
-  },
-  {
-    id: 'livestream_url',
-    label: 'Livestream URL',
-    type: 'url',
-    placeholder: 'https://youtube.com/embed/live_stream?channel=...',
-    helperText: 'Enter a URL to a livestream of the hackathon (YouTube embed URL)',
-    icon: <FiLink />
-  },
-  {
-    id: 'has_video',
-    label: 'Display Video Content',
-    type: 'switch',
-    helperText: 'Enable to display video instead of cover image for featured hackathons',
-    defaultValue: false,
-    icon: <FiStar color="black" />
   }
 ];
 
@@ -209,9 +185,6 @@ const PostHackathonPage: React.FC = () => {
       registration_deadline: formData.registration_deadline || undefined,
       participants: formData.participants || 0,
       featured: false, // featuring is not self-serve
-      video_url: formData.video_url || undefined,
-      livestream_url: formData.livestream_url || undefined,
-      has_video: formData.has_video || false,
       status: 'upcoming',
       contact_email: formData.contact_email,
       website: formData.website || undefined,

@@ -88,7 +88,6 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import WalletConnect from '../WalletConnect';
 import { useWallet } from '../../contexts/WalletContext';
-import AdaPrice from '../AdaPrice';
 
 // Define the shared form field interface
 export interface FormField {
@@ -195,17 +194,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   
   const [formData, setFormData] = useState(initialFormData);
 
-  // Check if any field is named 'featured' and it's toggled on
-  useEffect(() => {
-    const featuredField = [...fields.basic, ...fields.details, ...fields.description, ...fields.additional]
-      .find(field => field.id === 'featured');
-    
-    if (featuredField && formData.featured) {
-      setWalletRequired(true);
-    } else {
-      setWalletRequired(false);
-    }
-  }, [formData.featured, fields]);
 
   // Redirect if not logged in
   useEffect(() => {
@@ -282,16 +270,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   const handleSwitchChange = (name: string, checked: boolean) => {
     setFormData(prev => ({ ...prev, [name]: checked }));
     
-    // If this is the featured switch and it's being turned on, show wallet notice
-    if (name === 'featured' && checked && !wallet) {
-      toast({
-        title: 'Wallet Connection Required',
-        description: 'You need to connect a Cardano wallet to use premium features',
-        status: 'info',
-        duration: 5000,
-        isClosable: true,
-      });
-    }
   };
 
   const nextTab = () => {
@@ -617,98 +595,17 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
         );
       
       case 'switch':
-        const isPremiumFeature = field.id === 'featured';
         return (
-          <FormControl key={field.id} mb={6}>
-            <Box 
-              p={4} 
-              borderRadius="xl" 
-              bg={formData[field.id] ? 'brand.50' : inputBg}
-              border="2px solid" 
-              borderColor={formData[field.id] ? 'brand.200' : borderColor}
-              boxShadow={formData[field.id] ? '0 4px 12px rgba(0, 51, 173, 0.15)' : shadowColor}
-              transition="all 0.2s ease"
-              _hover={{ 
-                borderColor: formData[field.id] ? 'brand.300' : activeBorderColor, 
-                bg: formData[field.id] ? 'brand.100' : 'white',
-                transform: 'translateY(-1px)',
-                boxShadow: formData[field.id] ? '0 6px 20px rgba(0, 51, 173, 0.2)' : '0 4px 12px rgba(0, 0, 0, 0.1)'
-              }}
-            >
-              <HStack justify="space-between" align="center" mb={isPremiumFeature && formData[field.id] ? 3 : 0}>
-                <VStack align="start" spacing={1} flex={1}>
-                  <HStack>
-                    <FormLabel 
-                      color={labelColor} 
-                      fontWeight="500" 
-                      fontSize="sm" 
-                      mb={0}
-                      letterSpacing="0.025em"
-                    >
-                      {field.label}
-            </FormLabel>
-                    {isPremiumFeature && <Badge colorScheme="brand" fontSize="xs" borderRadius="full">Premium</Badge>}
-                  </HStack>
-                  {field.helperText && (
-                    <FormHelperText color={secondaryTextColor} fontSize="xs" mt={0}>
-                      {field.helperText}
-                    </FormHelperText>
-                  )}
-                </VStack>
-                <HStack spacing={3}>
-                  <Box
-                    p={2}
-                    borderRadius="8px"
-                    bg={formData[field.id] ? 'brand.100' : 'gray.100'}
-                    border="1px solid"
-                    borderColor={formData[field.id] ? 'brand.300' : 'gray.300'}
-                    transition="all 0.2s ease"
-                  >
-              <Switch
-                      size="lg"
-                isChecked={formData[field.id]}
-                onChange={(e) => handleSwitchChange(field.id, e.target.checked)}
-                      colorScheme="brand"
-              />
-                  </Box>
-              {isPremiumFeature && formData[field.id] && !wallet && (
-                    <WalletConnect buttonText="Connect" showBalance={false} />
-              )}
-            </HStack>
-              </HStack>
-              
-            {isPremiumFeature && formData[field.id] && (
-              <Collapse in={formData[field.id]} animateOpacity>
-                  <Box mt={3} p={3} bg="white" borderRadius="8px" border="1px solid" borderColor={dividerColor}>
-                  <VStack align="start" spacing={2}>
-                    <Flex align="center">
-                        <Icon as={FiStar} color={highlightColor} mr={2} />
-                        <Text fontWeight="500" color={textColor} fontSize="sm">Premium Benefits</Text>
-                    </Flex>
-                      <Text fontSize="xs" color={secondaryTextColor}>• Priority placement in listings</Text>
-                      <Text fontSize="xs" color={secondaryTextColor}>• Enhanced visibility to users</Text>
-                      <Text fontSize="xs" color={secondaryTextColor}>• Increased engagement rates</Text>
-                    {wallet ? (
-                      <HStack mt={1}>
-                        <Icon as={FiCheck} color="green.500" />
-                          <Text fontSize="xs" color="green.600">Wallet connected: {wallet.name}</Text>
-                      </HStack>
-                    ) : (
-                        <Text fontSize="xs" color={secondaryTextColor} mt={1}>
-                          Connect wallet to enable premium features
-                      </Text>
-                    )}
-                  </VStack>
-                </Box>
-              </Collapse>
-            )}
+          <FormControl key={field.id} mb={6} display="flex" alignItems="center" justifyContent="space-between" gap={4} p={4} borderRadius="xl" bg="board">
+            <Box>
+              <FormLabel color={labelColor} fontWeight="600" fontSize="sm" mb={0}>{field.label}</FormLabel>
+              {field.helperText && <FormHelperText color={secondaryTextColor} fontSize="xs" mt={0}>{field.helperText}</FormHelperText>}
             </Box>
+            <Switch size="lg" isChecked={formData[field.id]} onChange={(e) => handleSwitchChange(field.id, e.target.checked)} colorScheme="brand" />
           </FormControl>
         );
-      
+
       case 'number':
-        const isPaymentField = field.id.toLowerCase().includes('payment') || field.id.toLowerCase().includes('amount');
-        const paymentAmount = parseFloat(formData[field.id]) || 0;
         
         return (
           <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={6}>
@@ -750,25 +647,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 <NumberDecrementStepper color={secondaryTextColor} />
               </NumberInputStepper>
             </NumberInput>
-            
-            {/* Show USD conversion for payment fields */}
-            {isPaymentField && paymentAmount > 0 && (
-              <Box mt={2} p={2} bg="brand.50" borderRadius="8px" border="1px solid" borderColor="brand.200">
-                <HStack spacing={2}>
-                  <Icon as={FiDollarSign} color="brand.500" />
-                  <Text fontSize="sm" color="brand.700" fontWeight="500">
-                    USD Equivalent:
-                  </Text>
-                  <AdaPrice 
-                    amount={paymentAmount} 
-                    showUsdOnly={true}
-                    size="sm"
-                    color="brand.700"
-                    fontWeight="600"
-                  />
-                </HStack>
-              </Box>
-            )}
             
             {field.helperText && !error && (
               <FormHelperText color={secondaryTextColor} fontSize="xs" mt={2}>
@@ -1253,7 +1131,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
         </Card>
         </MotionBox>
 
-        {/* Add the payment modal renderer */}
       </Container>
     </Box>
   );
