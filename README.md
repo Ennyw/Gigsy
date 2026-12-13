@@ -62,75 +62,27 @@ Cardano Create is a modern web application built with React that connects Cardan
    Gemini and Blockfrost keys are **not** frontend variables any more. They are
    Edge Function secrets; see [supabase/functions/README.md](supabase/functions/README.md).
 
-5. **Set up Supabase Database:**
-   
-   Run these SQL commands in your Supabase SQL Editor:
-   
-   ```sql
-   -- Create profiles table with all necessary columns
-   CREATE TABLE IF NOT EXISTS profiles (
-     id UUID REFERENCES auth.users(id) PRIMARY KEY,
-     email TEXT,
-     full_name TEXT,
-     bio TEXT,
-     location TEXT,
-     website TEXT,
-     github TEXT,
-     linkedin TEXT,
-     twitter TEXT,
-     skills TEXT[],
-     profile_picture_url TEXT,
-     banner_image_url TEXT,
-     cardano_wallet TEXT,
-     cardano_address TEXT,
-     cv_file_url TEXT,
-     cv_file_name TEXT,
-     cv_content JSONB,
-     social_links JSONB,
-     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-   );
-   
-   -- Enable RLS
-   ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-   
-   -- Create policies
-   CREATE POLICY "Users can view all profiles" ON profiles FOR SELECT USING (true);
-   CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
-   CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
-   ```
+5. **Set up Supabase (database, storage, Edge Functions):**
 
-6. **Set up Supabase Storage:**
-   
-   In your Supabase Dashboard, create these storage buckets:
-   - `profile-images` (public)
-   - `banner-images` (public)
-   - `cv-files` (public)
-   
-   Run this SQL for storage policies:
-   ```sql
-   -- CV Files bucket policies
-   INSERT INTO storage.buckets (id, name, public) VALUES ('cv-files', 'cv-files', true);
-   
-   CREATE POLICY "CV files are publicly accessible" ON storage.objects FOR SELECT USING (bucket_id = 'cv-files');
-   CREATE POLICY "Users can upload CV files" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'cv-files' AND auth.role() = 'authenticated');
-   CREATE POLICY "Users can update own CV files" ON storage.objects FOR UPDATE USING (bucket_id = 'cv-files' AND auth.uid()::text = (storage.foldername(name))[1]);
-   CREATE POLICY "Users can delete own CV files" ON storage.objects FOR DELETE USING (bucket_id = 'cv-files' AND auth.uid()::text = (storage.foldername(name))[1]);
-   ```
+   Run the files in `supabase/migrations/` in order in the Supabase SQL editor
+   (or `supabase db push`). They create every table, RLS policy, trigger and
+   storage bucket. Then deploy the Edge Functions and set their secrets as
+   described in [supabase/functions/README.md](supabase/functions/README.md).
+   Restoring or starting a project from scratch: [supabase/RESTORE.md](supabase/RESTORE.md).
 
-7. **Build Smart Contracts:**
+6. **Build Smart Contracts:**
    ```bash
    cd bounty/bounty
    aiken build
    cd ../..
    ```
 
-8. **Start the development server:**
+7. **Start the development server:**
    ```bash
    npm start
    ```
 
-9. **Open your browser:**
+8. **Open your browser:**
    Navigate to `http://localhost:3000`
 
 ## 🔧 Smart Contract Development
@@ -200,7 +152,6 @@ cardano-create/
 │       ├── validators/      # Smart contract validators
 │       ├── aiken.toml       # Aiken project configuration
 │       └── plutus.json      # Compiled contract artifacts
-├── sql/                     # Database migration scripts
 └── public/                  # Static assets
 ```
 

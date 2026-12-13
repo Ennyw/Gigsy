@@ -17,7 +17,8 @@ cardano-create/
 ├── 📁 src/                      # Source code
 ├── 📁 public/                   # Static assets
 ├── 📁 bounty/                   # Smart contracts (Aiken)
-└── 📁 sql/                      # Database setup scripts
+├── 📁 scripts/                  # Dev scripts (wallet-auth signature tests)
+└── 📁 supabase/                 # Migrations, Edge Functions, restore guide
 ```
 
 ## 🎯 Source Code Structure
@@ -76,13 +77,14 @@ bounty/
     └── 📁 build/               # Build artifacts (ignored)
 ```
 
-## 🗄️ Database Scripts
+## 🗄️ Database and Server Code
 
 ```
-sql/
-├── 📄 add_cv_columns.sql           # CV feature database setup
-├── 📄 cleanup_unused_cardano_tables.sql # Cleanup scripts
-└── 📄 create_cv_storage_bucket.sql # Storage bucket setup
+supabase/
+├── 📁 migrations/      # Schema, RLS, storage buckets (run in order)
+├── 📁 functions/       # Edge Functions: parse-cv, blockfrost-proxy, wallet-auth
+├── 📄 config.toml      # Per-function verify_jwt settings
+└── 📄 RESTORE.md       # Rebuilding the backend from scratch
 ```
 
 ## 🎨 Key Features by Directory

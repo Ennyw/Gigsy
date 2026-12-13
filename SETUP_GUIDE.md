@@ -58,165 +58,15 @@ Edge Function secrets; see [supabase/functions/README.md](supabase/functions/REA
 1. Create a project at [Supabase.com](https://supabase.com/)
 2. Go to Settings → API, copy the "Project URL" and "anon public" key into `.env.local`
 
-## 🗄️ Step 4: Database Setup
+## 🗄️ Step 4: Database, Storage and Edge Functions
 
-### 4.1 Create Tables
-In your Supabase SQL Editor, run:
+1. In the Supabase SQL editor, run each file in `supabase/migrations/` in
+   filename order (or use `supabase link` + `supabase db push`). This creates
+   all tables, RLS policies, triggers and storage buckets.
+2. Deploy the Edge Functions and set their secrets: see
+   [supabase/functions/README.md](supabase/functions/README.md).
 
-```sql
--- Create profiles table with all necessary columns
-CREATE TABLE IF NOT EXISTS profiles (
-  id UUID REFERENCES auth.users(id) PRIMARY KEY,
-  email TEXT,
-  full_name TEXT,
-  bio TEXT,
-  location TEXT,
-  website TEXT,
-  github TEXT,
-  linkedin TEXT,
-  twitter TEXT,
-  skills TEXT[],
-  profile_picture_url TEXT,
-  banner_image_url TEXT,
-  cardano_wallet TEXT,
-  cardano_address TEXT,
-  cv_file_url TEXT,
-  cv_file_name TEXT,
-  cv_content JSONB,
-  social_links JSONB,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Enable Row Level Security
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-
--- Create policies
-CREATE POLICY "Users can view all profiles" ON profiles FOR SELECT USING (true);
-CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
-CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
-```
-
-### 4.2 Create Content Tables
-```sql
--- Bounties table
-CREATE TABLE IF NOT EXISTS bounties (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT NOT NULL,
-  payment TEXT,
-  deadline TIMESTAMP WITH TIME ZONE,
-  status TEXT DEFAULT 'open',
-  skills TEXT[],
-  user_id UUID REFERENCES auth.users(id),
-  contract_amount DECIMAL,
-  is_contract_backed BOOLEAN DEFAULT false,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Projects table  
-CREATE TABLE IF NOT EXISTS projects (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT NOT NULL,
-  status TEXT DEFAULT 'active',
-  skills TEXT[],
-  user_id UUID REFERENCES auth.users(id),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Grants table
-CREATE TABLE IF NOT EXISTS grants (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT NOT NULL,
-  amount TEXT,
-  deadline TIMESTAMP WITH TIME ZONE,
-  status TEXT DEFAULT 'open',
-  user_id UUID REFERENCES auth.users(id),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Hackathons table
-CREATE TABLE IF NOT EXISTS hackathons (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT NOT NULL,
-  start_date TIMESTAMP WITH TIME ZONE,
-  end_date TIMESTAMP WITH TIME ZONE,
-  location TEXT,
-  status TEXT DEFAULT 'upcoming',
-  user_id UUID REFERENCES auth.users(id),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Enable RLS for all tables
-ALTER TABLE bounties ENABLE ROW LEVEL SECURITY;
-ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
-ALTER TABLE grants ENABLE ROW LEVEL SECURITY;
-ALTER TABLE hackathons ENABLE ROW LEVEL SECURITY;
-
--- Create policies for all tables
-CREATE POLICY "Anyone can view bounties" ON bounties FOR SELECT USING (true);
-CREATE POLICY "Users can create bounties" ON bounties FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own bounties" ON bounties FOR UPDATE USING (auth.uid() = user_id);
-
-CREATE POLICY "Anyone can view projects" ON projects FOR SELECT USING (true);
-CREATE POLICY "Users can create projects" ON projects FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own projects" ON projects FOR UPDATE USING (auth.uid() = user_id);
-
-CREATE POLICY "Anyone can view grants" ON grants FOR SELECT USING (true);
-CREATE POLICY "Users can create grants" ON grants FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own grants" ON grants FOR UPDATE USING (auth.uid() = user_id);
-
-CREATE POLICY "Anyone can view hackathons" ON hackathons FOR SELECT USING (true);
-CREATE POLICY "Users can create hackathons" ON hackathons FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own hackathons" ON hackathons FOR UPDATE USING (auth.uid() = user_id);
-```
-
-## 📁 Step 5: Storage Setup
-
-### 5.1 Create Storage Buckets
-In Supabase Dashboard → Storage, create these buckets:
-
-1. **profile-images** (make it public)
-2. **banner-images** (make it public)  
-3. **cv-files** (make it public)
-
-### 5.2 Storage Policies
-In Supabase SQL Editor:
-
-```sql
--- CV Files bucket policies
-INSERT INTO storage.buckets (id, name, public) VALUES ('cv-files', 'cv-files', true) ON CONFLICT DO NOTHING;
-
-CREATE POLICY "CV files are publicly accessible" ON storage.objects FOR SELECT USING (bucket_id = 'cv-files');
-CREATE POLICY "Users can upload CV files" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'cv-files' AND auth.role() = 'authenticated');
-CREATE POLICY "Users can update own CV files" ON storage.objects FOR UPDATE USING (bucket_id = 'cv-files' AND auth.uid()::text = (storage.foldername(name))[1]);
-CREATE POLICY "Users can delete own CV files" ON storage.objects FOR DELETE USING (bucket_id = 'cv-files' AND auth.uid()::text = (storage.foldername(name))[1]);
-
--- Profile images policies
-INSERT INTO storage.buckets (id, name, public) VALUES ('profile-images', 'profile-images', true) ON CONFLICT DO NOTHING;
-
-CREATE POLICY "Profile images are publicly accessible" ON storage.objects FOR SELECT USING (bucket_id = 'profile-images');
-CREATE POLICY "Users can upload profile images" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'profile-images' AND auth.role() = 'authenticated');
-CREATE POLICY "Users can update own profile images" ON storage.objects FOR UPDATE USING (bucket_id = 'profile-images' AND auth.uid()::text = (storage.foldername(name))[1]);
-CREATE POLICY "Users can delete own profile images" ON storage.objects FOR DELETE USING (bucket_id = 'profile-images' AND auth.uid()::text = (storage.foldername(name))[1]);
-
--- Banner images policies
-INSERT INTO storage.buckets (id, name, public) VALUES ('banner-images', 'banner-images', true) ON CONFLICT DO NOTHING;
-
-CREATE POLICY "Banner images are publicly accessible" ON storage.objects FOR SELECT USING (bucket_id = 'banner-images');
-CREATE POLICY "Users can upload banner images" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'banner-images' AND auth.role() = 'authenticated');
-CREATE POLICY "Users can update own banner images" ON storage.objects FOR UPDATE USING (bucket_id = 'banner-images' AND auth.uid()::text = (storage.foldername(name))[1]);
-CREATE POLICY "Users can delete own banner images" ON storage.objects FOR DELETE USING (bucket_id = 'banner-images' AND auth.uid()::text = (storage.foldername(name))[1]);
-```
-
-## ⚡ Step 6: Build Smart Contracts
+## ⚡ Step 5: Build Smart Contracts
 
 ```bash
 cd bounty/bounty
@@ -231,7 +81,7 @@ You should see output like:
     Success!
 ```
 
-## 🚀 Step 7: Start Development Server
+## 🚀 Step 6: Start Development Server
 
 ```bash
 npm start
@@ -239,22 +89,22 @@ npm start
 
 The app should open at `http://localhost:3000`
 
-## ✅ Step 8: Test Everything
+## ✅ Step 7: Test Everything
 
-### 8.1 Test Wallet Connection
+### 7.1 Test Wallet Connection
 1. Install a Cardano wallet extension (Nami, Eternl, Lace, or Vespr)
 2. Create/import a wallet
 3. Go to the app and try connecting your wallet
 4. You should see your wallet address and balance
 
-### 8.2 Test Profile Features
+### 7.2 Test Profile Features
 1. Sign up/login with email
 2. Connect your Cardano wallet
 3. Edit your profile
 4. Upload a profile picture
 5. Try the CV upload feature
 
-### 8.3 Test Content Creation
+### 7.3 Test Content Creation
 1. Create a bounty
 2. Create a project
 3. View the content on the respective pages
