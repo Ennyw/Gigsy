@@ -95,7 +95,6 @@ import {
   FiFileText,
 } from 'react-icons/fi';
 import { uploadProfileImage, uploadBannerImage, dataURLtoFile } from '../supabase/storage';
-import { testStorageBuckets, getStorageFixInstructions } from '../supabase/testStorage';
 import ProfileSkeleton from '../components/ProfileSkeleton';
 import { getProfileFromCache } from '../supabase/profiles';
 import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateBounty } from '../supabase/content';
@@ -722,49 +721,6 @@ const ProfilePage: React.FC = () => {
     />
   );
 
-  // Test storage buckets
-  const handleTestStorage = async () => {
-    console.log("Testing storage buckets...");
-    const results = await testStorageBuckets();
-    
-    if (results.success) {
-      toast({
-        title: 'Storage Test Successful',
-        description: 'Storage buckets are configured correctly and working',
-        status: 'success',
-        duration: 5000,
-        isClosable: true,
-        position: 'top-right',
-      });
-    } else {
-      const instructions = getStorageFixInstructions(results);
-      
-      toast({
-        title: 'Storage Configuration Issue',
-        description: 'There are problems with your Supabase storage configuration. See console for details.',
-        status: 'error',
-        duration: 10000,
-        isClosable: true,
-        position: 'top-right',
-      });
-      
-      // Create a modal with instructions
-      alert(`
-Storage Bucket Configuration Instructions:
-
-${instructions}
-
-This usually means you need to:
-1. Go to your Supabase dashboard
-2. Navigate to "Storage" section
-3. Create buckets named "profile-images" and "banner-images"
-4. Set appropriate Row Level Security (RLS) policies
-5. Make sure the buckets are set to "Public" access
-
-See the browser console for more detailed diagnostics.
-      `);
-    }
-  };
 
   // Helper function to get date display format 
   const formatDate = (dateString: string | undefined): string => {

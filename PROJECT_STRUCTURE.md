@@ -30,9 +30,7 @@ src/
 │   ├── 📁 forms/               # Form components
 │   ├── 📄 CVSection.tsx        # CV/Resume functionality
 │   ├── 📄 AdaPrice.tsx         # ADA price display
-│   ├── 📄 ContractBadge.tsx    # Smart contract indicators
-│   ├── 📄 ScratchCard.tsx      # Gamification features
-│   └── 📄 WeeklyLottery.tsx    # Lottery functionality
+│   └── 📄 ContractBadge.tsx    # Smart contract indicators
 ├── 📁 pages/                   # Page components
 │   ├── 📄 HomePage.tsx         # Landing page
 │   ├── 📄 ProfilePage.tsx      # User profiles
@@ -57,8 +55,7 @@ src/
 │   ├── 📄 supabaseConfig.ts    # Configuration
 │   ├── 📄 profiles.ts          # Profile management
 │   ├── 📄 content.ts           # Content management
-│   ├── 📄 storage.ts           # File storage
-│   └── 📄 testStorage.ts       # Storage testing utilities
+│   └── 📄 storage.ts           # File storage
 └── 📁 types/                   # TypeScript definitions
     ├── 📄 cardano.d.ts         # Cardano wallet types
     └── 📄 pdfjs.d.ts           # PDF.js types
