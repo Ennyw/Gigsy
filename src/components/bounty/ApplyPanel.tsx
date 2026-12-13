@@ -62,7 +62,8 @@ const ApplyPanel = ({ bounty, escrowed }: { bounty: Bounty; escrowed: boolean })
   if (isOwner) {
     return <Text mt={6} fontSize="sm" color="muted">You posted this bounty. Applications are listed under the brief.</Text>;
   }
-  if (bounty.status !== 'open') {
+  // Applicants still see their own application (and whether they won) after it closes.
+  if (bounty.status !== 'open' && (!currentUser || mine === null)) {
     return <Text mt={6} fontWeight={600}>This bounty is closed to new applications.</Text>;
   }
   if (!currentUser) {
@@ -153,7 +154,7 @@ const ApplyPanel = ({ bounty, escrowed }: { bounty: Bounty; escrowed: boolean })
   }
 
   if (mine) {
-    const active = mine.status === 'applied' || mine.status === 'shortlisted';
+    const active = bounty.status === 'open' && (mine.status === 'applied' || mine.status === 'shortlisted');
     return (
       <Stack mt={6} spacing={3} p={4} bg="board" borderRadius="xl">
         <HStack justify="space-between">
