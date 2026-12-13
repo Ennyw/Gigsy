@@ -70,7 +70,7 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
         </Stack>
 
         <Stack spacing={3}>
-          <Text fontWeight={700} color="ink">With a Cardano wallet</Text>
+          <Text fontWeight={700} color="cardano">With a Cardano wallet</Text>
           {installedWallets.length > 0 ? (
             installedWallets.map((w) => (
               <Button
@@ -88,7 +88,7 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
               </Button>
             ))
           ) : (
-            <Box p={4} bg="white" border="1px solid" borderColor="rule" borderRadius="md">
+            <Box p={4} bg="white" border="1px solid" borderColor="line" borderRadius="md">
               <Text fontSize="sm">
                 No Cardano wallet found in this browser. Install{' '}
                 {WALLET_LINKS.map((l, i) => (
@@ -107,9 +107,9 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
         </Stack>
 
         <HStack>
-          <Divider borderColor="rule" />
+          <Divider borderColor="line" />
           <Text fontSize="sm" color="muted" whiteSpace="nowrap" px={2}>or</Text>
-          <Divider borderColor="rule" />
+          <Divider borderColor="line" />
         </HStack>
 
         <Stack spacing={3}>

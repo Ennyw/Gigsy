@@ -60,30 +60,19 @@ const formatAda = (lovelace: string | null): string => {
 };
 
 export const Wordmark = ({ size = 'md' }: { size?: 'md' | 'lg' }) => (
-  <Text
-    as="span"
-    fontWeight={800}
-    fontSize={size === 'lg' ? '2xl' : 'xl'}
-    color="ink"
-    letterSpacing="-0.02em"
-    sx={{ fontStretch: '125%' }}
-    borderBottom="4px solid"
-    borderColor="canary.300"
-    lineHeight="1"
-    pb="1px"
-  >
-    Gigsy
+  <Text as="span" fontFamily="heading" fontWeight={900} fontSize={size === 'lg' ? '3xl' : '2xl'} color="cardano" letterSpacing="-0.04em" lineHeight="1">
+    gigsy
   </Text>
 );
 
 const PreprodBar = () => (
-  <Box bg="ink" color="white" fontSize="sm" py={1.5}>
+  <Box bg="navy" color="white" fontSize="sm" py={2} textAlign="center">
     <Container maxW="1160px" px={{ base: 4, md: 6 }}>
       Gigsy runs on the Cardano Preprod testnet. Rewards are paid in test ADA.{' '}
       <ChakraLink
         href="https://docs.cardano.org/cardano-testnets/tools/faucet"
         isExternal
-        color="canary.300"
+        color="sun"
         textDecoration="underline"
       >
         Get test ADA
@@ -123,13 +112,13 @@ const Header = () => {
       as={RouterLink}
       to={item.href}
       onClick={onClick}
-      px={3}
+      px={4}
       py={2}
-      fontWeight={isActive(item.href) ? 700 : 500}
-      color={isActive(item.href) ? 'ink' : 'graphite'}
-      borderBottom="2px solid"
-      borderColor={isActive(item.href) ? 'ink' : 'transparent'}
-      _hover={{ color: 'ink', textDecoration: 'none', borderColor: 'rule' }}
+      borderRadius="full"
+      fontWeight={600}
+      color="navy"
+      bg={isActive(item.href) ? 'white' : 'transparent'}
+      _hover={{ textDecoration: 'none', bg: 'white' }}
       aria-current={isActive(item.href) ? 'page' : undefined}
     >
       {item.label}
@@ -139,14 +128,14 @@ const Header = () => {
   return (
     <Box as="header" position="sticky" top={0} zIndex={1000}>
       <PreprodBar />
-      <Box bg="white" borderBottom="1px solid" borderColor="rule">
+      <Box bg="board">
         <Container maxW="1160px" px={{ base: 4, md: 6 }}>
-          <Flex h="64px" align="center" justify="space-between" gap={6}>
+          <Flex h="76px" align="center" justify="space-between" gap={6}>
             <HStack spacing={8}>
               <ChakraLink as={RouterLink} to="/" _hover={{ textDecoration: 'none' }} aria-label="Gigsy home">
                 <Wordmark />
               </ChakraLink>
-              <HStack as="nav" spacing={1} display={{ base: 'none', lg: 'flex' }} aria-label="Main">
+              <HStack as="nav" spacing={1} display={{ base: 'none', lg: 'flex' }} aria-label="Main" bg="rgba(255,255,255,0.5)" p={1} borderRadius="full">
                 {NAV_ITEMS.map((item) => navLink(item))}
               </HStack>
             </HStack>
@@ -179,24 +168,24 @@ const Header = () => {
                         {wallet ? formatAda(walletBalance) : 'Connect wallet'}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent w="280px" borderColor="rule" zIndex={1001}>
+                    <PopoverContent w="280px" borderColor="line" zIndex={1001}>
                       <PopoverBody p={4}>
                         {wallet ? (
                           <VStack align="stretch" spacing={3}>
                             <HStack>
                               <Image src={wallet.icon} boxSize="20px" alt="" />
-                              <Text fontWeight={700} color="ink">{wallet.name}</Text>
+                              <Text fontWeight={700} color="navy">{wallet.name}</Text>
                             </HStack>
                             <Text fontSize="sm" color="muted" wordBreak="break-all">{shortAddress(walletAddress)}</Text>
                             <HStack justify="space-between">
                               <Text fontSize="sm">Balance</Text>
                               <HStack spacing={1}>
-                                <Text fontWeight={700} color="ink">{formatAda(walletBalance)}</Text>
+                                <Text fontWeight={700} color="navy">{formatAda(walletBalance)}</Text>
                                 <IconButton aria-label="Refresh balance" icon={<FiRefreshCw />} size="xs" variant="ghost" isLoading={refreshing} onClick={handleRefresh} />
                               </HStack>
                             </HStack>
-                            <Divider borderColor="rule" />
-                            <Button size="sm" variant="ghost" color="rose.600" onClick={() => { disconnectFromWallet(); setWalletOpen(false); }}>
+                            <Divider borderColor="line" />
+                            <Button size="sm" variant="ghost" color="red.600" onClick={() => { disconnectFromWallet(); setWalletOpen(false); }}>
                               Disconnect
                             </Button>
                           </VStack>
@@ -237,7 +226,7 @@ const Header = () => {
                     <MenuList zIndex={1001}>
                       <MenuItem as={RouterLink} to="/profile">Your profile and posts</MenuItem>
                       <MenuDivider />
-                      <MenuItem onClick={handleSignOut} color="rose.600">Sign out</MenuItem>
+                      <MenuItem onClick={handleSignOut} color="red.600">Sign out</MenuItem>
                     </MenuList>
                   </Menu>
                 </>
@@ -268,14 +257,14 @@ const Header = () => {
         <DrawerOverlay />
         <DrawerContent>
           <DrawerCloseButton />
-          <DrawerHeader borderBottom="1px solid" borderColor="rule">
+          <DrawerHeader borderBottom="1px solid" borderColor="line">
             <Wordmark />
           </DrawerHeader>
           <DrawerBody py={4}>
             <VStack align="stretch" spacing={1} as="nav" aria-label="Main">
               {NAV_ITEMS.map((item) => navLink(item, drawer.onClose))}
             </VStack>
-            <Divider my={4} borderColor="rule" />
+            <Divider my={4} borderColor="line" />
             {currentUser ? (
               <VStack align="stretch" spacing={2}>
                 {POST_ITEMS.map((item) => (
@@ -283,9 +272,9 @@ const Header = () => {
                     {item.label}
                   </Button>
                 ))}
-                <Divider my={2} borderColor="rule" />
+                <Divider my={2} borderColor="line" />
                 <Button as={RouterLink} to="/profile" variant="outline" onClick={drawer.onClose}>Your profile and posts</Button>
-                <Button variant="ghost" color="rose.600" onClick={handleSignOut}>Sign out</Button>
+                <Button variant="ghost" color="red.600" onClick={handleSignOut}>Sign out</Button>
               </VStack>
             ) : (
               <VStack align="stretch" spacing={2}>

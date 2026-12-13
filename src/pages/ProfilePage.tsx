@@ -1692,7 +1692,7 @@ const ProfilePage: React.FC = () => {
                         color="black"
                         borderColor="gray.300"
                         _placeholder={{ color: "gray.500" }}
-                        _focus={{ borderColor: "ink", boxShadow: "0 0 0 1px #1D2B6F" }}
+                        _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                       />
                     </FormControl>
                     
@@ -1723,7 +1723,7 @@ const ProfilePage: React.FC = () => {
                     color="black"
                     borderColor="gray.300"
                     _placeholder={{ color: "gray.500" }}
-                    _focus={{ borderColor: "ink", boxShadow: "0 0 0 1px #1D2B6F" }}
+                    _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                   />
                 </FormControl>
 
@@ -1741,7 +1741,7 @@ const ProfilePage: React.FC = () => {
                         color="black"
                         borderColor="gray.300"
                         _placeholder={{ color: "gray.500" }}
-                        _focus={{ borderColor: "ink", boxShadow: "0 0 0 1px #1D2B6F" }}
+                        _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                         onKeyPress={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();

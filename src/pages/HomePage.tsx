@@ -1,199 +1,359 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Button,
   Container,
-  Grid,
+  Flex,
   Heading,
   HStack,
   Link,
-  ListItem,
-  OrderedList,
   SimpleGrid,
-  Skeleton,
   Stack,
   Text,
+  useBreakpointValue,
 } from '@chakra-ui/react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { getBounties, getPlatformStats, Bounty, PlatformStats } from '../supabase/content';
-import { bountyReward, bountyToItem, formatAdaAmount } from '../components/bounty/bountyItem';
-import { Ledger } from '../components/listing/ListingPage';
-import WorkOrderSlip, { SlipBounty } from '../components/bounty/WorkOrderSlip';
+import { bountyToItem, formatAdaAmount } from '../components/bounty/bountyItem';
+import PinCard, { LedgerItem } from '../components/listing/PinCard';
+import { CardBoard } from '../components/listing/ListingPage';
+import { tokens } from '../theme/enhanced-theme';
 
-const EXAMPLE: SlipBounty = {
-  title: 'Write property tests for a Plutus V3 validator',
-  poster: 'a Cardano DeFi team',
-  reward: '250 ₳',
-  deadline: '31 days after posting',
-  awardedTo: 'addr_test1qz…8f3k2a',
-};
+const ex = (id: string, title: string, subtitle: string, amount: string): LedgerItem =>
+  ({ id, href: '/bounties', title, subtitle, when: '', amount, searchText: '' });
+
+// Fill the board while there are not enough real open bounties. Each one
+// carries an "Example" chip so nobody mistakes it for a live bounty.
+const EXAMPLES: LedgerItem[] = [
+  ex('ex-1', 'Property tests for a Plutus V3 validator', 'A DeFi team', '250 ₳'),
+  ex('ex-2', 'Design a wallet onboarding flow', 'A wallet team', '400 ₳'),
+  ex('ex-3', 'Write docs for a CIP-30 SDK', 'A tooling team', '120 ₳'),
+  ex('ex-4', 'Indexer for CIP-68 metadata', 'An infra team', '600 ₳'),
+  ex('ex-5', 'Logo for a stake pool', 'A stake pool operator', '80 ₳'),
+  ex('ex-6', 'Translate a dApp into Spanish', 'A DEX team', '90 ₳'),
+  ex('ex-7', 'Fix a Lucid fee bug', 'An NFT studio', '150 ₳'),
+  ex('ex-8', 'Explainer video on staking', 'A community fund', '300 ₳'),
+  ex('ex-9', 'Audit a minting policy', 'A launchpad', '900 ₳'),
+  ex('ex-10', 'Discord bot for DRep votes', 'A governance group', '200 ₳'),
+  ex('ex-11', 'Landing page for a DAO', 'A DAO', '350 ₳'),
+];
+
+interface Slot { left: string; top: string; rotate: number; bg: string; size: 'md' | 'sm'; xl?: boolean }
+
+// Where cards are pinned around the headline. The headline owns the middle
+// band (about 34% to 60% of the height); slots marked xl only appear on wide
+// screens, where there is room beside it.
+const SLOTS: Slot[] = [
+  { left: '1.5%', top: '3%', rotate: -7, bg: tokens.sun, size: 'md' },
+  { left: 'calc(99% - 220px)', top: '1%', rotate: 6, bg: tokens.sky, size: 'md' },
+  { left: '1%', top: '66%', rotate: 5, bg: tokens.blush, size: 'md' },
+  { left: 'calc(99.5% - 220px)', top: '64%', rotate: -5, bg: tokens.mint, size: 'md' },
+  { left: 'calc(50% - 90px)', top: '0%', rotate: -3, bg: '#FFFFFF', size: 'sm' },
+  { left: '22.5%', top: '7%', rotate: 4, bg: tokens.mint, size: 'sm' },
+  { left: 'calc(79% - 180px)', top: '5%', rotate: -4, bg: tokens.blush, size: 'sm' },
+  { left: '0%', top: '36%', rotate: 3, bg: tokens.sky, size: 'sm', xl: true },
+  { left: 'calc(100% - 180px)', top: '35%', rotate: -6, bg: tokens.sun, size: 'sm', xl: true },
+  { left: '15%', top: '76%', rotate: -4, bg: '#FFFFFF', size: 'sm', xl: true },
+  { left: 'calc(85% - 180px)', top: '78%', rotate: 5, bg: tokens.sky, size: 'sm', xl: true },
+];
 
 const STEPS = [
   {
-    title: 'The poster funds it',
-    body: 'Posting a paid bounty sends its ADA to the Gigsy escrow script, with the poster’s key and a refund deadline written into it. Anyone can check the amount on-chain.',
+    title: 'The poster locks the reward',
+    body: 'Publishing a paid bounty sends its ADA to the Gigsy escrow script, with a refund deadline. Anyone can check it on-chain.',
+    bg: tokens.sun,
   },
   {
     title: 'You do the work',
-    body: 'Apply through the bounty page and deliver. The reward cannot move while you work: the poster can only award it to someone else or wait for the deadline.',
+    body: 'The reward cannot move while you work. The poster can only award it, or wait until the deadline to take it back.',
+    bg: tokens.sky,
   },
   {
-    title: 'The script pays out',
-    body: 'When the poster awards you, the script releases the funds only if your address receives the full amount. If nobody is awarded, the poster can take the ADA back after the deadline, and not before.',
+    title: 'The script pays you',
+    body: 'When you are awarded, the script releases the funds only if your address receives the full amount.',
+    bg: tokens.mint,
   },
 ];
 
 const MORE = [
-  { title: 'Projects', to: '/projects', body: 'Longer engagements from teams building on Cardano.' },
-  { title: 'Grants', to: '/grants', body: 'Funding programmes for public-good and ecosystem work.' },
-  { title: 'Hackathons', to: '/hackathons', body: 'Upcoming events, tracks and prizes.' },
+  { title: 'Projects', to: '/projects', body: 'Longer engagements with teams building on Cardano.', bg: tokens.blush },
+  { title: 'Grants', to: '/grants', body: 'Funding programmes for ecosystem and public-good work.', bg: tokens.sky },
+  { title: 'Hackathons', to: '/hackathons', body: 'Upcoming events with their tracks and prizes.', bg: tokens.sun },
 ];
 
+const MotionBox = motion(Box);
+
+/** Something pinned to the hero board: it drops in on load and can be dragged. */
+const Pinned = ({ left, top, rotate, width, index, boardRef, children, label }: {
+  left: string; top: string; rotate: number; width: string; index: number;
+  boardRef: React.RefObject<HTMLDivElement>; children: React.ReactNode; label?: string;
+}) => {
+  const reduce = useReducedMotion();
+  const dragged = useRef(false);
+  const [z, setZ] = useState(2);
+  return (
+    <MotionBox
+      position="absolute"
+      left={left}
+      top={top}
+      w={width}
+      zIndex={z}
+      cursor="grab"
+      aria-label={label}
+      drag
+      dragMomentum={false}
+      dragConstraints={boardRef}
+      dragElastic={0.08}
+      whileHover={reduce ? undefined : { rotate: rotate + (rotate >= 0 ? 2 : -2), scale: 1.02 }}
+      whileDrag={{ scale: 1.06, rotate: 0, cursor: 'grabbing' }}
+      onDragStart={() => { dragged.current = true; setZ(40 + index); }}
+      onDragEnd={() => { setTimeout(() => { dragged.current = false; }, 0); }}
+      onClickCapture={(e: React.MouseEvent) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); } }}
+      onDragStartCapture={(e: React.DragEvent) => e.preventDefault()}
+      initial={reduce ? false : { opacity: 0, y: -70, rotate: rotate * 2.5 }}
+      animate={{ opacity: 1, y: 0, rotate }}
+      transition={{ delay: reduce ? 0 : 0.1 + index * 0.06, type: 'spring', stiffness: 260, damping: 17 }}
+    >
+      {children}
+    </MotionBox>
+  );
+};
+
+/** A strip of tape across the top of a card. */
+const Tape = ({ tilt }: { tilt: number }) => (
+  <Box
+    position="absolute"
+    top="-11px"
+    left="50%"
+    w="64px"
+    h="22px"
+    bg="rgba(255,255,255,0.65)"
+    border="1px solid rgba(11,27,77,0.06)"
+    transform={`translateX(-50%) rotate(${tilt}deg)`}
+    zIndex={1}
+    pointerEvents="none"
+  />
+);
+
+const CoinSticker = () => (
+  <Box
+    w="108px"
+    h="108px"
+    borderRadius="full"
+    bg="cardano"
+    color="sun"
+    display="grid"
+    placeItems="center"
+    boxShadow="0 18px 40px -20px rgba(11,27,77,0.55), inset 0 0 0 6px rgba(255,255,255,0.18)"
+    fontFamily="heading"
+    fontWeight={900}
+    fontSize="5xl"
+    lineHeight="1"
+  >
+    ₳
+  </Box>
+);
+
+const StarSticker = () => (
+  <Box
+    w="132px"
+    h="132px"
+    bg="sun"
+    color="navy"
+    display="grid"
+    placeItems="center"
+    textAlign="center"
+    fontFamily="heading"
+    fontWeight={700}
+    fontSize="sm"
+    lineHeight="1.15"
+    filter="drop-shadow(0 12px 16px rgba(11,27,77,0.3))"
+    sx={{ clipPath: 'polygon(50% 0%, 61% 13%, 77% 6%, 80% 22%, 96% 25%, 90% 41%, 100% 54%, 86% 63%, 89% 80%, 72% 80%, 64% 95%, 50% 86%, 36% 95%, 28% 80%, 11% 80%, 14% 63%, 0% 54%, 10% 41%, 4% 25%, 20% 22%, 23% 6%, 39% 13%)' }}
+  >
+    In<br />escrow
+  </Box>
+);
+
 const statsSentence = (s: PlatformStats) => {
-  const bounties = `${s.openBounties} open ${s.openBounties === 1 ? 'bounty' : 'bounties'}`;
-  const escrow = s.escrowedAda > 0 ? ` with ${formatAdaAmount(s.escrowedAda)} in escrow` : '';
-  const builders = `${s.builders} ${s.builders === 1 ? 'builder' : 'builders'} signed up`;
-  const hackathons = s.hackathons > 0 ? `, and ${s.hackathons} ${s.hackathons === 1 ? 'hackathon' : 'hackathons'} coming up` : '';
-  return `Right now: ${bounties}${escrow}, ${builders}${hackathons}.`;
+  const parts = [`${s.openBounties} open ${s.openBounties === 1 ? 'bounty' : 'bounties'}`];
+  if (s.escrowedAda > 0) parts.push(`${formatAdaAmount(s.escrowedAda)} in escrow`);
+  parts.push(`${s.builders} ${s.builders === 1 ? 'builder' : 'builders'}`);
+  return parts.join(', ');
 };
 
 const HomePage = () => {
   const location = useLocation();
+  const boardRef = useRef<HTMLDivElement>(null);
+  // Only mount the draggable board when it is visible: framer measures the
+  // drag bounds on mount, and a hidden board measures as zero.
+  const width = useBreakpointValue({ base: 'narrow', lg: 'wide', xl: 'xl' }, { ssr: false });
+  const wide = width === 'wide' || width === 'xl';
   const [bounties, setBounties] = useState<Bounty[] | null>(null);
   const [stats, setStats] = useState<PlatformStats | null>(null);
 
   useEffect(() => {
-    getBounties({ status: 'open', limit: 6 }).then(setBounties).catch(() => setBounties([]));
+    getBounties({ status: 'open', limit: 11 }).then(setBounties).catch(() => setBounties([]));
     getPlatformStats().then(setStats).catch(() => setStats(null));
   }, []);
 
-  // The footer links to /#escrow; scroll there once the page has rendered.
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, [location.hash]);
 
-  const slip = useMemo((): { bounty: SlipBounty; example: boolean } => {
-    const live = bounties?.find((b) => b.is_contract_backed && b.contract_amount);
-    if (!live) return { bounty: EXAMPLE, example: true };
-    return {
-      example: false,
-      bounty: {
-        title: live.title,
-        poster: live.company || 'a Gigsy member',
-        reward: bountyReward(live).label,
-        deadline: live.deadline ? new Date(live.deadline).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '30 days after posting',
-      },
-    };
-  }, [bounties]);
+  const real = useMemo(() => (bounties ?? []).map(bountyToItem), [bounties]);
+  const example = bounties !== null && real.length === 0;
+  const slots = SLOTS.filter((sl) => width === 'xl' || !sl.xl);
+  // Real bounties first, then labelled examples to fill the rest of the board.
+  const boardItems = [...real, ...EXAMPLES].slice(0, slots.length);
+  const isExample = (item: LedgerItem) => item.id.startsWith('ex-');
+
+  const ctas = (
+    <HStack spacing={3} justify="center" flexWrap="wrap">
+      <Button as={RouterLink} to="/bounties" size="lg">Browse bounties</Button>
+      <Button as={RouterLink} to="/post-bounty" size="lg" variant="outline">Post a bounty</Button>
+    </HStack>
+  );
 
   return (
-    <Box>
-      {/* Hero */}
-      <Container maxW="1160px" px={{ base: 4, md: 6 }} pt={{ base: 10, md: 20 }} pb={{ base: 12, md: 20 }}>
-        <Grid templateColumns={{ base: '1fr', lg: '1.15fr 1fr' }} gap={{ base: 14, lg: 16 }} alignItems="center">
-          <Stack spacing={7} maxW="36rem">
-            <Heading as="h1" fontSize={{ base: '4xl', md: '5xl', xl: '6xl' }} lineHeight="0.98" sx={{ fontStretch: '125%' }} fontWeight={850}>
-              Do the work. The reward is already locked.
-            </Heading>
-            <Text fontSize={{ base: 'md', md: 'lg' }} maxW="34rem" lineHeight="1.6">
-              Gigsy is a bounty board for Cardano builders. Every paid bounty puts its ADA in an on-chain escrow
-              before it goes live, so you can see the money before you start.
-            </Text>
-            <HStack spacing={3} flexWrap="wrap">
-              <Button as={RouterLink} to="/bounties" size="lg">Browse bounties</Button>
-              <Button as={RouterLink} to="/post-bounty" size="lg" variant="outline">Post a bounty</Button>
-            </HStack>
-            <Skeleton isLoaded={stats !== null || bounties !== null} minH="1.5rem">
-              {stats && (stats.openBounties > 0 || stats.builders > 0) && <Text fontSize="sm" color="muted">{statsSentence(stats)}</Text>}
-            </Skeleton>
-          </Stack>
-          <WorkOrderSlip bounty={slip.bounty} example={slip.example} />
-        </Grid>
-      </Container>
-
-      {/* Latest bounties */}
-      <Box bg="white" borderY="1px solid" borderColor="rule">
-        <Container maxW="1160px" px={{ base: 4, md: 6 }} py={{ base: 12, md: 16 }}>
-          <HStack justify="space-between" align="baseline" mb={6}>
-            <Heading as="h2" fontSize={{ base: '2xl', md: '3xl' }}>Open bounties</Heading>
-            <Link as={RouterLink} to="/bounties" fontWeight={600}>All bounties</Link>
-          </HStack>
-          {bounties === null ? (
-            <Stack spacing={3}>{[0, 1, 2].map((i) => <Skeleton key={i} h="56px" />)}</Stack>
-          ) : bounties.length === 0 ? (
-            <Stack spacing={4} py={10} px={6} border="1px dashed" borderColor="rule" borderRadius="md" align="flex-start">
-              <Text fontWeight={700} color="ink" fontSize="lg">No open bounties yet.</Text>
-              <Text maxW="44ch">Post the first one. Its reward goes into escrow when you publish it, so builders know it is real.</Text>
-              <Button as={RouterLink} to="/post-bounty">Post a bounty</Button>
-            </Stack>
-          ) : (
-            <Ledger items={bounties.map(bountyToItem)} />
-          )}
-        </Container>
+    <Box overflowX="hidden">
+      {/* Hero: desktop board */}
+      {wide ? (
+      <Box ref={boardRef} position="relative" h="760px" maxW="1440px" mx="auto">
+        <Heading
+          as="h1"
+          position="absolute"
+          left="50%"
+          top="46%"
+          transform="translate(-50%, -50%)"
+          textAlign="center"
+          w="100%"
+          px={8}
+          fontSize={{ lg: '7xl', '2xl': '8xl' }}
+          lineHeight="0.95"
+          letterSpacing="-0.045em"
+          pointerEvents="none"
+          zIndex={30}
+          textShadow="0 0 18px #EEF1FB, 0 0 4px #EEF1FB"
+        >
+          Pick a bounty.<br />Get paid in ADA.
+        </Heading>
+        {bounties !== null && boardItems.map((item, i) => {
+          const sl = slots[i];
+          return (
+            <Pinned key={item.id} left={sl.left} top={sl.top} rotate={sl.rotate} width={sl.size === 'sm' ? '180px' : '220px'} index={i} boardRef={boardRef}>
+              <Tape tilt={-sl.rotate} />
+              <Box sx={{ '& > a': { bg: isExample(item) ? sl.bg : undefined } }}>
+                <PinCard item={item} example={isExample(item)} size={sl.size} />
+              </Box>
+            </Pinned>
+          );
+        })}
+        {bounties !== null && (
+          <>
+            <Pinned left="27%" top="21%" rotate={-12} width="108px" index={12} boardRef={boardRef} label="ADA coin sticker">
+              <CoinSticker />
+            </Pinned>
+            <Pinned left="calc(73% - 132px)" top="57%" rotate={10} width="132px" index={13} boardRef={boardRef} label="In escrow sticker">
+              <StarSticker />
+            </Pinned>
+          </>
+        )}
+        <Stack position="absolute" left="50%" bottom="24px" transform="translateX(-50%)" align="center" spacing={5} zIndex={30} w="min(560px, 90%)" textAlign="center">
+          <Text fontSize="lg" color="muted">
+            Every reward is locked on-chain before the bounty goes up, so the money is there when you finish.
+          </Text>
+          {ctas}
+          <Text fontSize="sm" color="muted">
+            {stats && !example ? `${statsSentence(stats)}. ` : ''}Cards marked Example are samples. Drag anything around.
+          </Text>
+        </Stack>
       </Box>
 
+      ) : (
+      <>
+      {/* Hero: mobile */}
+      <Stack spacing={6} px={4} pt={{ base: 8, md: 14 }} pb={4} textAlign="center" maxW="44rem" mx="auto">
+        <Heading as="h1" fontSize={{ base: '5xl', md: '7xl' }} lineHeight="0.95" letterSpacing="-0.045em">Pick a bounty. Get paid in ADA.</Heading>
+        <Text fontSize="md" color="muted">Every reward is locked on-chain before the bounty goes up, so the money is there when you finish.</Text>
+        {ctas}
+      </Stack>
+      <Flex gap={4} overflowX="auto" px={4} py={8} sx={{ scrollSnapType: 'x mandatory' }}>
+        {boardItems.slice(0, 7).map((item, i) => (
+          <Box key={item.id} flex={{ base: '0 0 72%', md: '0 0 40%' }} pt={3} sx={{ scrollSnapAlign: 'center', '& > a': { bg: isExample(item) ? SLOTS[i].bg : undefined } }}>
+            <PinCard item={item} example={isExample(item)} rotate={SLOTS[i].rotate / 2} />
+          </Box>
+        ))}
+      </Flex>
+
+      </>
+      )}
+
+      {/* Latest bounties, when there are more than the board holds */}
+      {real.length > SLOTS.length && (
+        <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 10, md: 16 }}>
+          <Flex justify="space-between" align="baseline" mb={8}>
+            <Heading as="h2" fontSize={{ base: '3xl', md: '4xl' }}>Fresh on the board</Heading>
+            <Link as={RouterLink} to="/bounties" fontWeight={600}>All bounties</Link>
+          </Flex>
+          <CardBoard items={real.slice(SLOTS.length)} />
+        </Container>
+      )}
+
       {/* How escrow works */}
-      <Container id="escrow" maxW="1160px" px={{ base: 4, md: 6 }} py={{ base: 14, md: 20 }} scrollMarginTop="110px">
-        <Grid templateColumns={{ base: '1fr', lg: '20rem 1fr' }} gap={{ base: 8, lg: 16 }}>
-          <Stack spacing={4}>
-            <Heading as="h2" fontSize={{ base: '2xl', md: '3xl' }}>How escrow works</Heading>
-            <Text color="muted">
-              A small Plutus V3 script holds each reward. It checks every payout itself, so neither Gigsy nor the poster can
-              quietly move the money.
-            </Text>
-          </Stack>
-          <OrderedList listStyleType="none" m={0} spacing={0}>
-            {STEPS.map((step, i) => (
-              <ListItem key={step.title} display="grid" gridTemplateColumns="3.5rem 1fr" py={6} borderTop="1px solid" borderColor="rule">
-                <Text fontWeight={800} fontSize="2xl" color="ink" sx={{ fontStretch: '125%' }} lineHeight="1">{i + 1}</Text>
-                <Stack spacing={2}>
-                  <Text fontWeight={700} fontSize="lg" color="ink">{step.title}</Text>
-                  <Text maxW="60ch" lineHeight="1.65">{step.body}</Text>
-                </Stack>
-              </ListItem>
-            ))}
-          </OrderedList>
-        </Grid>
+      <Container id="escrow" maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 12, md: 16 }} scrollMarginTop="120px">
+        <Heading as="h2" fontSize={{ base: '3xl', md: '5xl' }} mb={4}>How escrow works</Heading>
+        <Text fontSize="lg" color="muted" maxW="56ch" mb={10}>
+          A small Plutus V3 script holds each reward and checks every payout itself, so neither Gigsy nor the poster can
+          quietly move the money.
+        </Text>
+        <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={6}>
+          {STEPS.map((step, i) => (
+            <Stack as="li" key={step.title} bg={step.bg} p={7} borderRadius="2xl" spacing={3} transform={`rotate(${[-1, 0.8, -0.6][i]}deg)`}>
+              <Text fontFamily="heading" fontWeight={900} fontSize="5xl" lineHeight="1" color="navy">{i + 1}</Text>
+              <Text fontFamily="heading" fontWeight={700} fontSize="xl" letterSpacing="-0.02em">{step.title}</Text>
+              <Text lineHeight="1.6">{step.body}</Text>
+            </Stack>
+          ))}
+        </SimpleGrid>
       </Container>
 
       {/* More than bounties */}
-      <Box bg="white" borderY="1px solid" borderColor="rule">
-        <Container maxW="1160px" px={{ base: 4, md: 6 }} py={{ base: 12, md: 16 }}>
-          <Heading as="h2" fontSize={{ base: '2xl', md: '3xl' }} mb={8}>More ways to work on Cardano</Heading>
-          <SimpleGrid columns={{ base: 1, md: 3 }} spacing={0} borderTop="1px solid" borderColor="rule">
-            {MORE.map((m, i) => (
-              <Stack
-                key={m.to}
-                spacing={2}
-                py={6}
-                pr={6}
-                pl={{ base: 0, md: i === 0 ? 0 : 6 }}
-                borderLeft={{ base: 'none', md: i === 0 ? 'none' : '1px solid' }}
-                borderBottom={{ base: '1px solid', md: 'none' }}
-                borderColor="rule"
-              >
-                <Link as={RouterLink} to={m.to} fontWeight={800} fontSize="xl" sx={{ fontStretch: '115%' }}>{m.title}</Link>
-                <Text color="muted">{m.body}</Text>
-              </Stack>
-            ))}
-          </SimpleGrid>
-        </Container>
-      </Box>
+      <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 14, md: 24 }}>
+        <Heading as="h2" fontSize={{ base: '3xl', md: '5xl' }} mb={10}>More ways to work on Cardano</Heading>
+        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={6}>
+          {MORE.map((m) => (
+            <Stack
+              key={m.to}
+              as={RouterLink}
+              to={m.to}
+              bg="white"
+              p={7}
+              borderRadius="2xl"
+              spacing={3}
+              borderTop="10px solid"
+              borderColor={m.bg}
+              _hover={{ boxShadow: 'card', textDecoration: 'none' }}
+            >
+              <Text fontFamily="heading" fontWeight={700} fontSize="2xl" color="cardano" letterSpacing="-0.03em">{m.title}</Text>
+              <Text color="muted">{m.body}</Text>
+            </Stack>
+          ))}
+        </SimpleGrid>
+      </Container>
 
       {/* For posters */}
-      <Container maxW="1160px" px={{ base: 4, md: 6 }} pt={{ base: 14, md: 20 }}>
-        <Grid templateColumns={{ base: '1fr', md: '1fr auto' }} gap={6} alignItems="center" bg="ink" color="white" p={{ base: 8, md: 12 }} borderRadius="md">
-          <Stack spacing={3}>
-            <Heading as="h2" color="white" fontSize={{ base: '2xl', md: '3xl' }}>Have work that needs doing?</Heading>
-            <Text maxW="52ch" opacity={0.85}>
-              Describe it, set a reward of 2 ADA or more and a deadline, and sign one transaction. Builders see the escrowed
-              amount next to your bounty.
-            </Text>
-          </Stack>
-          <Button as={RouterLink} to="/post-bounty" size="lg" bg="canary.300" color="ink" _hover={{ bg: 'canary.400' }}>
+      <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 14, md: 24 }}>
+        <Stack bg="cardano" color="white" p={{ base: 8, md: 14 }} borderRadius="3xl" spacing={6} align={{ base: 'flex-start', md: 'center' }} textAlign={{ base: 'left', md: 'center' }}>
+          <Heading as="h2" color="white" fontSize={{ base: '3xl', md: '5xl' }}>Got work that needs doing?</Heading>
+          <Text fontSize="lg" maxW="50ch" opacity={0.9}>
+            Describe it, set a reward of 2 ADA or more and a deadline, and sign one transaction. Builders see the locked
+            amount on your card.
+          </Text>
+          <Button as={RouterLink} to="/post-bounty" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>
             Post a bounty
           </Button>
-        </Grid>
+        </Stack>
       </Container>
     </Box>
   );

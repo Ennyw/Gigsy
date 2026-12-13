@@ -163,21 +163,21 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   const [walletRequired, setWalletRequired] = useState(false);
   
   // iOS-inspired minimalist color scheme
-  const pageBg = '#F4F5F7';
+  const pageBg = '#EEF1FB';
   const cardBg = 'white';
   const inputBg = '#FFFFFF';
-  const borderColor = '#D9DCE3';
-  const activeBorderColor = '#1D2B6F';
-  const highlightColor = '#1D2B6F';
-  const textColor = '#2E323C';
-  const secondaryTextColor = '#5B6070';
-  const labelColor = '#1D2B6F';
+  const borderColor = '#D5DBF0';
+  const activeBorderColor = '#0033AD';
+  const highlightColor = '#0033AD';
+  const textColor = '#0B1B4D';
+  const secondaryTextColor = '#4D5B86';
+  const labelColor = '#0B1B4D';
   const placeholderColor = '#9ca3af';
-  const stepBgActive = '#1D2B6F';
+  const stepBgActive = '#0033AD';
   const stepColorActive = 'white';
-  const stepColor = '#5B6070';
-  const stepBg = '#EEF0F8';
-  const dividerColor = '#D9DCE3';
+  const stepColor = '#4D5B86';
+  const stepBg = '#EBF0FD';
+  const dividerColor = '#D5DBF0';
   const shadowColor = 'none';
   const shadowColorHover = 'none';
   
@@ -540,7 +540,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               boxShadow={shadowColor}
               transition="all 0.2s ease"
               _focus={{
-                boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
+                boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                 borderColor: activeBorderColor,
                 bg: 'white'
               }}
@@ -589,7 +589,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               boxShadow={shadowColor}
               transition="all 0.2s ease"
               _focus={{
-                boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
+                boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                 borderColor: activeBorderColor,
                 bg: 'white'
               }}
@@ -626,13 +626,13 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               bg={formData[field.id] ? 'brand.50' : inputBg}
               border="2px solid" 
               borderColor={formData[field.id] ? 'brand.200' : borderColor}
-              boxShadow={formData[field.id] ? '0 4px 12px rgba(29, 43, 111, 0.15)' : shadowColor}
+              boxShadow={formData[field.id] ? '0 4px 12px rgba(0, 51, 173, 0.15)' : shadowColor}
               transition="all 0.2s ease"
               _hover={{ 
                 borderColor: formData[field.id] ? 'brand.300' : activeBorderColor, 
                 bg: formData[field.id] ? 'brand.100' : 'white',
                 transform: 'translateY(-1px)',
-                boxShadow: formData[field.id] ? '0 6px 20px rgba(29, 43, 111, 0.2)' : '0 4px 12px rgba(0, 0, 0, 0.1)'
+                boxShadow: formData[field.id] ? '0 6px 20px rgba(0, 51, 173, 0.2)' : '0 4px 12px rgba(0, 0, 0, 0.1)'
               }}
             >
               <HStack justify="space-between" align="center" mb={isPremiumFeature && formData[field.id] ? 3 : 0}>
@@ -740,7 +740,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 transition="all 0.2s ease"
                 boxShadow={shadowColor}
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -822,7 +822,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -874,7 +874,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -929,7 +929,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}

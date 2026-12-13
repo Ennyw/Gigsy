@@ -262,7 +262,7 @@ const HackathonDetailPage: React.FC = () => {
                       left={0} 
                       right={0} 
                       height="6px" 
-                      bg="ink" 
+                      bg="cardano" 
                     />
                   )}
                   <Flex direction={{ base: 'column', md: 'row' }} align={{ base: 'flex-start', md: 'center' }} gap={6}>

@@ -1,18 +1,27 @@
 import { extendTheme, type ThemeConfig } from '@chakra-ui/react';
 
-// Gigsy: work orders on carbon-copy paper.
-//   paper   page background          ink     headings, actions (ballpoint blue)
-//   canary  locked funds only        rose    deadlines and refunds
-//   rule    hairlines                graphite body text
+// Gigsy "Pinboard": a pale-blue board with bright bounty cards pinned to it.
+//   board  page background        cardano  primary actions and headlines
+//   navy   body text              sun/sky/blush/mint  card colours
 export const tokens = {
-  paper: '#F4F5F7',
+  board: '#EEF1FB',
   surface: '#FFFFFF',
-  ink: '#1D2B6F',
-  graphite: '#2E323C',
-  muted: '#5B6070',
-  canary: '#FFE27A',
-  rose: '#F3B9C4',
-  rule: '#D9DCE3',
+  cardano: '#0033AD',
+  navy: '#0B1B4D',
+  muted: '#4D5B86',
+  line: '#D5DBF0',
+  sun: '#FFD66B',
+  sky: '#B9E4FF',
+  blush: '#FFC2D4',
+  mint: '#C8F2C2',
+};
+
+/** The four card colours, picked per post so the board stays varied. */
+export const CARD_COLOURS = [tokens.sun, tokens.sky, tokens.blush, tokens.mint];
+export const cardColour = (id: string) => {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return CARD_COLOURS[h % CARD_COLOURS.length];
 };
 
 const config: ThemeConfig = { initialColorMode: 'light', useSystemColorMode: false };
@@ -20,76 +29,45 @@ const config: ThemeConfig = { initialColorMode: 'light', useSystemColorMode: fal
 const theme = extendTheme({
   config,
   colors: {
-    // Many pages use color="black" / bg="black": map that to ink.
-    black: tokens.ink,
-    ink: tokens.ink,
-    // Scale for colorScheme props and hover shades.
-    brand: {
-      50: '#EEF0F8',
-      100: '#D6DBEF',
-      200: '#AEB7DE',
-      300: '#8090C9',
-      400: '#5468B2',
-      500: '#34489A',
-      600: tokens.ink,
-      700: '#172258',
-      800: '#111A43',
-      900: '#0C122F',
-    },
-    canary: {
-      DEFAULT: tokens.canary,
-      50: '#FFFBE8',
-      100: '#FFF4C2',
-      200: '#FFEB99',
-      300: tokens.canary,
-      400: '#F5D04A',
-      500: '#E0B822',
-      600: '#B38F0E',
-      700: '#846907',
-      800: '#5A4704',
-      900: '#332802',
-    },
-    rose: { 100: '#FBE3E8', 300: tokens.rose, 600: '#A33A52' },
-    paper: tokens.paper,
-    rule: tokens.rule,
-    graphite: tokens.graphite,
+    // Many older pages use color="black" / bg="black": map that to navy.
+    black: tokens.navy,
+    navy: tokens.navy,
+    cardano: tokens.cardano,
+    board: tokens.board,
+    line: tokens.line,
     muted: tokens.muted,
+    sun: tokens.sun,
+    sky: tokens.sky,
+    blush: tokens.blush,
+    mint: tokens.mint,
+    brand: {
+      50: '#EBF0FD',
+      100: '#D3DEFA',
+      200: '#A7BDF4',
+      300: '#6F93EA',
+      400: '#3A68D6',
+      500: '#1447C2',
+      600: tokens.cardano,
+      700: '#002A8F',
+      800: '#002070',
+      900: '#001650',
+    },
   },
   fonts: {
-    heading: `'Archivo', system-ui, sans-serif`,
-    body: `'Archivo', system-ui, sans-serif`,
+    heading: `'Unbounded', system-ui, sans-serif`,
+    body: `'Inter', system-ui, sans-serif`,
   },
-  // Scale on a 1.25 ratio from a 16px base.
-  fontSizes: {
-    xs: '0.8rem',
-    sm: '0.875rem',
-    md: '1rem',
-    lg: '1.25rem',
-    xl: '1.5625rem',
-    '2xl': '1.953rem',
-    '3xl': '2.441rem',
-    '4xl': '3.052rem',
-    '5xl': '3.815rem',
-    '6xl': '4.768rem',
-  },
-  radii: { sm: '2px', base: '3px', md: '4px', lg: '6px', xl: '8px', '2xl': '10px' },
+  radii: { sm: '6px', base: '8px', md: '12px', lg: '16px', xl: '18px', '2xl': '24px', '3xl': '32px' },
   shadows: {
-    sm: '0 1px 0 rgba(29, 43, 111, 0.08)',
-    md: '0 1px 0 rgba(29, 43, 111, 0.08)',
-    lg: '0 1px 0 rgba(29, 43, 111, 0.10)',
-    xl: '0 1px 0 rgba(29, 43, 111, 0.10)',
-    outline: `0 0 0 3px ${tokens.canary}`,
+    card: '0 18px 40px -20px rgba(11, 27, 77, 0.45)',
+    lift: '0 28px 50px -18px rgba(11, 27, 77, 0.55)',
+    outline: '0 0 0 3px rgba(0, 51, 173, 0.35)',
   },
   styles: {
     global: {
-      body: {
-        bg: 'paper',
-        color: 'graphite',
-        fontFeatureSettings: '"tnum" 1',
-        textRendering: 'optimizeLegibility',
-      },
-      '::selection': { background: tokens.canary, color: tokens.ink },
-      ':focus-visible': { outline: `2px solid ${tokens.ink}`, outlineOffset: '2px' },
+      body: { bg: 'board', color: 'navy', WebkitFontSmoothing: 'antialiased' },
+      '::selection': { background: tokens.sun, color: tokens.navy },
+      ':focus-visible': { outline: `3px solid ${tokens.cardano}`, outlineOffset: '2px' },
       '@media (prefers-reduced-motion: reduce)': {
         '*, *::before, *::after': { animationDuration: '0.01ms !important', transitionDuration: '0.01ms !important' },
       },
@@ -97,29 +75,38 @@ const theme = extendTheme({
   },
   components: {
     Heading: {
-      baseStyle: { color: 'ink', fontWeight: 800, letterSpacing: '-0.01em', fontStretch: '112%' },
+      baseStyle: { color: 'cardano', fontWeight: 900, letterSpacing: '-0.035em', lineHeight: 1 },
     },
     Button: {
       defaultProps: { colorScheme: 'brand' },
-      baseStyle: { fontWeight: 600, borderRadius: 'md' },
+      baseStyle: { fontWeight: 600, borderRadius: 'full' },
+      sizes: { lg: { h: '52px', px: 7, fontSize: 'md' } },
       variants: {
-        solid: (props: any) =>
-          props.colorScheme !== 'brand'
-            ? {}
-            : { bg: 'ink', color: 'white', _hover: { bg: 'brand.700', _disabled: { bg: 'ink' } }, _active: { bg: 'brand.800' } },
-        outline: (props: any) => (props.colorScheme === 'brand' ? { borderColor: 'ink', color: 'ink', _hover: { bg: 'brand.50' } } : {}),
-        ghost: (props: any) => (props.colorScheme === 'brand' ? { color: 'ink', _hover: { bg: 'brand.50' } } : {}),
+        solid: (p: any) =>
+          p.colorScheme !== 'brand' ? {} : { bg: 'navy', color: 'white', _hover: { bg: 'cardano', _disabled: { bg: 'navy' } }, _active: { bg: 'brand.800' } },
+        outline: (p: any) =>
+          p.colorScheme !== 'brand' ? {} : { bg: 'white', borderColor: 'line', color: 'navy', _hover: { borderColor: 'navy', bg: 'white' } },
+        ghost: (p: any) => (p.colorScheme !== 'brand' ? {} : { color: 'navy', _hover: { bg: 'brand.50' } }),
       },
     },
     Card: {
-      baseStyle: {
-        container: { bg: 'white', borderWidth: '1px', borderColor: 'rule', boxShadow: 'none', borderRadius: 'md' },
-      },
+      baseStyle: { container: { bg: 'white', border: 'none', boxShadow: 'none', borderRadius: 'xl' } },
     },
-    Input: { defaultProps: { focusBorderColor: 'brand.600' } },
-    Textarea: { defaultProps: { focusBorderColor: 'brand.600' } },
-    Select: { defaultProps: { focusBorderColor: 'brand.600' } },
-    Link: { baseStyle: { color: 'ink', textUnderlineOffset: '3px' } },
+    Input: {
+      variants: { outline: { field: { bg: 'white', borderColor: 'line', borderRadius: 'full', _hover: { borderColor: 'brand.300' } } } },
+      defaultProps: { focusBorderColor: 'brand.600' },
+    },
+    Select: {
+      variants: { outline: { field: { bg: 'white', borderColor: 'line', borderRadius: 'full' } } },
+      defaultProps: { focusBorderColor: 'brand.600' },
+    },
+    Textarea: {
+      variants: { outline: { bg: 'white', borderColor: 'line', borderRadius: 'lg' } },
+      defaultProps: { focusBorderColor: 'brand.600' },
+    },
+    Link: { baseStyle: { color: 'cardano', fontWeight: 500 } },
+    Menu: { baseStyle: { list: { borderColor: 'line', borderRadius: 'lg', boxShadow: 'card', p: 2 }, item: { borderRadius: 'md' } } },
+    Popover: { baseStyle: { content: { borderColor: 'line', borderRadius: 'lg', boxShadow: 'card' } } },
   },
 });
 

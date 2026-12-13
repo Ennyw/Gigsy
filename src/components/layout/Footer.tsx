@@ -1,7 +1,6 @@
 import React from 'react';
 import { Box, Container, Flex, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Wordmark } from './Header';
 
 const COLUMNS = [
   {
@@ -32,31 +31,31 @@ const COLUMNS = [
 ];
 
 const Footer = () => (
-  <Box as="footer" bg="white" borderTop="1px solid" borderColor="rule" mt={16}>
+  <Box as="footer" bg="navy" color="white" mt={20} borderTopRadius={{ base: '2xl', md: '3xl' }}>
     <Container maxW="1160px" px={{ base: 4, md: 6 }} py={12}>
       <Flex direction={{ base: 'column', md: 'row' }} gap={10} justify="space-between">
         <Stack spacing={3} maxW="30ch">
-          <Wordmark />
-          <Text fontSize="sm" color="muted">
+          <Text fontFamily="heading" fontWeight={900} fontSize="2xl" color="sun" letterSpacing="-0.04em">gigsy</Text>
+          <Text fontSize="sm" color="whiteAlpha.800">
             Cardano bounties whose rewards sit in an on-chain escrow before anyone starts work. Preprod testnet only.
           </Text>
         </Stack>
         <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={10}>
           {COLUMNS.map((col) => (
             <Stack key={col.title} spacing={2}>
-              <Text fontWeight={700} color="ink" fontSize="sm">{col.title}</Text>
+              <Text fontWeight={700} color="white" fontSize="sm">{col.title}</Text>
               {col.links.map((l) =>
                 'href' in l ? (
-                  <Link key={l.label} href={l.href} isExternal fontSize="sm" color="graphite">{l.label}</Link>
+                  <Link key={l.label} href={l.href} isExternal fontSize="sm" color="whiteAlpha.800" _hover={{ color: 'sun' }}>{l.label}</Link>
                 ) : (
-                  <Link key={l.label} as={RouterLink} to={l.to} fontSize="sm" color="graphite">{l.label}</Link>
+                  <Link key={l.label} as={RouterLink} to={l.to} fontSize="sm" color="whiteAlpha.800" _hover={{ color: 'sun' }}>{l.label}</Link>
                 ),
               )}
             </Stack>
           ))}
         </SimpleGrid>
       </Flex>
-      <Text fontSize="xs" color="muted" mt={10}>© {new Date().getFullYear()} Gigsy</Text>
+      <Text fontSize="xs" color="whiteAlpha.600" mt={10}>© {new Date().getFullYear()} Gigsy</Text>
     </Container>
   </Box>
 );
