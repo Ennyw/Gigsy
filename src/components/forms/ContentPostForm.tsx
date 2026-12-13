@@ -88,8 +88,6 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import WalletConnect from '../WalletConnect';
 import { useWallet } from '../../contexts/WalletContext';
-import SimpleTransaction from '../wallet/SimpleTransaction';
-import AdaPrice from '../AdaPrice';
 
 // Define the shared form field interface
 export interface FormField {
@@ -153,8 +151,8 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   colorScheme,
   redirectPath,
 }) => {
-  const { currentUser } = useAuth();
-  const { wallet, walletAddress, sendTransaction } = useWallet();
+  const { currentUser, loading: authLoading } = useAuth();
+  const { wallet, walletAddress } = useWallet();
   const navigate = useNavigate();
   const toast = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -162,28 +160,25 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   const { activeStep, setActiveStep } = useSteps({ index: 0, count: steps.length });
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [walletRequired, setWalletRequired] = useState(false);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [transactionComplete, setTransactionComplete] = useState(false);
-  const [transactionHash, setTransactionHash] = useState<string | null>(null);
   
   // iOS-inspired minimalist color scheme
-  const pageBg = '#fafafa';
+  const pageBg = '#EEF1FB';
   const cardBg = 'white';
-  const inputBg = '#f8f9fa';
-  const borderColor = '#e1e5e9';
-  const activeBorderColor = '#007AFF';
-  const highlightColor = '#007AFF';
-  const textColor = '#1a1a1a';
-  const secondaryTextColor = '#6b7280';
-  const labelColor = '#374151';
+  const inputBg = '#FFFFFF';
+  const borderColor = '#D5DBF0';
+  const activeBorderColor = '#0033AD';
+  const highlightColor = '#0033AD';
+  const textColor = '#0B1B4D';
+  const secondaryTextColor = '#4D5B86';
+  const labelColor = '#0B1B4D';
   const placeholderColor = '#9ca3af';
-  const stepBgActive = '#007AFF';
+  const stepBgActive = '#0033AD';
   const stepColorActive = 'white';
-  const stepColor = '#6b7280';
-  const stepBg = '#f3f4f6';
-  const dividerColor = '#e5e7eb';
-  const shadowColor = '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)';
-  const shadowColorHover = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
+  const stepColor = '#4D5B86';
+  const stepBg = '#EBF0FD';
+  const dividerColor = '#D5DBF0';
+  const shadowColor = 'none';
+  const shadowColorHover = 'none';
   
   // Initialize form data from fields
   const initialFormData: Record<string, any> = { termsAgreed: false };
@@ -199,21 +194,11 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   
   const [formData, setFormData] = useState(initialFormData);
 
-  // Check if any field is named 'featured' and it's toggled on
-  useEffect(() => {
-    const featuredField = [...fields.basic, ...fields.details, ...fields.description, ...fields.additional]
-      .find(field => field.id === 'featured');
-    
-    if (featuredField && formData.featured) {
-      setWalletRequired(true);
-    } else {
-      setWalletRequired(false);
-    }
-  }, [formData.featured, fields]);
 
-  // Redirect if not logged in
+  // Redirect if not logged in (once the session has loaded: on a fresh page
+  // load currentUser is null for a moment even when signed in).
   useEffect(() => {
-    if (!currentUser) {
+    if (!authLoading && !currentUser) {
       toast({
         title: 'Authentication required',
         description: `You must be logged in to post a ${contentType}`,
@@ -221,9 +206,9 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
         duration: 5000,
         isClosable: true,
       });
-      navigate('/auth/login');
+      navigate(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
     }
-  }, [currentUser, navigate, toast, contentType]);
+  }, [authLoading, currentUser, navigate, toast, contentType]);
 
   // Field validation function
   const validateField = (id: string, value: any): string => {
@@ -286,16 +271,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   const handleSwitchChange = (name: string, checked: boolean) => {
     setFormData(prev => ({ ...prev, [name]: checked }));
     
-    // If this is the featured switch and it's being turned on, show wallet notice
-    if (name === 'featured' && checked && !wallet) {
-      toast({
-        title: 'Wallet Connection Required',
-        description: 'You need to connect a Cardano wallet to use premium features',
-        status: 'info',
-        duration: 5000,
-        isClosable: true,
-      });
-    }
   };
 
   const nextTab = () => {
@@ -338,33 +313,11 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
     }
   };
 
-  // Handle transaction success
-  const handlePaymentSuccess = (txHash: string) => {
-    console.log(`Payment transaction successful with hash: ${txHash}`);
-    setTransactionHash(txHash);
-    setTransactionComplete(true);
-    
-    // Show success message
-    toast({
-      title: 'Payment successful!',
-      description: 'Your content will now be featured.',
-      status: 'success',
-      duration: 5000,
-      isClosable: true,
-      position: 'top',
-    });
-    
-    // Close modal and continue with form submission
-    setShowPaymentModal(false);
-    processFormSubmission(txHash);
-  };
-
   // Process actual submission to database
-  const processFormSubmission = async (txHash?: string) => {
+  const processFormSubmission = async () => {
     try {
       console.log(`Submitting ${contentType} with user ID: ${currentUser?.id}`);
       console.log('Submission data:', formData);
-      console.log('Transaction hash (if featured):', txHash);
       
       // Verify user is authenticated before submission
       if (!currentUser) {
@@ -376,18 +329,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
       const submissionData: Record<string, any> = {
         ...formData,
         user_id: currentUser.id,
-        cardano_address: formData.featured ? walletAddress : undefined
       };
-      
-      // Add transaction hash for featured content
-      if (formData.featured && txHash) {
-        console.log('Adding featured content metadata with transaction hash:', txHash);
-        submissionData.featured_tx_hash = txHash;
-        submissionData.featured_at = new Date().toISOString();
-        submissionData.featured_until = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 days
-      } else if (formData.featured && !txHash) {
-        console.warn('Featured content selected but no transaction hash provided!');
-      }
       
       // Submit the data
       console.log('Final submission data:', submissionData);
@@ -480,18 +422,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
       return;
     }
     
-    // Check if wallet is connected when featured is selected
-    if (formData.featured && !wallet) {
-      toast({
-        title: 'Wallet Required',
-        description: 'You must connect a Cardano wallet to use premium features',
-        status: 'warning',
-        duration: 5000,
-        isClosable: true,
-      });
-      return;
-    }
-    
     if (!formData.termsAgreed) {
       toast({
         title: 'Terms agreement required',
@@ -511,16 +441,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
     
     setIsSubmitting(true);
     
-    // If featured is enabled, process the payment transaction first
-    if (formData.featured && wallet) {
-      console.log('Featured content selected, initiating payment flow');
-      // Open payment modal instead of processing immediately
-      setShowPaymentModal(true);
-    } else {
-      // For normal posts without featuring, submit directly
-      console.log('Standard content (no featuring), submitting directly');
-      processFormSubmission();
-    }
+    processFormSubmission();
   };
 
   // Get appropriate icon for a field
@@ -590,7 +511,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               borderColor={borderColor}
               bg={inputBg}
               color={textColor}
-              borderRadius="12px"
+              borderRadius="xl"
               border="1px solid"
               focusBorderColor={activeBorderColor}
               _hover={{ borderColor: activeBorderColor, bg: 'white' }}
@@ -598,7 +519,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               boxShadow={shadowColor}
               transition="all 0.2s ease"
               _focus={{
-                boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                 borderColor: activeBorderColor,
                 bg: 'white'
               }}
@@ -640,14 +561,14 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               borderColor={borderColor}
               bg={inputBg}
               color={textColor}
-              borderRadius="12px"
+              borderRadius="xl"
               border="1px solid"
               focusBorderColor={activeBorderColor}
               _hover={{ borderColor: activeBorderColor, bg: 'white' }}
               boxShadow={shadowColor}
               transition="all 0.2s ease"
               _focus={{
-                boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                 borderColor: activeBorderColor,
                 bg: 'white'
               }}
@@ -675,98 +596,17 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
         );
       
       case 'switch':
-        const isPremiumFeature = field.id === 'featured';
         return (
-          <FormControl key={field.id} mb={6}>
-            <Box 
-              p={4} 
-              borderRadius="12px" 
-              bg={formData[field.id] ? 'blue.50' : inputBg}
-              border="2px solid" 
-              borderColor={formData[field.id] ? 'blue.200' : borderColor}
-              boxShadow={formData[field.id] ? '0 4px 12px rgba(0, 122, 255, 0.15)' : shadowColor}
-              transition="all 0.2s ease"
-              _hover={{ 
-                borderColor: formData[field.id] ? 'blue.300' : activeBorderColor, 
-                bg: formData[field.id] ? 'blue.100' : 'white',
-                transform: 'translateY(-1px)',
-                boxShadow: formData[field.id] ? '0 6px 20px rgba(0, 122, 255, 0.2)' : '0 4px 12px rgba(0, 0, 0, 0.1)'
-              }}
-            >
-              <HStack justify="space-between" align="center" mb={isPremiumFeature && formData[field.id] ? 3 : 0}>
-                <VStack align="start" spacing={1} flex={1}>
-                  <HStack>
-                    <FormLabel 
-                      color={labelColor} 
-                      fontWeight="500" 
-                      fontSize="sm" 
-                      mb={0}
-                      letterSpacing="0.025em"
-                    >
-                      {field.label}
-            </FormLabel>
-                    {isPremiumFeature && <Badge colorScheme="blue" fontSize="xs" borderRadius="full">Premium</Badge>}
-                  </HStack>
-                  {field.helperText && (
-                    <FormHelperText color={secondaryTextColor} fontSize="xs" mt={0}>
-                      {field.helperText}
-                    </FormHelperText>
-                  )}
-                </VStack>
-                <HStack spacing={3}>
-                  <Box
-                    p={2}
-                    borderRadius="8px"
-                    bg={formData[field.id] ? 'blue.100' : 'gray.100'}
-                    border="1px solid"
-                    borderColor={formData[field.id] ? 'blue.300' : 'gray.300'}
-                    transition="all 0.2s ease"
-                  >
-              <Switch
-                      size="lg"
-                isChecked={formData[field.id]}
-                onChange={(e) => handleSwitchChange(field.id, e.target.checked)}
-                      colorScheme="blue"
-              />
-                  </Box>
-              {isPremiumFeature && formData[field.id] && !wallet && (
-                    <WalletConnect buttonText="Connect" showBalance={false} />
-              )}
-            </HStack>
-              </HStack>
-              
-            {isPremiumFeature && formData[field.id] && (
-              <Collapse in={formData[field.id]} animateOpacity>
-                  <Box mt={3} p={3} bg="white" borderRadius="8px" border="1px solid" borderColor={dividerColor}>
-                  <VStack align="start" spacing={2}>
-                    <Flex align="center">
-                        <Icon as={FiStar} color={highlightColor} mr={2} />
-                        <Text fontWeight="500" color={textColor} fontSize="sm">Premium Benefits</Text>
-                    </Flex>
-                      <Text fontSize="xs" color={secondaryTextColor}>• Priority placement in listings</Text>
-                      <Text fontSize="xs" color={secondaryTextColor}>• Enhanced visibility to users</Text>
-                      <Text fontSize="xs" color={secondaryTextColor}>• Increased engagement rates</Text>
-                    {wallet ? (
-                      <HStack mt={1}>
-                        <Icon as={FiCheck} color="green.500" />
-                          <Text fontSize="xs" color="green.600">Wallet connected: {wallet.name}</Text>
-                      </HStack>
-                    ) : (
-                        <Text fontSize="xs" color={secondaryTextColor} mt={1}>
-                          Connect wallet to enable premium features
-                      </Text>
-                    )}
-                  </VStack>
-                </Box>
-              </Collapse>
-            )}
+          <FormControl key={field.id} mb={6} display="flex" alignItems="center" justifyContent="space-between" gap={4} p={4} borderRadius="xl" bg="board">
+            <Box>
+              <FormLabel color={labelColor} fontWeight="600" fontSize="sm" mb={0}>{field.label}</FormLabel>
+              {field.helperText && <FormHelperText color={secondaryTextColor} fontSize="xs" mt={0}>{field.helperText}</FormHelperText>}
             </Box>
+            <Switch size="lg" isChecked={formData[field.id]} onChange={(e) => handleSwitchChange(field.id, e.target.checked)} colorScheme="brand" />
           </FormControl>
         );
-      
+
       case 'number':
-        const isPaymentField = field.id.toLowerCase().includes('payment') || field.id.toLowerCase().includes('amount');
-        const paymentAmount = parseFloat(formData[field.id]) || 0;
         
         return (
           <FormControl key={field.id} isRequired={field.required} isInvalid={isInvalid} mb={6}>
@@ -789,7 +629,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 bg={inputBg}
                 color={textColor}
                 borderColor={borderColor}
-                borderRadius="12px"
+                borderRadius="xl"
                 border="1px solid"
                 h="48px"
                 fontSize="15px"
@@ -798,7 +638,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 transition="all 0.2s ease"
                 boxShadow={shadowColor}
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -808,25 +648,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 <NumberDecrementStepper color={secondaryTextColor} />
               </NumberInputStepper>
             </NumberInput>
-            
-            {/* Show USD conversion for payment fields */}
-            {isPaymentField && paymentAmount > 0 && (
-              <Box mt={2} p={2} bg="blue.50" borderRadius="8px" border="1px solid" borderColor="blue.200">
-                <HStack spacing={2}>
-                  <Icon as={FiDollarSign} color="blue.500" />
-                  <Text fontSize="sm" color="blue.700" fontWeight="500">
-                    USD Equivalent:
-                  </Text>
-                  <AdaPrice 
-                    amount={paymentAmount} 
-                    showUsdOnly={true}
-                    size="sm"
-                    color="blue.700"
-                    fontWeight="600"
-                  />
-                </HStack>
-              </Box>
-            )}
             
             {field.helperText && !error && (
               <FormHelperText color={secondaryTextColor} fontSize="xs" mt={2}>
@@ -860,7 +681,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 bg={inputBg} 
                 color={highlightColor}
                 borderColor={borderColor}
-                borderRadius="12px 0 0 12px"
+                borderRadius="xl"
                 h="48px"
               />
               <Input
@@ -872,7 +693,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                borderRadius="0 12px 12px 0"
+                borderRadius="xl"
                 h="48px"
                 fontSize="15px"
                 _hover={{ borderColor: activeBorderColor, bg: 'white' }}
@@ -880,7 +701,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -925,14 +746,14 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                borderRadius="12px"
+                borderRadius="xl"
                 h="48px"
                 fontSize="15px"
                 _hover={{ borderColor: activeBorderColor, bg: 'white' }}
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -979,7 +800,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                borderRadius="12px"
+                borderRadius="xl"
                 h="48px"
                 fontSize="15px"
                 _hover={{ borderColor: activeBorderColor, bg: 'white' }}
@@ -987,7 +808,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(0, 51, 173, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -1008,184 +829,62 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
     }
   };
 
-  // Payment modal for featured content
-  const renderPaymentModal = () => (
-    <Modal 
-      isOpen={showPaymentModal} 
-      onClose={() => {
-        // Only allow closing if not submitting
-        if (!isSubmitting) {
-          setShowPaymentModal(false);
-          setIsSubmitting(false);
-        }
-      }}
-      closeOnOverlayClick={!isSubmitting}
-      closeOnEsc={!isSubmitting}
-    >
-      <ModalOverlay />
-      <ModalContent bg="white">
-        <ModalHeader color="black">Feature Your {contentType.charAt(0).toUpperCase() + contentType.slice(1)}</ModalHeader>
-        {!isSubmitting && <ModalCloseButton />}
-        <ModalBody pb={6}>
-          <VStack spacing={3} align="start" mb={4}>
-            <Text color="black">
-            To feature your {contentType}, a payment of 150 ADA is required. This payment ensures your content gets premium placement.
-          </Text>
-            <Box p={3} bg="blue.50" borderRadius="8px" border="1px solid" borderColor="blue.200">
-              <HStack spacing={2}>
-                <Icon as={FiDollarSign} color="blue.500" />
-                <Text fontSize="sm" color="blue.700" fontWeight="500">
-                  USD Equivalent:
-                </Text>
-                <AdaPrice 
-                  amount={150} 
-                  showUsdOnly={true}
-                  size="sm"
-                  color="blue.700"
-                  fontWeight="600"
-                />
-              </HStack>
-            </Box>
-          </VStack>
-          
-          <SimpleTransaction 
-            mode="feature" 
-            onSuccess={handlePaymentSuccess}
-            featurePrice={150}
-            featureDestination="addr1qxpk2qvs9xzg2sjfpt95hke9e9lr5g4fr7g634s8fw4c2lmp4409cjte87rhdcxmdj3upua0n04lqagkpg58qh9mh67srey0pa"
-            postId={`${contentType}_${Date.now()}`}
-            postTitle={formData.title || `New ${contentType}`}
-          />
-          
-          {!isSubmitting && (
-            <Button 
-              mt={4} 
-              size="sm" 
-              onClick={() => {
-                setShowPaymentModal(false);
-                setIsSubmitting(false);
-              }}
-              colorScheme="gray"
-            >
-              Cancel
-            </Button>
-          )}
-        </ModalBody>
-      </ModalContent>
-    </Modal>
-  );
 
   return (
-    <Box py={12} bg={pageBg} width="100%" minH="100vh">
-      <Container maxW="container.lg">
-        <MotionBox
-          variants={fadeIn}
-          initial="hidden"
-          animate="visible"
-          mb={12} 
-          textAlign="center"
-        >
-          <Heading 
-            as="h1" 
-            size="2xl" 
-            mb={4} 
-            color={textColor}
-            fontWeight="700"
-            letterSpacing="-0.025em"
-          >
+    <Box py={{ base: 8, md: 12 }} width="100%" minH="100vh">
+      <Container maxW="960px" px={{ base: 4, md: 8 }}>
+        <MotionBox variants={fadeIn} initial="hidden" animate="visible" mb={8}>
+          <Heading as="h1" fontSize={{ base: '4xl', md: '6xl' }} letterSpacing="-0.045em" lineHeight="1" mb={4}>
             {title}
           </Heading>
-          <Text fontSize="lg" color={secondaryTextColor} fontWeight="400">
-            {subtitle}
-          </Text>
+          <Text fontSize="lg" color="muted" maxW="60ch">{subtitle}</Text>
         </MotionBox>
 
-        {/* iOS-style Progress Stepper */}
-        <MotionBox
-          variants={slideIn}
-          initial="hidden"
-          animate="visible"
-          mb={10}
-          px={{ base: 4, md: 0 }}
-        >
-          <Box 
-            bg="white" 
-            borderRadius="16px" 
-            p={6} 
-            boxShadow={shadowColor}
-            border="1px solid"
-            borderColor={borderColor}
-          >
-            <HStack spacing={0} justify="space-between">
-            {steps.map((step, index) => (
-                <React.Fragment key={index}>
-                  <VStack spacing={3} flex={1} align="center">
-                    <Box
-                      w="40px"
-                      h="40px"
-                      borderRadius="full"
-                  bg={index <= activeStep ? stepBgActive : stepBg}
-                  color={index <= activeStep ? stepColorActive : stepColor}
-                      display="flex"
-                      alignItems="center"
-                      justifyContent="center"
-                      fontWeight="600"
-                      fontSize="sm"
-                      transition="all 0.3s ease"
-                      cursor={index < activeStep ? 'pointer' : 'default'}
-                      onClick={() => index < activeStep && setActiveStep(index)}
-                      _hover={index < activeStep ? { transform: 'scale(1.05)' } : {}}
-                    >
-                      {index < activeStep ? <FiCheck /> : index + 1}
+        {/* Progress: done steps can be revisited, later ones open after validation */}
+        <Box as="ol" listStyleType="none" display="flex" flexWrap="wrap" gap={2} mb={6}>
+          {steps.map((step, index) => {
+            const done = index < activeStep;
+            const current = index === activeStep;
+            return (
+              <Box
+                as="li"
+                key={step.title}
+                display="flex"
+                alignItems="center"
+                gap={2}
+                pl={1.5}
+                pr={4}
+                py={1.5}
+                borderRadius="full"
+                bg={current ? 'navy' : done ? 'mint' : 'white'}
+                color={current ? 'white' : 'navy'}
+                fontWeight={600}
+                fontSize="sm"
+                cursor={done ? 'pointer' : 'default'}
+                onClick={() => { if (done) { setActiveStep(index); setActiveTab(index); } }}
+                aria-current={current ? 'step' : undefined}
+              >
+                <Box
+                  w="26px"
+                  h="26px"
+                  borderRadius="full"
+                  display="grid"
+                  placeItems="center"
+                  bg={current ? 'sun' : done ? 'white' : 'board'}
+                  color="navy"
+                  fontSize="xs"
+                  fontWeight={700}
+                >
+                  {done ? <FiCheck /> : index + 1}
                 </Box>
-                    <VStack spacing={1} align="center">
-                      <Text 
-                        fontSize="sm" 
-                        fontWeight="600" 
-                        color={index <= activeStep ? textColor : secondaryTextColor}
-                      >
-                        {step.title}
-                      </Text>
-                      <Text 
-                        fontSize="xs" 
-                        color={secondaryTextColor}
-                        textAlign="center"
-                      >
-                        {step.description}
-                      </Text>
-                    </VStack>
-                  </VStack>
-                  {index < steps.length - 1 && (
-                    <Box
-                      flex="0 0 auto"
-                      w="40px"
-                      h="2px"
-                      bg={index < activeStep ? stepBgActive : stepBg}
-                      mx={2}
-                      borderRadius="full"
-                      transition="all 0.3s ease"
-                    />
-                  )}
-                </React.Fragment>
-              ))}
-            </HStack>
+                {step.title}
+              </Box>
+            );
+          })}
         </Box>
-        </MotionBox>
 
-        <MotionBox
-          variants={fadeIn}
-          initial="hidden"
-          animate="visible"
-        >
-        <Card 
-          bg={cardBg} 
-            boxShadow={shadowColorHover} 
-            borderRadius="20px" 
-          borderWidth="1px" 
-          borderColor={borderColor}
-          overflow="hidden"
-          transition="all 0.3s ease"
-        >
+        <MotionBox variants={fadeIn} initial="hidden" animate="visible">
+        <Card bg="white" boxShadow="card" borderRadius="3xl" overflow="hidden">
           <CardBody p={0}>
             <form onSubmit={handleSubmit}>
               <Tabs 
@@ -1196,94 +895,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                   setActiveStep(index);
                 }}
               >
-                <TabList 
-                    bg={inputBg} 
-                    borderBottomWidth="1px" 
-                  borderBottomColor={borderColor}
-                    p={2}
-                    gap={1}
-                >
-                  <Tab 
-                      fontWeight="500"
-                      color={secondaryTextColor}
-                      fontSize="sm"
-                      borderRadius="12px"
-                      px={4}
-                      py={2}
-                    transition="all 0.2s ease"
-                    _selected={{ 
-                      color: highlightColor, 
-                        bg: 'white',
-                        boxShadow: shadowColor
-                    }}
-                    _hover={{
-                        color: textColor,
-                        bg: 'white'
-                    }}
-                  >
-                      Basic
-                  </Tab>
-                  <Tab 
-                      fontWeight="500"
-                      color={secondaryTextColor}
-                      fontSize="sm"
-                      borderRadius="12px"
-                      px={4}
-                      py={2}
-                    transition="all 0.2s ease"
-                    _selected={{ 
-                      color: highlightColor, 
-                        bg: 'white',
-                        boxShadow: shadowColor
-                    }}
-                    _hover={{
-                        color: textColor,
-                        bg: 'white'
-                    }}
-                  >
-                    Details
-                  </Tab>
-                  <Tab 
-                      fontWeight="500"
-                      color={secondaryTextColor}
-                      fontSize="sm"
-                      borderRadius="12px"
-                      px={4}
-                      py={2}
-                    transition="all 0.2s ease"
-                    _selected={{ 
-                      color: highlightColor, 
-                        bg: 'white',
-                        boxShadow: shadowColor
-                    }}
-                    _hover={{
-                        color: textColor,
-                        bg: 'white'
-                    }}
-                  >
-                      Content
-                  </Tab>
-                  <Tab 
-                      fontWeight="500"
-                      color={secondaryTextColor}
-                      fontSize="sm"
-                      borderRadius="12px"
-                      px={4}
-                      py={2}
-                    transition="all 0.2s ease"
-                    _selected={{ 
-                      color: highlightColor, 
-                        bg: 'white',
-                        boxShadow: shadowColor
-                    }}
-                    _hover={{
-                        color: textColor,
-                        bg: 'white'
-                    }}
-                  >
-                      Review
-                  </Tab>
-                </TabList>
+
                 
                 <TabPanels>
                   {/* Tab 1: Basic Information */}
@@ -1298,25 +910,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                           {fields.basic.map(renderField)}
                         </SimpleGrid>
                         <Box display="flex" justifyContent="flex-end" pt={4}>
-                          <Button 
-                            bg={highlightColor}
-                            color="white"
-                            onClick={nextTab}
-                            size="lg"
-                            borderRadius="12px"
-                            px={8}
-                            py={6}
-                            fontSize="15px"
-                            fontWeight="600"
-                            rightIcon={<Icon as={FiChevronRight} />}
-                            _hover={{ 
-                              bg: highlightColor, 
-                              opacity: 0.9,
-                              transform: "translateY(-1px)",
-                              boxShadow: shadowColorHover
-                            }}
-                            transition="all 0.2s ease"
-                          >
+                          <Button onClick={nextTab} size="lg" rightIcon={<Icon as={FiChevronRight} />}>
                             Continue
                           </Button>
                         </Box>
@@ -1336,48 +930,10 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                           {fields.details.map(renderField)}
                         </SimpleGrid>
                         <HStack justify="space-between" pt={4}>
-                          <Button 
-                            variant="outline"
-                            onClick={prevTab}
-                            size="lg"
-                            borderColor={borderColor}
-                            color={secondaryTextColor}
-                            borderRadius="12px"
-                            px={8}
-                            py={6}
-                            fontSize="15px"
-                            fontWeight="500"
-                            leftIcon={<Icon as={FiChevronLeft} />}
-                            transition="all 0.2s ease"
-                            _hover={{
-                              bg: inputBg,
-                              borderColor: activeBorderColor,
-                              color: textColor,
-                              transform: "translateY(-1px)",
-                              boxShadow: shadowColor
-                            }}
-                          >
+                          <Button variant="outline" onClick={prevTab} size="lg" leftIcon={<Icon as={FiChevronLeft} />}>
                             Back
                           </Button>
-                          <Button 
-                            bg={highlightColor}
-                            color="white"
-                            onClick={nextTab}
-                            size="lg"
-                            borderRadius="12px"
-                            px={8}
-                            py={6}
-                            fontSize="15px"
-                            fontWeight="600"
-                            rightIcon={<Icon as={FiChevronRight} />}
-                            _hover={{ 
-                              bg: highlightColor, 
-                              opacity: 0.9,
-                              transform: "translateY(-1px)",
-                              boxShadow: shadowColorHover
-                            }}
-                            transition="all 0.2s ease"
-                          >
+                          <Button onClick={nextTab} size="lg" rightIcon={<Icon as={FiChevronRight} />}>
                             Continue
                           </Button>
                         </HStack>
@@ -1411,34 +967,10 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                         )}
                         
                         <Box display="flex" justifyContent="space-between">
-                          <Button 
-                            variant="outline"
-                            onClick={prevTab}
-                            size="lg"
-                            borderColor="black"
-                            transition="all 0.2s ease"
-                            _hover={{
-                              bg: "gray.50",
-                              transform: "translateY(-1px)",
-                              boxShadow: "sm"
-                            }}
-                          >
+                          <Button variant="outline" onClick={prevTab} size="lg">
                             Back
                           </Button>
-                          <Button 
-                            bg="black"
-                            color="white"
-                            onClick={nextTab}
-                            size="lg"
-                            rightIcon={<Icon as={FiCheckSquare} />}
-                            _hover={{ 
-                              bg: "black", 
-                              opacity: 0.9,
-                              transform: "translateY(-1px)",
-                              boxShadow: "md"
-                            }}
-                            transition="all 0.2s ease"
-                          >
+                          <Button onClick={nextTab} size="lg" rightIcon={<Icon as={FiCheckSquare} />}>
                             Review & Submit
                           </Button>
                         </Box>
@@ -1457,7 +989,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                         <Box 
                           bg={inputBg} 
                           p={6} 
-                          borderRadius="16px" 
+                          borderRadius="2xl" 
                           borderWidth="1px"
                           borderColor={borderColor}
                           boxShadow={shadowColor}
@@ -1583,39 +1115,10 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                         </FormControl>
                         
                         <Box display="flex" justifyContent="space-between">
-                          <Button 
-                            variant="outline"
-                            onClick={prevTab}
-                            size="lg"
-                            leftIcon={<Icon as={FiAlertCircle} />}
-                            borderColor="black"
-                            color={textColor}
-                            transition="all 0.2s ease"
-                            _hover={{
-                              bg: "gray.50",
-                              transform: "translateY(-1px)",
-                              boxShadow: "sm"
-                            }}
-                          >
+                          <Button variant="outline" onClick={prevTab} size="lg" leftIcon={<Icon as={FiChevronLeft} />}>
                             Go Back to Edit
                           </Button>
-                          <Button
-                            bg="black"
-                            color="white"
-                            size="lg"
-                            width={{ base: "full", md: "200px" }}
-                            type="submit"
-                            isLoading={isSubmitting}
-                            loadingText="Submitting..."
-                            leftIcon={<Icon as={FiCheckCircle} />}
-                            _hover={{ 
-                              bg: "black", 
-                              opacity: 0.9,
-                              transform: "translateY(-1px)",
-                              boxShadow: "md"
-                            }}
-                            transition="all 0.2s ease"
-                          >
+                          <Button size="lg" width={{ base: "full", md: "200px" }} type="submit" isLoading={isSubmitting} loadingText="Submitting..." leftIcon={<Icon as={FiCheckCircle} />}>
                             Post {contentType.charAt(0).toUpperCase() + contentType.slice(1)}
                           </Button>
                         </Box>
@@ -1629,8 +1132,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
         </Card>
         </MotionBox>
 
-        {/* Add the payment modal renderer */}
-        {renderPaymentModal()}
       </Container>
     </Box>
   );

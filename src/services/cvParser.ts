@@ -1,12 +1,9 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import mammoth from 'mammoth';
 import * as pdfjsLib from 'pdfjs-dist';
+import supabase from '../supabase/supabaseConfig';
 
 // Configure PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
-
-// Initialize Gemini AI
-const genAI = new GoogleGenerativeAI('AIzaSyBZ-kA6mTJDSsf40VwvMQ8KCfvT1OiV5a8');
 
 export interface ParsedCVData {
   summary?: string;
@@ -95,8 +92,7 @@ async function extractTextFromDoc(file: File): Promise<string> {
     const result = await mammoth.extractRawText({ arrayBuffer });
     console.log('Mammoth extraction result:', {
       textLength: result.value.length,
-      messages: result.messages,
-      firstChars: result.value.substring(0, 100)
+      messages: result.messages
     });
     
     if (!result.value || result.value.trim().length < 10) {
@@ -143,124 +139,27 @@ async function extractTextFromFile(file: File): Promise<string> {
 }
 
 /**
- * Parse CV text using Gemini AI
+ * Parse CV text with Gemini via the parse-cv Edge Function.
+ * The Gemini key lives in the function's secrets, never in the bundle.
  */
 async function parseTextWithAI(text: string): Promise<ParsedCVData> {
-  console.log('Starting AI parsing with Gemini...');
-  
-  try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    console.log('Gemini model initialized');
-    
-    const prompt = `
-Please analyze the following CV/resume text and extract structured information. Return ONLY a valid JSON object with the following structure:
+  const { data, error } = await supabase.functions.invoke('parse-cv', { body: { text } });
 
-{
-  "summary": "Brief professional summary",
-  "experience": [
-    {
-      "id": "unique_id",
-      "title": "Job Title",
-      "company": "Company Name",
-      "location": "City, Country",
-      "startDate": "YYYY-MM",
-      "endDate": "YYYY-MM",
-      "current": false,
-      "description": "Job description and achievements"
-    }
-  ],
-  "education": [
-    {
-      "id": "unique_id",
-      "degree": "Degree Name",
-      "institution": "Institution Name",
-      "location": "City, Country",
-      "startDate": "YYYY-MM",
-      "endDate": "YYYY-MM",
-      "current": false,
-      "description": "Additional details"
-    }
-  ],
-  "certifications": [
-    {
-      "id": "unique_id",
-      "name": "Certification Name",
-      "issuer": "Issuing Organization",
-      "date": "YYYY-MM",
-      "expiryDate": "YYYY-MM",
-      "credentialId": "ID123",
-      "url": "https://credential-url.com"
-    }
-  ],
-  "skills": ["skill1", "skill2", "skill3"],
-  "contact": {
-    "email": "email@example.com",
-    "phone": "+1234567890",
-    "location": "City, Country",
-    "website": "https://website.com",
-    "linkedin": "https://linkedin.com/in/username",
-    "github": "https://github.com/username"
-  }
-}
-
-Important guidelines:
-- Generate unique IDs using timestamps or random strings
-- Use YYYY-MM format for dates
-- Set current: true for ongoing positions/education
-- Extract skills from throughout the document
-- Be thorough but accurate
-- If information is missing, omit the field rather than guessing
-- Return ONLY the JSON object, no additional text
-
-CV Text:
-${text}
-`;
-
-    console.log('Sending request to Gemini API...');
-    const result = await model.generateContent(prompt);
-    console.log('Received response from Gemini API');
-    
-    const response = await result.response;
-    const responseText = response.text();
-    console.log('Raw AI response:', responseText);
-
-    // Clean the response to extract JSON
-    let jsonText = responseText.trim();
-    
-    // Remove markdown code blocks if present
-    if (jsonText.startsWith('```json')) {
-      jsonText = jsonText.replace(/^```json\s*/, '').replace(/\s*```$/, '');
-    } else if (jsonText.startsWith('```')) {
-      jsonText = jsonText.replace(/^```\s*/, '').replace(/\s*```$/, '');
-    }
-    
-    console.log('Cleaned JSON text:', jsonText);
-
+  if (error) {
+    // FunctionsHttpError carries the function's JSON error body in context.
+    let message = error.message;
     try {
-      const parsedData = JSON.parse(jsonText);
-      console.log('Successfully parsed JSON:', parsedData);
-      return parsedData;
-    } catch (parseError) {
-      console.error('JSON parsing error:', parseError);
-      console.error('Failed to parse JSON text:', jsonText);
-      throw new Error(`Failed to parse AI response as JSON: ${parseError}`);
+      const body = await (error as any).context?.json?.();
+      if (body?.error) message = body.error;
+    } catch {
+      // keep the generic message
     }
-    
-  } catch (error) {
-    console.error('Gemini AI error:', error);
-    
-    if (error instanceof Error) {
-      if (error.message.includes('API key')) {
-        throw new Error('Invalid API key. Please check your Gemini API configuration.');
-      } else if (error.message.includes('quota')) {
-        throw new Error('API quota exceeded. Please try again later.');
-      } else if (error.message.includes('CORS')) {
-        throw new Error('Network error. Please check your internet connection.');
-      }
-    }
-    
-    throw new Error(`AI parsing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(`AI parsing failed: ${message}`);
   }
+  if (!data?.data) {
+    throw new Error('AI parsing failed: empty response');
+  }
+  return data.data as ParsedCVData;
 }
 
 /**
@@ -353,7 +252,6 @@ export async function parseCVFile(file: File): Promise<ParsedCVData> {
     console.log('Extracting text from file...');
     const text = await extractTextFromFile(file);
     console.log('Extracted text length:', text.length);
-    console.log('First 200 characters:', text.substring(0, 200));
     
     if (!text || text.trim().length < 50) {
       throw new Error('Could not extract sufficient text from the file. The file might be image-based or corrupted.');
@@ -362,12 +260,10 @@ export async function parseCVFile(file: File): Promise<ParsedCVData> {
     // Step 2: Parse with AI
     console.log('Parsing text with AI...');
     const parsedData = await parseTextWithAI(text);
-    console.log('AI parsing result:', parsedData);
     
     // Step 3: Validate and clean data
     console.log('Validating and cleaning data...');
     const cleanedData = validateAndCleanParsedData(parsedData);
-    console.log('Final cleaned data:', cleanedData);
     
     return cleanedData;
   } catch (error) {

@@ -1,300 +1,135 @@
-# Cardano Create - Blockchain Job & Bounty Platform
+# Gigsy
 
-![Cardano Create](public/favicon.ico)
+[![CI](https://github.com/Ennyw/Gigsy/actions/workflows/ci.yml/badge.svg)](https://github.com/Ennyw/Gigsy/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Network: Preprod](https://img.shields.io/badge/Cardano-Preprod%20testnet-0033AD)
+![Contract: Aiken, Plutus V3](https://img.shields.io/badge/contract-Aiken%20%C2%B7%20Plutus%20V3-6C47FF)
 
-Cardano Create is a modern web application built with React that connects Cardano blockchain projects with talented professionals. Post bounties, browse opportunities, and build your career in the Cardano ecosystem!
+Gigsy is an open-source bounty board for Cardano. Teams post paid tasks, builders apply on the site, and the reward can be locked in an on-chain escrow before anyone starts, so the money is there when the work is done.
 
-## 🌟 Features
+**[Try the live demo](https://gigsy-demo.vercel.app)** (Preprod testnet, free test ADA) · **[Watch the 80-second narrated walkthrough](docs/demo.mp4)**
 
-- **Cardano Wallet Integration**: Connect with popular Cardano wallets (Nami, Eternl, Lace, Vespr)
-- **Smart Contract Support**: Built-in support for Lucid Evolution with Aiken smart contracts
-- **AI-Powered CV Parsing**: Automatic CV information extraction using Gemini AI
-- **Modern UI Design**: Sleek iOS-style interface built with Chakra UI
-- **Multiple Content Types**: Support for bounties, projects, grants, and hackathons
-- **User Profiles**: Comprehensive user profiles with CV/resume functionality
-- **Supabase Backend**: Secure authentication and data storage
-- **File Upload**: Drag-and-drop CV upload with cloud storage
+[![Gigsy walkthrough: browsing the board, signing in with a wallet, applying for a bounty and posting one](docs/demo.gif)](docs/demo.mp4)
 
-## 🚀 Getting Started
+It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
-### Prerequisites
+## Status
 
-- **Node.js** (v16 or higher)
-- **npm** (v6 or higher)
-- **Aiken** (for smart contract development)
-- **Supabase account**
-- **Blockfrost API key**
-- **Google Gemini API key** (for CV parsing)
+Gigsy is a working prototype shared so others can learn from it and build on it. It is not actively maintained as a product. The escrow contract is tested but **has not been audited**, so use it on testnet, and get an audit before anyone locks real ADA with it. See [SECURITY.md](SECURITY.md).
 
-### Installation
+## What it does
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Ennyw/Gigsy.git
-   cd cardano-create
-   ```
+- **Bounties, projects, grants and hackathons** on one board.
+- **Apply on the site.** Applicants send a pitch and a link. Posters shortlist, decline, or choose a winner.
+- **Escrowed rewards.** A poster locks ADA in a Plutus V3 contract when posting. The contract only lets it go to the winner the poster names, or back to the poster after the deadline.
+- **"In escrow" is checked on-chain.** The tag shows only if the lock is really at the contract, holds the full reward, and cannot be refunded before the bounty's due date. Database flags alone are never trusted.
+- **Wallet sign-in** (CIP-30 `signData`, verified server-side), plus email, Google and Discord through Supabase Auth.
+- **Profiles with CVs**, including optional AI parsing of an uploaded CV.
 
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+## How the escrow works
 
-3. **Install Aiken (for smart contracts):**
-   ```bash
-   # On macOS/Linux
-   curl -sSfL https://install.aiken-lang.org | bash
-   
-   # Or using Cargo
-   cargo install aiken
-   
-   # Verify installation
-   aiken --version
-   ```
+The contract is [`bounty/bounty/validators/escrow.ak`](bounty/bounty/validators/escrow.ak) (Aiken, Plutus V3).
 
-4. **Create environment file:**
-   Create a `.env.local` file in the root directory:
-   ```env
-   # Cardano Network Configuration
-   REACT_APP_BLOCKFROST_API_KEY=your_blockfrost_api_key_here
-   REACT_APP_CARDANO_NETWORK=Mainnet
-   
-   # Supabase Configuration
-   REACT_APP_SUPABASE_URL=your_supabase_url
-   REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key
-   
-   # AI Features (Optional - for CV parsing)
-   REACT_APP_GEMINI_API_KEY=your_gemini_api_key_here
-   ```
+| Action | Who signs | Rule |
+|---|---|---|
+| Lock | Poster | ADA is sent to the contract with the poster's key hash and a refund deadline. |
+| Award | Poster | The named winner must receive the full locked amount. The poster cannot name their own key. |
+| Refund | Poster | Only after the deadline. |
 
-5. **Set up Supabase Database:**
-   
-   Run these SQL commands in your Supabase SQL Editor:
-   
-   ```sql
-   -- Create profiles table with all necessary columns
-   CREATE TABLE IF NOT EXISTS profiles (
-     id UUID REFERENCES auth.users(id) PRIMARY KEY,
-     email TEXT,
-     full_name TEXT,
-     bio TEXT,
-     location TEXT,
-     website TEXT,
-     github TEXT,
-     linkedin TEXT,
-     twitter TEXT,
-     skills TEXT[],
-     profile_picture_url TEXT,
-     banner_image_url TEXT,
-     cardano_wallet TEXT,
-     cardano_address TEXT,
-     cv_file_url TEXT,
-     cv_file_name TEXT,
-     cv_content JSONB,
-     social_links JSONB,
-     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-   );
-   
-   -- Enable RLS
-   ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-   
-   -- Create policies
-   CREATE POLICY "Users can view all profiles" ON profiles FOR SELECT USING (true);
-   CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
-   CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
-   ```
+Each transaction may spend only one escrow, so one payout cannot settle two bounties.
 
-6. **Set up Supabase Storage:**
-   
-   In your Supabase Dashboard, create these storage buckets:
-   - `profile-images` (public)
-   - `banner-images` (public)
-   - `cv-files` (public)
-   
-   Run this SQL for storage policies:
-   ```sql
-   -- CV Files bucket policies
-   INSERT INTO storage.buckets (id, name, public) VALUES ('cv-files', 'cv-files', true);
-   
-   CREATE POLICY "CV files are publicly accessible" ON storage.objects FOR SELECT USING (bucket_id = 'cv-files');
-   CREATE POLICY "Users can upload CV files" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'cv-files' AND auth.role() = 'authenticated');
-   CREATE POLICY "Users can update own CV files" ON storage.objects FOR UPDATE USING (bucket_id = 'cv-files' AND auth.uid()::text = (storage.foldername(name))[1]);
-   CREATE POLICY "Users can delete own CV files" ON storage.objects FOR DELETE USING (bucket_id = 'cv-files' AND auth.uid()::text = (storage.foldername(name))[1]);
-   ```
+The main limitation is that the poster chooses the winner. Nothing on-chain stops a poster from awarding a second wallet they own. An arbiter co-signature would be the next step.
 
-7. **Build Smart Contracts:**
-   ```bash
-   cd bounty/bounty
-   aiken build
-   cd ../..
-   ```
+### How it is tested
 
-8. **Start the development server:**
-   ```bash
-   npm start
-   ```
+- **14 contract unit tests** in `escrow.ak` (`aiken check`).
+- **28 end-to-end checks** in [`scripts/test-escrow.mjs`](scripts/test-escrow.mjs). They run the real compiled contract and the app's own transaction code in Lucid's emulator. Covered: locking; awarding; refunding; underpaying, self-award, missing signature, early refund and double satisfaction, all rejected; and the board's "In escrow" check against real lock data.
+- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) rebuilds the contract and fails if the copy the app uses (`src/bounty-contract/plutus.json`) differs. It then runs the type check, both test suites and a production build.
 
-9. **Open your browser:**
-   Navigate to `http://localhost:3000`
+## Run it locally
 
-## 🔧 Smart Contract Development
-
-### Aiken Smart Contracts
-
-The project includes Aiken smart contracts for bounty management:
-
-- **Location**: `bounty/bounty/validators/`
-- **Main Contract**: `bounty.ak` - Full bounty contract with escrow
-- **Simple Contract**: `simple_bounty.ak` - Simplified version for testing
-
-### Building Contracts
+You need Node 22 or newer and a free [Supabase](https://supabase.com) project.
 
 ```bash
-cd bounty/bounty
-aiken build
-aiken check
+git clone https://github.com/Ennyw/Gigsy.git
+cd Gigsy
+npm install
+cp env.template .env.local   # then fill in your Supabase URL and anon key
+npm start                    # http://localhost:3000
 ```
 
-### Contract Features
+### Set up Supabase
 
-- **Escrow System**: Secure ADA holding for bounties
-- **Multi-signature Support**: Require multiple approvals
-- **Deadline Management**: Automatic deadline enforcement
-- **Dispute Resolution**: Built-in arbitration system
+1. Run the files in [`supabase/migrations/`](supabase/migrations) in order, in the SQL editor or with `supabase db push`. They create the tables, row-level security, triggers and storage buckets.
+2. Deploy the Edge Functions and set their secrets as described in [`supabase/functions/README.md`](supabase/functions/README.md):
+   - `chain` relays chain queries to Koios.
+   - `wallet-auth` handles wallet sign-in.
+   - `parse-cv` is optional.
+3. Optional: `node scripts/seed.mjs` fills the board with made-up teams and posts. `node scripts/seed.mjs --clean` removes them.
 
-## 🛠️ Built With
+### Get test ADA
 
-### Frontend
-- [React](https://reactjs.org/) - Frontend library
-- [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
-- [Chakra UI](https://chakra-ui.com/) - Component library
-- [Framer Motion](https://www.framer.com/motion/) - Animation library
-- [React Router](https://reactrouter.com/) - Navigation and routing
+Install a Cardano wallet extension (Lace, Eternl or Vespr) and switch it to **Preprod**. Then get test ADA from the [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
 
-### Blockchain
-- [Lucid Evolution](https://github.com/Anastasia-Labs/lucid-evolution) - Cardano transaction library
-- [Aiken](https://aiken-lang.org/) - Smart contract language
-- [Blockfrost](https://blockfrost.io/) - Cardano API provider
+## Checks
 
-### Backend & AI
-- [Supabase](https://supabase.com/) - Backend as a Service
-- [Google Gemini AI](https://ai.google.dev/) - CV parsing and analysis
-- [PDF-Parse](https://www.npmjs.com/package/pdf-parse) - PDF text extraction
-- [Mammoth](https://www.npmjs.com/package/mammoth) - DOCX parsing
-
-## 📋 Project Structure
-
-```
-cardano-create/
-├── src/
-│   ├── components/          # Reusable UI components
-│   │   ├── layout/          # Layout components (Header, Footer)
-│   │   ├── wallet/          # Wallet-related components
-│   │   ├── forms/           # Form components
-│   │   └── CVSection.tsx    # CV/Resume functionality
-│   ├── pages/               # Page components
-│   ├── contexts/            # React context providers
-│   ├── types/               # TypeScript type definitions
-│   ├── utils/               # Utility functions and Lucid integration
-│   ├── services/            # External service integrations
-│   │   └── cvParser.ts      # AI-powered CV parsing
-│   └── supabase/            # Supabase configuration and functions
-├── bounty/
-│   └── bounty/              # Aiken smart contracts
-│       ├── validators/      # Smart contract validators
-│       ├── aiken.toml       # Aiken project configuration
-│       └── plutus.json      # Compiled contract artifacts
-├── sql/                     # Database migration scripts
-└── public/                  # Static assets
+```bash
+npm run typecheck      # TypeScript over src/
+npm run test:escrow    # escrow end to end in Lucid's emulator
+npm run test:wallet-auth
+cd bounty/bounty && aiken check && aiken build   # contract tests and build
 ```
 
-## 🔑 API Keys Setup
+After changing `escrow.ak`, run `aiken build` and copy `bounty/bounty/plutus.json` to `src/bounty-contract/plutus.json`. CI fails if the two differ. The escrow address also changes when the contract does, so update `ESCROW_ADDRESSES` in `src/config/network.ts` (the escrow test checks this too).
 
-### 1. Blockfrost API Key
-1. Go to [Blockfrost.io](https://blockfrost.io/)
-2. Create an account and project
-3. Copy your API key to `.env.local`
+## Project layout
 
-### 2. Supabase Setup
-1. Go to [Supabase.com](https://supabase.com/)
-2. Create a new project
-3. Go to Settings → API
-4. Copy URL and anon key to `.env.local`
+```
+bounty/bounty/         Aiken escrow contract and its tests
+scripts/               Emulator tests, wallet sign-in tests, seed data
+src/
+  config/network.ts    Preprod or Mainnet, escrow addresses, explorer links
+  utils/escrow.ts      Lock, award and refund transactions
+  utils/escrowCheck.ts The on-chain "In escrow" check
+  components/          Board, cards, detail layout, apply and applicant panels
+  pages/               One file per route
+  supabase/            Data access (posts, applications, profiles, wallet auth)
+supabase/
+  migrations/          Schema and security rules
+  functions/           chain, wallet-auth and parse-cv Edge Functions
+```
 
-### 3. Gemini AI Key (Optional)
-1. Go to [Google AI Studio](https://ai.google.dev/)
-2. Create an API key
-3. Add to `.env.local` for CV parsing features
+## Going to mainnet
 
-## 🎯 Key Features Walkthrough
+1. Get the escrow contract audited externally.
+2. Set `REACT_APP_CARDANO_NETWORK=Mainnet` for the app build.
+3. Set the Edge Function secret `CARDANO_NETWORK=Mainnet`. Both `chain` and `wallet-auth` read it.
 
-### 1. Wallet Connection
-- Supports all major Cardano wallets
-- Automatic address detection
-- Balance display and transaction history
+## Contributing
 
-### 2. CV/Resume System
-- **File Upload**: Drag-and-drop PDF, DOC, DOCX files
-- **AI Parsing**: Automatic extraction of work experience, education, skills
-- **Online Builder**: Create CVs directly in the platform
-- **Smart Merging**: AI combines uploaded CV data with existing profile
+Issues and pull requests are welcome. Some good places to start:
 
-### 3. Smart Contract Integration
-- **Bounty Escrow**: Secure ADA holding for bounties
-- **Automatic Payouts**: Smart contract handles payments
-- **Dispute Resolution**: Built-in arbitration system
+- An arbiter or multi-signature option for the escrow.
+- Notifications when someone applies or is chosen.
+- Moving the build from Create React App to Vite.
 
-### 4. Content Management
-- **Bounties**: Post and manage bounty tasks
-- **Projects**: Long-term collaboration opportunities
-- **Grants**: Funding opportunities
-- **Hackathons**: Event management
+Please keep pull requests small, and run the checks above before opening one. Changes to the escrow contract need matching tests in both `escrow.ak` and `scripts/test-escrow.mjs`.
 
-## 🔮 Features in Development
+## Building on Gigsy
 
-- **Advanced Smart Contracts**: Multi-signature and complex escrow
-- **NFT Integration**: Reputation and achievement system
-- **Governance**: Decentralized platform governance
-- **Mobile App**: React Native mobile application
-- **Advanced Analytics**: User and platform metrics
+Gigsy is most of the way to a Cardano bounty or job-board SaaS, and you are welcome to build one on it, commercial or not. That is what the MIT license is for.
 
-## 🐛 Troubleshooting
+If you do, I'd really appreciate two things, though neither is required:
 
-### Common Issues
+- **Credit.** A line such as "Built on [Gigsy](https://github.com/Ennyw/Gigsy) by Ennyw" in your README or footer.
+- **Pull requests.** If you fix a bug or add something others could use, please send it back here so every fork gets it.
 
-1. **Wallet Connection Issues**
-   - Ensure wallet extension is installed and enabled
-   - Check network settings (Mainnet/Testnet)
-   - Clear browser cache and cookies
+The license itself only asks that you keep the copyright notice in [LICENSE](LICENSE) in your copies.
 
-2. **Smart Contract Build Errors**
-   ```bash
-   cd bounty/bounty
-   aiken clean
-   aiken build
-   ```
+## Built with
 
-3. **Supabase Connection Issues**
-   - Verify API keys in `.env.local`
-   - Check RLS policies in Supabase dashboard
-   - Ensure storage buckets are created and public
+React, TypeScript, Chakra UI and Framer Motion for the app. [Lucid Evolution](https://github.com/Anastasia-Labs/lucid-evolution) and [Aiken](https://aiken-lang.org) for the chain. [Koios](https://koios.rest) for chain data, and [Supabase](https://supabase.com) for the database, auth and Edge Functions.
 
-4. **CV Parsing Not Working**
-   - Verify Gemini API key is set
-   - Check file size limits (5MB max)
-   - Ensure supported file formats (PDF, DOC, DOCX)
+## License
 
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-- Built for the Cardano community
-- Inspired by platforms like Gitcoin and other Web3 job boards
-- Special thanks to the Lucid Evolution and Aiken teams
-- Google Gemini AI for CV parsing capabilities
-
----
-
-Made with ❤️ for the Cardano community
+[MIT](LICENSE), copyright Ennyw and Gigsy contributors.

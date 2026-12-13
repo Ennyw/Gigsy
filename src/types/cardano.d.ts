@@ -45,7 +45,7 @@ interface CardanoWalletInfo {
 }
 
 interface CardanoWallet {
-  enable: () => Promise<import('../utils/cardanoWallet').CardanoAPI>;
+  enable: () => Promise<any>;
   isEnabled: () => Promise<boolean>;
   apiVersion: string;
   name: string;

@@ -19,7 +19,7 @@ export interface Bounty {
   skills?: string[];
   application_url?: string;
   status: 'open' | 'closed' | 'draft';
-  contact_email: string;
+  contact_email?: string | null;
   website?: string;
   created_at?: string;
   updated_at?: string;
@@ -119,30 +119,6 @@ export interface Hackathon {
     full_name?: string;
   };
 }
-
-// Initialize content tables
-export const createContentTables = async () => {
-  // Check if the bounties table already exists
-  const { data, error } = await supabase
-    .from('bounties')
-    .select('id')
-    .limit(1);
-  
-  if (!error) {
-    console.log('Content tables already exist');
-    return;
-  }
-
-  // Create the content tables
-  const { error: createError } = await supabase.rpc('create_content_tables');
-  
-  if (createError) {
-    console.error('Error creating content tables:', createError);
-    throw createError;
-  }
-  
-  console.log('Content tables created successfully');
-};
 
 // Bounty Functions
 export const createBounty = async (bounty: Omit<Bounty, 'id' | 'created_at' | 'updated_at'>): Promise<Bounty | null> => {
@@ -999,3 +975,28 @@ export const getUserContent = async (userId: string): Promise<{
     hackathons
   };
 }; 
+// Live numbers for the home page hero. Counts use HEAD requests (no rows sent).
+export interface PlatformStats {
+  openBounties: number;
+  builders: number;
+  hackathons: number;
+}
+
+export const getPlatformStats = async (): Promise<PlatformStats> => {
+  const count = async (table: string, filter?: (q: any) => any): Promise<number> => {
+    let q = supabase.from(table).select('*', { count: 'exact', head: true });
+    if (filter) q = filter(q);
+    const { count: n, error } = await q;
+    if (error) throw error;
+    return n ?? 0;
+  };
+
+  // The escrow total is read from the chain (utils/escrowCheck), not from here.
+  const [openBounties, builders, hackathons] = await Promise.all([
+    count('bounties', (q) => q.eq('status', 'open')),
+    count('profiles'),
+    count('hackathons', (q) => q.in('status', ['upcoming', 'active'])),
+  ]);
+
+  return { openBounties, builders, hackathons };
+};

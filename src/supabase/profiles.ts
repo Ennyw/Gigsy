@@ -19,6 +19,7 @@ export interface Profile {
   };
   cardano_wallet?: string | null;
   cardano_address?: string | null;
+  wallet_identity?: string | null; // set only by the wallet-auth function
   // CV-related fields
   cv_file_url?: string | null;
   cv_file_name?: string | null;
@@ -98,119 +99,6 @@ export const getProfileFromCache = (userId: string): Profile | null => {
   }
 };
 
-// Create SQL type for the profile table
-export const createProfilesTable = async () => {
-  try {
-    // Check if table exists first
-    const { data: existingTables, error: tableError } = await supabase
-      .from('profiles')
-      .select('*')
-      .limit(1);
-
-    if (tableError && tableError.code !== 'PGRST116') {
-      console.error('Error checking profiles table:', tableError);
-      return false;
-    }
-
-    if (existingTables) {
-      console.log('Profiles table already exists');
-
-      // Check if cardano columns exist and add them if they don't
-      await addCardanoColumnsIfNeeded();
-      
-      return true;
-    }
-
-    // Create the profiles table
-    const { error: createError } = await supabase.rpc('create_profiles_table');
-    
-    if (createError) {
-      console.error('Error creating profiles table:', createError);
-      throw createError;
-    }
-    
-    console.log('Profiles table created successfully');
-    return true;
-  } catch (error) {
-    console.error('Error creating profiles table:', error);
-    return false;
-  }
-};
-
-// New function to add Cardano wallet columns if they don't exist
-const addCardanoColumnsIfNeeded = async () => {
-  try {
-    // First try to check if columns exist using SQL query directly
-    const { data: cardanoWalletColumn, error: walletError } = await supabase
-      .from('profiles')
-      .select('cardano_wallet')
-      .limit(1);
-    
-    // If we get an error about the column not existing
-    if (walletError && walletError.message.includes('column') && walletError.message.includes('does not exist')) {
-      console.log('Adding cardano_wallet column to profiles table using direct SQL...');
-      
-      try {
-        // Try to use the exec_sql RPC function if it exists
-        const { error: execError } = await supabase.rpc('exec_sql', { 
-          sql: 'ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cardano_wallet TEXT'
-        });
-        
-        if (execError) {
-          console.log('exec_sql RPC not available, will need manual intervention');
-          console.log('Please run this SQL in the Supabase SQL Editor:');
-          console.log('ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cardano_wallet TEXT;');
-          console.log('ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cardano_address TEXT;');
-        } else {
-          console.log('cardano_wallet column added successfully');
-          
-          // Add cardano_address column
-          await supabase.rpc('exec_sql', { 
-            sql: 'ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cardano_address TEXT'
-          });
-          console.log('cardano_address column added successfully');
-        }
-      } catch (directError) {
-        console.error('Error adding columns directly:', directError);
-      }
-    } else {
-      // Check if cardano_address exists
-      const { data: cardanoAddressColumn, error: addressError } = await supabase
-        .from('profiles')
-        .select('cardano_address')
-        .limit(1);
-      
-      if (addressError && addressError.message.includes('column') && addressError.message.includes('does not exist')) {
-        console.log('Adding cardano_address column to profiles table...');
-        
-        try {
-          const { error: execError } = await supabase.rpc('exec_sql', { 
-            sql: 'ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cardano_address TEXT'
-          });
-          
-          if (execError) {
-            console.log('exec_sql RPC not available, will need manual intervention');
-            console.log('Please run this SQL in the Supabase SQL Editor:');
-            console.log('ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cardano_address TEXT;');
-          } else {
-            console.log('cardano_address column added successfully');
-          }
-        } catch (directError) {
-          console.error('Error adding cardano_address column directly:', directError);
-        }
-      } else {
-        console.log('Cardano wallet columns already exist in profiles table');
-      }
-    }
-    
-    return true;
-  } catch (error) {
-    console.error('Error checking or adding Cardano columns:', error);
-    return false;
-  }
-};
-
-// Get profile by user ID
 export const getProfileByUserId = async (userId: string): Promise<Profile | null> => {
   // First try to get from cache for immediate response
   const cachedProfile = getProfileFromCache(userId);

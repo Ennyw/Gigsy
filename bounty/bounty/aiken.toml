@@ -1,13 +1,13 @@
-name = "user/bounty"
+name = "gigsy/bounty"
 version = "0.0.0"
-compiler = "v1.1.17"
+compiler = "v1.1.24"
 plutus = "v3"
-license = "Apache-2.0"
-description = "Aiken contracts for project 'user/bounty'"
+license = "MIT"
+description = "Gigsy bounty escrow"
 
 [repository]
-user = "user"
-project = "bounty"
+user = "Ennyw"
+project = "Gigsy"
 platform = "github"
 
 [[dependencies]]

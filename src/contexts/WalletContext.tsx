@@ -1,75 +1,15 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useToast } from '@chakra-ui/react';
 import { useAuth } from './AuthContext';
-import { connectWalletAndInitLucid, sendAda, payWithMetadata, SUPPORTED_WALLETS } from '../utils/lucidEvolution';
+import { linkWalletToAccount } from '../supabase/walletAuth';
+import {
+  connectWallet,
+  getInstalledWallets,
+  lovelaceFromCborValue,
+  lucidForWallet,
+  SUPPORTED_WALLETS,
+} from '../utils/lucidEvolution';
 
-// Blockfrost API keys for different networks
-const MAINNET_BLOCKFROST_API_KEY = "mainnetUdsqRK6s3ZqAr7c79RjGhpaUFXXtDp1Z";
-const PREPROD_BLOCKFROST_API_KEY = "preprodYourPreprodAPIKeyHere"; // You'll need a Preprod API key
-
-// Helper function to detect network from address
-const getNetworkFromAddress = (address: string): "mainnet" | "preprod" => {
-  if (address.startsWith('addr_test')) {
-    return "preprod";
-  } else if (address.startsWith('addr')) {
-    return "mainnet";
-  }
-  // Default to mainnet for unknown formats
-  return "mainnet";
-};
-
-// Add a function to get wallet balance from Blockfrost
-const getWalletBalanceFromBlockfrost = async (address: string): Promise<string> => {
-  try {
-    console.log('Fetching balance from Blockfrost for address:', address);
-    
-    // Detect network from address
-    const network = getNetworkFromAddress(address);
-    const apiKey = network === "mainnet" ? MAINNET_BLOCKFROST_API_KEY : PREPROD_BLOCKFROST_API_KEY;
-    
-    console.log(`Using ${network} Blockfrost API for address: ${address}`);
-    
-    // Use the appropriate Blockfrost API endpoint
-    const response = await fetch(
-      `https://cardano-${network}.blockfrost.io/api/v0/addresses/${address}`,
-      {
-        headers: {
-          'project_id': apiKey
-        }
-      }
-    );
-    
-    if (!response.ok) {
-      console.error(`Blockfrost API error (${network}):`, response.status, response.statusText);
-      if (network === "preprod" && response.status === 403) {
-        console.warn("Preprod API key may be invalid. Please get a free API key from https://blockfrost.io");
-      }
-      return "0";
-    }
-    
-    const data = await response.json();
-    
-    // The balance is in lovelace
-    if (data && data.amount) {
-      // Find the lovelace entry (native ADA)
-      const lovelace = data.amount.find((item: any) => 
-        !item.unit || item.unit === 'lovelace'
-      );
-      
-      if (lovelace) {
-        console.log('Blockfrost balance found:', lovelace.quantity);
-        return lovelace.quantity;
-      }
-    }
-    
-    console.log('No balance found in Blockfrost response:', data);
-    return "0";
-  } catch (error) {
-    console.error('Error fetching balance from Blockfrost:', error);
-    return "0";
-  }
-};
-
-// Add a backward compatibility type to maintain compatibility with existing components
 interface Wallet {
   name: string;
   icon: string;
@@ -79,307 +19,162 @@ interface Wallet {
 }
 
 interface WalletContextType {
-  lucid: any | null;
   walletApi: any | null;
-  // Add wallet property back for backward compatibility
   wallet: Wallet | null;
   walletAddress: string | undefined;
+  /** Lovelace, as a string. */
   walletBalance: string | null;
-  connectToWallet: (walletName: string) => Promise<any>;
+  /** Connects and returns the address, or null (the reason is shown as a toast). */
+  connectToWallet: (walletName: string) => Promise<string | null>;
   disconnectFromWallet: () => void;
   isConnecting: boolean;
-  installedWallets: Array<{ name: string, displayName: string, icon: string }>;
+  installedWallets: Array<{ name: string; displayName: string; icon: string }>;
   refreshBalance: () => Promise<string | null | undefined>;
   updateWalletInProfile: (walletName: string, address: string) => Promise<void>;
-  sendTransaction: (
-    recipientAddress: string, 
-    amountInAda: number, 
-    metadata?: any
-  ) => Promise<{ success: boolean; txHash?: string; error?: string }>;
+  /** Lucid for the connected wallet; starts it on first use (needs the chain API). */
+  getLucid: () => Promise<any>;
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
 export const useWallet = () => {
   const context = useContext(WalletContext);
-  if (context === undefined) {
-    throw new Error('useWallet must be used within a WalletProvider');
-  }
+  if (context === undefined) throw new Error('useWallet must be used within a WalletProvider');
   return context;
 };
 
-export const WalletProvider: React.FC<{children: React.ReactNode}> = ({ children }) => {
-  const { currentUser, userProfile, updateUserProfile } = useAuth();
-  const [lucid, setLucid] = useState<any | null>(null);
+export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { currentUser, userProfile, updateUserProfile, refreshProfile } = useAuth();
+  const toast = useToast();
   const [walletApi, setWalletApi] = useState<any | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | undefined>(undefined);
   const [walletBalance, setWalletBalance] = useState<string | null>(null);
   const [walletName, setWalletName] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isManuallyDisconnected, setIsManuallyDisconnected] = useState(false);
-  const [installedWallets, setInstalledWallets] = useState<Array<{ name: string, displayName: string, icon: string }>>([]);
-  
-  // Get list of installed wallets on mount
+  const [installedWallets, setInstalledWallets] = useState<WalletContextType['installedWallets']>([]);
+  const lucidRef = useRef<{ api: any; lucid: Promise<any> } | null>(null);
+
+  // Wallet extensions inject window.cardano shortly after load.
   useEffect(() => {
-    // Use the old function to get installed wallets since it still works
-    const wallets = SUPPORTED_WALLETS.filter(wallet => 
-      window.cardano && window.cardano[wallet.name]
-    );
-    setInstalledWallets(wallets);
+    setInstalledWallets(getInstalledWallets());
+    const t = setTimeout(() => setInstalledWallets(getInstalledWallets()), 1000);
+    return () => clearTimeout(t);
   }, []);
 
-  // Restore wallet connection from user profile if available
-  useEffect(() => {
-    const autoConnectWallet = async () => {
-      // Only auto-connect if:
-      // 1. There's a wallet saved in the profile
-      // 2. No wallet is currently connected
-      // 3. The user hasn't manually disconnected in this session
-      if (userProfile?.cardano_wallet && !lucid && !isManuallyDisconnected) {
-        try {
-          setIsConnecting(true);
-          await connectToWallet(userProfile.cardano_wallet);
-        } catch (error) {
-          console.error('Failed to auto-connect wallet:', error);
-        } finally {
-          setIsConnecting(false);
-        }
-      }
-    };
-
-    if (currentUser && userProfile) {
-      autoConnectWallet();
-    }
-  }, [currentUser, userProfile, lucid, isManuallyDisconnected]);
-
-  // Try to extract ADA balance from wallet API response
-  const extractLovelaceFromWalletResponse = (response: string): string => {
+  // Links the wallet to the signed-in account (proves ownership with signData).
+  const updateWalletInProfile = useCallback(async (name: string, address: string) => {
+    if (!currentUser) return;
+    if (userProfile?.wallet_identity && userProfile.cardano_address === address) return;
     try {
-      console.log('Attempting to extract lovelace from wallet response...');
-      
-      // Check if it's a simple number
-      if (/^\d+$/.test(response)) {
-        return response;
-      }
-      
-      // Some wallets return a hex representation with 0x prefix
-      if (typeof response === 'string' && response.startsWith('0x')) {
-        return BigInt(response).toString();
-      }
-      
-      // Eternl and some other wallets return a CBOR-like encoding of all assets
-      if (response.includes('1a') && response.length > 100) {
-        // Look for patterns where ADA/lovelace values are encoded 
-        // They often appear as '1a' followed by 8 hex digits
-        const matches = response.match(/1a([0-9a-f]{8})/g);
-        if (matches && matches.length > 0) {
-          // Try each match to find a reasonable ADA value
-          for (const match of matches) {
-            try {
-              // Extract the hex value (remove the '1a' prefix)
-              const hexValue = match.substring(2);
-              // Convert to decimal
-              const decimal = parseInt(hexValue, 16);
-              // If it's a reasonable lovelace amount (between 1 ADA and 10 million ADA)
-              if (decimal >= 1_000_000 && decimal <= 10_000_000_000_000) {
-                console.log('Found likely lovelace value:', decimal);
-                return decimal.toString();
-              }
-            } catch (e) {
-              // Continue to next match
-            }
-          }
-        }
-      }
-      
-      // If we couldn't extract a value, use Blockfrost instead
-      console.log('Could not extract lovelace from wallet response, will fall back to Blockfrost');
-      return "0";
-    } catch (error) {
-      console.error('Error extracting lovelace from wallet response:', error);
-      return "0";
+      await linkWalletToAccount(name);
+      await refreshProfile();
+    } catch (error: any) {
+      toast({
+        title: 'Wallet connected, but not linked to your account',
+        description: error?.message ?? 'The link signature was not accepted.',
+        status: 'warning',
+        duration: 6000,
+        isClosable: true,
+      });
     }
-  };
+  }, [currentUser, userProfile, refreshProfile, toast]);
 
-  // Refresh balance
-  const refreshBalance = async () => {
-    if (!walletAddress) {
-      return walletBalance;
-    }
-    
-    try {
-      let balance;
-      
-      // First try to get balance from the wallet API
-      if (walletApi && walletApi.getBalance) {
-        try {
-          const rawBalance = await walletApi.getBalance();
-          console.log('Raw balance from wallet API:', rawBalance);
-          
-          // Extract lovelace from complex wallet response
-          balance = extractLovelaceFromWalletResponse(rawBalance);
-          
-          if (balance !== "0") {
-            console.log('Extracted balance from wallet API:', balance);
-          }
-        } catch (walletError) {
-          console.warn('Could not get balance from wallet API:', walletError);
-        }
-      }
-      
-      // If wallet API failed or didn't return a valid balance, use Blockfrost
-      if (!balance || balance === "0") {
-        balance = await getWalletBalanceFromBlockfrost(walletAddress);
-        console.log('Balance from Blockfrost:', balance);
-      }
-      
-      setWalletBalance(balance);
-      return balance;
-    } catch (error) {
-      console.error('Error refreshing balance:', error);
-      return walletBalance;
-    }
-  };
-  
-  // Connect to a wallet - using the simplified approach
-  const connectToWallet = async (walletName: string): Promise<any> => {
+  const connectToWallet = useCallback(async (name: string, quiet = false): Promise<string | null> => {
     setIsConnecting(true);
-    
     try {
-      console.log(`Attempting to connect to ${walletName} wallet...`);
-      
-      // Use the main connection function from lucidEvolution
-      const result = await connectWalletAndInitLucid(walletName);
-      
-      if (result) {
-        setLucid(result.lucid);
-        setWalletApi(result.walletApi);
-        setWalletAddress(result.address);
-        
-        // Set balance from the connection result or fallback to Blockfrost
-        let balance = "0";
-        if (result.balance) {
-          // Convert ADA to lovelace for consistency
-          balance = (parseFloat(result.balance) * 1_000_000).toString();
-        } else {
-          // Fallback to Blockfrost
-          balance = await getWalletBalanceFromBlockfrost(result.address);
-        }
-        
-        setWalletBalance(balance);
-        setWalletName(walletName);
-        
-        // Save to user profile if authenticated
-        if (currentUser) {
-          await updateWalletInProfile(walletName, result.address);
-        }
-        
-        console.log(`Successfully connected to ${walletName} wallet`);
-        return result;
+      const { walletApi: api, address, balance } = await connectWallet(name);
+      setWalletApi(api);
+      setWalletAddress(address);
+      setWalletBalance(balance);
+      setWalletName(name);
+      setIsManuallyDisconnected(false);
+      lucidRef.current = null;
+      if (currentUser) await updateWalletInProfile(name, address);
+      return address;
+    } catch (error: any) {
+      if (!quiet) {
+        toast({
+          title: 'Could not connect the wallet',
+          description: error?.message ?? String(error),
+          status: 'error',
+          duration: 7000,
+          isClosable: true,
+        });
       }
-      
-      return null;
-    } catch (error) {
-      console.error('Error connecting to wallet:', error);
       return null;
     } finally {
       setIsConnecting(false);
     }
+  }, [currentUser, updateWalletInProfile, toast]);
+
+  // Reconnect the wallet saved on the profile, without prompts if it fails.
+  useEffect(() => {
+    if (currentUser && userProfile?.cardano_wallet && !walletApi && !isManuallyDisconnected && !isConnecting) {
+      connectToWallet(userProfile.cardano_wallet, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, userProfile?.cardano_wallet]);
+
+  const refreshBalance = async () => {
+    if (!walletApi) return walletBalance;
+    try {
+      const balance = lovelaceFromCborValue(await walletApi.getBalance());
+      setWalletBalance(balance);
+      return balance;
+    } catch {
+      return walletBalance;
+    }
   };
-  
-  // Disconnect from wallet
+
+  const getLucid = useCallback(async () => {
+    if (!walletApi) throw new Error('Connect a wallet first.');
+    if (!lucidRef.current || lucidRef.current.api !== walletApi) {
+      const lucid = lucidForWallet(walletApi);
+      lucidRef.current = { api: walletApi, lucid };
+      lucid.catch(() => { lucidRef.current = null; });
+    }
+    return lucidRef.current.lucid;
+  }, [walletApi]);
+
   const disconnectFromWallet = () => {
-    setLucid(null);
     setWalletApi(null);
     setWalletAddress(undefined);
     setWalletBalance(null);
     setWalletName(null);
-    
-    // Clear the wallet preference from localStorage
-    localStorage.removeItem('preferredWallet');
-    
-    // Remove from user profile if authenticated
-    if (currentUser && userProfile?.cardano_wallet) {
-      updateUserProfile({
-        cardano_wallet: null,
-        cardano_address: null
-      }).catch(err => {
-        console.error('Error updating user profile on wallet disconnect:', err);
-      });
-    }
-    
-    console.log('Wallet disconnected, all state cleared');
+    lucidRef.current = null;
     setIsManuallyDisconnected(true);
-  };
-  
-  // Update wallet in user profile
-  const updateWalletInProfile = async (walletName: string, address: string) => {
-    if (!currentUser) return;
-    
-    try {
-      await updateUserProfile({
-        cardano_wallet: walletName,
-        cardano_address: address
-      });
-    } catch (error) {
-      console.error('Error updating wallet in user profile:', error);
+    if (currentUser && userProfile?.cardano_wallet) {
+      updateUserProfile({ cardano_wallet: null, cardano_address: null }).catch((err: unknown) =>
+        console.error('Could not clear the wallet on the profile:', err));
     }
   };
-  
-  // Send a transaction (with optional metadata)
-  const sendTransaction = async (
-    recipientAddress: string, 
-    amountInAda: number, 
-    metadata?: any
-  ): Promise<{ success: boolean; txHash?: string; error?: string }> => {
-    if (!lucid) {
-      return { 
-        success: false, 
-        error: "Wallet not connected or Lucid not initialized" 
-      };
-    }
-    
-    try {
-      if (metadata) {
-        return await payWithMetadata(lucid, recipientAddress, amountInAda, metadata);
-      } else {
-        return await sendAda(lucid, recipientAddress, amountInAda);
-      }
-    } catch (error: any) {
-      return { 
-        success: false, 
-        error: error.message || "Transaction failed" 
-      };
-    }
-  };
-  
-  // Create a backwards-compatible wallet object
-  const backwardCompatibleWallet: Wallet | null = walletName && walletApi ? {
+
+  const wallet: Wallet | null = walletName && walletApi ? {
     name: walletName,
-    icon: SUPPORTED_WALLETS.find(w => w.name === walletName)?.icon || '',
+    icon: SUPPORTED_WALLETS.find((w) => w.name === walletName)?.icon || '',
     api: walletApi,
     connected: true,
-    address: walletAddress
+    address: walletAddress,
   } : null;
 
   return (
     <WalletContext.Provider
       value={{
-        lucid,
         walletApi,
-        wallet: backwardCompatibleWallet, // Add backward compatibility
+        wallet,
         walletAddress,
         walletBalance,
-        connectToWallet,
+        connectToWallet: (name: string) => connectToWallet(name),
         disconnectFromWallet,
         isConnecting,
         installedWallets,
         refreshBalance,
         updateWalletInProfile,
-        sendTransaction
+        getLucid,
       }}
     >
       {children}
     </WalletContext.Provider>
   );
-}; 
+};

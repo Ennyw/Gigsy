@@ -1,1954 +1,387 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Button,
   Container,
   Flex,
-  Grid,
   Heading,
-  Image,
+  HStack,
+  Link,
   SimpleGrid,
   Stack,
   Text,
-  HStack,
-  VStack,
-  Badge,
-  Avatar,
-  Link,
-  Input,
-  InputGroup,
-  InputLeftElement,
-  Tag,
-  Tabs,
-  TabList,
-  TabPanels,
-  Tab,
-  TabPanel,
-  useColorModeValue,
-  Icon,
-  Tooltip,
-  useClipboard,
-  IconButton,
-  Center,
-  Divider,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
+  useBreakpointValue,
 } from '@chakra-ui/react';
-import { keyframes } from '@emotion/react';
-import { Link as RouterLink } from 'react-router-dom';
-import {
-  FiSearch,
-  FiMapPin,
-  FiDollarSign,
-  FiClock,
-  FiCalendar,
-  FiUsers,
-  FiExternalLink,
-  FiStar,
-  FiAward,
-  FiTrendingUp,
-  FiFilter,
-  FiHeadphones,
-  FiGithub,
-  FiCornerDownRight,
-  FiCopy,
-  FiCheckCircle,
-  FiLayers,
-  FiBriefcase,
-  FiArrowRight,
-  FiChevronLeft,
-  FiChevronRight,
-} from 'react-icons/fi';
-import { getBounties, Bounty as DBBounty } from '../supabase/content';
-import { getHackathons, Hackathon as DBHackathon } from '../supabase/content';
-import AdaPrice from '../components/AdaPrice';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { getBounties, getPlatformStats, Bounty, PlatformStats } from '../supabase/content';
+import { bountyReward, bountyToItem, formatAdaAmount } from '../components/bounty/bountyItem';
+import PinCard, { LedgerItem } from '../components/listing/PinCard';
+import { CardBoard } from '../components/listing/ListingPage';
+import { tokens } from '../theme/enhanced-theme';
+import { useLockedEscrows } from '../utils/escrowCheck';
 
-// Add floating animation
-const float = keyframes`
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-20px) rotate(180deg); }
-`;
+const ex = (id: string, title: string, subtitle: string, amount: string): LedgerItem =>
+  ({ id, href: '/bounties', title, subtitle, when: '', amount, searchText: '' });
 
-// Color Swatch Component
-interface ColorSwatchProps {
-  name: string;
-  colors: string[];
-}
+// Fill the board while there are not enough real open bounties. Each one
+// carries an "Example" chip so nobody mistakes it for a live bounty.
+const EXAMPLES: LedgerItem[] = [
+  ex('ex-1', 'Property tests for a Plutus V3 validator', 'A DeFi team', '250 ₳'),
+  ex('ex-2', 'Design a wallet onboarding flow', 'A wallet team', '400 ₳'),
+  ex('ex-3', 'Write docs for a CIP-30 SDK', 'A tooling team', '120 ₳'),
+  ex('ex-4', 'Indexer for CIP-68 metadata', 'An infra team', '600 ₳'),
+  ex('ex-5', 'Logo for a stake pool', 'A stake pool operator', '80 ₳'),
+  ex('ex-6', 'Translate a dApp into Spanish', 'A DEX team', '90 ₳'),
+  ex('ex-7', 'Fix a Lucid fee bug', 'An NFT studio', '150 ₳'),
+  ex('ex-8', 'Explainer video on staking', 'A community fund', '300 ₳'),
+  ex('ex-9', 'Audit a minting policy', 'A launchpad', '900 ₳'),
+  ex('ex-10', 'Discord bot for DRep votes', 'A governance group', '200 ₳'),
+  ex('ex-11', 'Landing page for a DAO', 'A DAO', '350 ₳'),
+];
 
-const ColorSwatch = ({ name, colors }: ColorSwatchProps) => {
+interface Slot { left: string; top: string; rotate: number; bg: string; size: 'md' | 'sm'; xl?: boolean }
+
+// Where cards are pinned around the headline. The headline owns the middle
+// band (about 34% to 60% of the height); slots marked xl only appear on wide
+// screens, where there is room beside it.
+const SLOTS: Slot[] = [
+  { left: '1.5%', top: '3%', rotate: -7, bg: tokens.sun, size: 'md' },
+  { left: 'calc(99% - 220px)', top: '1%', rotate: 6, bg: tokens.sky, size: 'md' },
+  { left: '1%', top: '66%', rotate: 5, bg: tokens.blush, size: 'md' },
+  { left: 'calc(99.5% - 220px)', top: '64%', rotate: -5, bg: tokens.mint, size: 'md' },
+  { left: 'calc(50% - 90px)', top: '0%', rotate: -3, bg: '#FFFFFF', size: 'sm' },
+  { left: '22.5%', top: '7%', rotate: 4, bg: tokens.mint, size: 'sm' },
+  { left: 'calc(79% - 180px)', top: '5%', rotate: -4, bg: tokens.blush, size: 'sm' },
+  { left: '0%', top: '36%', rotate: 3, bg: tokens.sky, size: 'sm', xl: true },
+  { left: 'calc(100% - 180px)', top: '35%', rotate: -6, bg: tokens.sun, size: 'sm', xl: true },
+  { left: '15%', top: '76%', rotate: -4, bg: '#FFFFFF', size: 'sm', xl: true },
+  { left: 'calc(85% - 180px)', top: '78%', rotate: 5, bg: tokens.sky, size: 'sm', xl: true },
+];
+
+const STEPS = [
+  {
+    title: 'The poster locks the reward',
+    body: 'Publishing a paid bounty sends its ADA to the Gigsy escrow script, with a refund deadline. Anyone can check it on-chain.',
+    bg: tokens.sun,
+  },
+  {
+    title: 'You do the work',
+    body: 'The reward cannot move while you work. The poster can only award it, or wait until the deadline to take it back.',
+    bg: tokens.sky,
+  },
+  {
+    title: 'The script pays you',
+    body: 'When you are awarded, the script releases the funds only if your address receives the full amount.',
+    bg: tokens.mint,
+  },
+];
+
+const MORE = [
+  { title: 'Projects', to: '/projects', body: 'Longer engagements with teams building on Cardano.', bg: tokens.blush },
+  { title: 'Grants', to: '/grants', body: 'Funding programmes for ecosystem and public-good work.', bg: tokens.sky },
+  { title: 'Hackathons', to: '/hackathons', body: 'Upcoming events with their tracks and prizes.', bg: tokens.sun },
+];
+
+const MotionBox = motion(Box);
+
+/** Something pinned to the hero board: it drops in on load and can be dragged. */
+const Pinned = ({ left, top, rotate, width, index, boardRef, children, label }: {
+  left: string; top: string; rotate: number; width: string; index: number;
+  boardRef: React.RefObject<HTMLDivElement>; children: React.ReactNode; label?: string;
+}) => {
+  const reduce = useReducedMotion();
+  const dragged = useRef(false);
+  const [z, setZ] = useState(2);
   return (
-    <Box>
-      <Text fontWeight="bold" mb={2}>{name}</Text>
-      <VStack spacing={1} align="stretch">
-        {colors.map((color, index) => (
-          <ColorSwatchItem key={color} color={color} />
-        ))}
-      </VStack>
+    <MotionBox
+      position="absolute"
+      left={left}
+      top={top}
+      w={width}
+      zIndex={z}
+      cursor="grab"
+      aria-label={label}
+      drag
+      dragMomentum={false}
+      dragConstraints={boardRef}
+      dragElastic={0.08}
+      whileHover={reduce ? undefined : { rotate: rotate + (rotate >= 0 ? 2 : -2), scale: 1.02 }}
+      whileDrag={{ scale: 1.06, rotate: 0, cursor: 'grabbing' }}
+      onDragStart={() => { dragged.current = true; setZ(40 + index); }}
+      onDragEnd={() => { setTimeout(() => { dragged.current = false; }, 0); }}
+      onClickCapture={(e: React.MouseEvent) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); } }}
+      onDragStartCapture={(e: React.DragEvent) => e.preventDefault()}
+      initial={reduce ? false : { opacity: 0, y: -70, rotate: rotate * 2.5 }}
+      animate={{ opacity: 1, y: 0, rotate }}
+      transition={{ delay: reduce ? 0 : 0.1 + index * 0.06, type: 'spring', stiffness: 260, damping: 17 }}
+    >
+      {children}
+    </MotionBox>
+  );
+};
+
+/** A strip of tape across the top of a card. */
+const Tape = ({ tilt }: { tilt: number }) => (
+  <Box
+    position="absolute"
+    top="-11px"
+    left="50%"
+    w="64px"
+    h="22px"
+    bg="rgba(255,255,255,0.65)"
+    border="1px solid rgba(11,27,77,0.06)"
+    transform={`translateX(-50%) rotate(${tilt}deg)`}
+    zIndex={1}
+    pointerEvents="none"
+  />
+);
+
+/** "bounty" sits on a swipe of highlighter that paints in on load. */
+const Highlight = ({ children }: { children: React.ReactNode }) => {
+  const reduce = useReducedMotion();
+  return (
+    <Box as="span" position="relative" display="inline-block" whiteSpace="nowrap">
+      <MotionBox
+        as="span"
+        aria-hidden
+        position="absolute"
+        left="-0.08em"
+        right="-0.12em"
+        top="52%"
+        h="0.42em"
+        bg="sun"
+        borderRadius="0.12em 0.3em 0.18em 0.35em"
+        style={{ originX: 0, rotate: -2 }}
+        initial={reduce ? false : { scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ delay: 0.75, duration: 0.5, ease: [0.65, 0, 0.35, 1] }}
+        zIndex={-1}
+      />
+      {children}
     </Box>
   );
 };
 
-interface ColorSwatchItemProps {
-  color: string;
-}
-
-const ColorSwatchItem = ({ color }: ColorSwatchItemProps) => {
-  const { hasCopied, onCopy } = useClipboard(color);
-  
+/** "ADA" gets a quick hand-drawn loop around it, drawn just after the highlight. */
+const Circled = ({ children }: { children: React.ReactNode }) => {
+  const reduce = useReducedMotion();
   return (
-    <Tooltip 
-      label={hasCopied ? "Copied!" : "Click to copy"} 
-      placement="top"
-      hasArrow
-    >
-      <Flex
-        bg={color}
-        h="32px"
-        align="center"
-        justify="space-between"
-        px={2}
-        borderRadius="md"
-        cursor="pointer"
-        onClick={onCopy}
-        _hover={{
-          transform: 'scale(1.05)',
-        }}
-        transition="transform 0.2s"
+    <Box as="span" position="relative" display="inline-block" whiteSpace="nowrap">
+      {children}
+      <Box
+        as="svg"
+        aria-hidden
+        viewBox="0 0 200 80"
+        preserveAspectRatio="none"
+        position="absolute"
+        left="-14%"
+        top="-12%"
+        w="128%"
+        h="128%"
+        overflow="visible"
+        pointerEvents="none"
       >
-        <Text 
-          fontSize="xs" 
-          fontWeight="medium"
-          color={color.includes('.50') || color.includes('.100') || color.includes('.200') ? 'gray.800' : 'white'}
-        >
-          {color.split('.')[1]}
-        </Text>
-        <Icon 
-          as={hasCopied ? FiCheckCircle : FiCopy} 
-          opacity={0.7}
-          color={color.includes('.50') || color.includes('.100') || color.includes('.200') ? 'gray.800' : 'white'}
+        <motion.path
+          d="M24 46 C16 18 118 4 178 22 C206 31 198 66 122 73 C62 79 6 68 12 42 C16 26 64 12 116 11"
+          fill="none"
+          stroke={tokens.navy}
+          strokeWidth={3.2}
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          initial={reduce ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ delay: 1.2, duration: 0.7, ease: 'easeInOut' }}
         />
-      </Flex>
-    </Tooltip>
+      </Box>
+    </Box>
   );
 };
 
-// Type definitions
-interface Bounty {
-  id: string;
-  title: string;
-  company: string;
-  logo: string;
-  location: string;
-  type: string;
-  tags: string[];
-  payment: string;
-  paymentAmount: number;
-  deadline: string;
-  description: string;
-  difficulty: string;
-  featured?: boolean;
-  profiles?: {
-    avatar_url?: string;
-    username?: string;
-    full_name?: string;
-  };
-}
+const HeadlineText = ({ stacked }: { stacked?: boolean }) => (
+  <>
+    Pick a <Highlight>bounty.</Highlight>{stacked ? <br /> : ' '}Get paid in <Circled>ADA.</Circled>
+  </>
+);
 
-interface Hackathon {
-  id: string;
-  title: string;
-  organizer: string;
-  logo: string;
-  startDate: string;
-  endDate: string;
-  location: string;
-  prizes: string;
-  tags: string[];
-  participants: string;
-  description: string;
-  featured?: boolean;
-  link: string;
-  profiles?: {
-    avatar_url?: string;
-    username?: string;
-    full_name?: string;
-  };
-}
-
-// Filter tags for quick filtering
-const filterTags = [
-  'All Bounties',
-  'Smart Contract',
-  'Frontend',
-  'Backend',
-  'Design',
-  'Security',
-  'Documentation',
-];
+// Escrow total is read from the chain (everything at the script), not the database.
+const statsSentence = (s: PlatformStats, lockedAda: number) => {
+  const parts = [`${s.openBounties} open ${s.openBounties === 1 ? 'bounty' : 'bounties'}`];
+  if (lockedAda > 0) parts.push(`${formatAdaAmount(lockedAda)} in escrow`);
+  parts.push(`${s.builders} ${s.builders === 1 ? 'builder' : 'builders'}`);
+  return parts.join(', ');
+};
 
 const HomePage = () => {
-  const [loading, setLoading] = useState(false);
-  const [copyButtonText, setCopyButtonText] = useState('Copy');
-  const { onCopy } = useClipboard("https://gigsyoncardano.com");
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState('All Bounties');
-  const [currentHeroImage, setCurrentHeroImage] = useState('/Hero.png');
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const slideshowInterval = useRef<NodeJS.Timeout | null>(null);
-  const [dbBounties, setDbBounties] = useState<Bounty[]>([]);
-  const [dbHackathons, setDbHackathons] = useState<Hackathon[]>([]);
-  
-  // Hero images
-  const heroImages = ['/Hero.png', '/Hero-2.png'];
-  const slideTransitionTime = 0.8; // Animation duration in seconds
+  const location = useLocation();
+  const boardRef = useRef<HTMLDivElement>(null);
+  // Only mount the draggable board when it is visible: framer measures the
+  // drag bounds on mount, and a hidden board measures as zero.
+  const width = useBreakpointValue({ base: 'narrow', lg: 'wide', xl: 'xl' }, { ssr: false });
+  const wide = width === 'wide' || width === 'xl';
+  const [bounties, setBounties] = useState<Bounty[] | null>(null);
+  const [stats, setStats] = useState<PlatformStats | null>(null);
 
-  // Animation keyframes
-  const slideIn = keyframes`
-    0% { transform: translateX(100%) scale(1.1); opacity: 0; }
-    100% { transform: translateX(0) scale(1); opacity: 1; }
-  `;
-
-  const slideOut = keyframes`
-    0% { transform: translateX(0) scale(1); opacity: 1; }
-    100% { transform: translateX(-100%) scale(0.9); opacity: 0; }
-  `;
-
-  const fadeIn = keyframes`
-    0% { opacity: 0; }
-    100% { opacity: 1; }
-  `;
-
-  const zoomOut = keyframes`
-    0% { transform: scale(1.1); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
-  `;
-
-  // Add useEffect to fetch bounties from database
   useEffect(() => {
-    const fetchBounties = async () => {
-      setLoading(true);
-      try {
-        const fetchedBounties = await getBounties({ status: 'open' });
-        
-        console.log('Fetched bounties from Supabase:', fetchedBounties);
-        
-        if (!fetchedBounties || fetchedBounties.length === 0) {
-          setDbBounties([]);
-          setLoading(false);
-          return;
-        }
-        
-        // Convert DB bounties to UI bounty format
-        const formattedBounties: Bounty[] = fetchedBounties.map(bounty => {
-          // Debug the structure of each bounty
-          console.log('Processing bounty:', bounty);
-          
-          return {
-            id: bounty.id,
-            title: bounty.title,
-            company: bounty.company,
-            logo: bounty.logo || 'https://placehold.co/40x40',
-            location: bounty.location || 'Remote',
-            type: 'Smart Contract', // Force type to ensure visibility
-            tags: bounty.skills || [],
-            payment: bounty.payment_amount 
-              ? `${bounty.payment_amount} ADA` 
-              : bounty.payment || 'Negotiable',
-            paymentAmount: bounty.payment_amount || 0,
-            deadline: bounty.deadline || 'Ongoing',
-            description: bounty.description,
-            difficulty: 'Intermediate', // Default value since DB doesn't have this
-            featured: bounty.featured || false, // Use the actual featured value from the database
-            profiles: bounty.profiles
-          };
-        });
-        
-        console.log('Formatted bounties:', formattedBounties);
-        setDbBounties(formattedBounties);
-      } catch (error) {
-        console.error('Error fetching bounties:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBounties();
+    getBounties({ status: 'open', limit: 11 }).then(setBounties).catch(() => setBounties([]));
+    getPlatformStats().then(setStats).catch(() => setStats(null));
   }, []);
 
-  // Add useEffect to fetch hackathons from database
   useEffect(() => {
-    const fetchHackathons = async () => {
-      try {
-        const fetchedHackathons = await getHackathons({ status: 'upcoming' });
-        
-        console.log('Fetched hackathons from Supabase:', fetchedHackathons);
-        
-        if (!fetchedHackathons || fetchedHackathons.length === 0) {
-          setDbHackathons([]);
-          return;
-        }
-        
-        // Convert DB hackathons to UI hackathon format
-        const formattedHackathons: Hackathon[] = fetchedHackathons.map(hackathon => {
-          return {
-            id: hackathon.id,
-            title: hackathon.title,
-            organizer: hackathon.organizer,
-            logo: hackathon.logo || 'https://placehold.co/40x40',
-            startDate: hackathon.start_date,
-            endDate: hackathon.end_date,
-            location: hackathon.location || 'Virtual',
-            prizes: hackathon.prize || 'TBA',
-            tags: hackathon.tracks || [],
-            participants: hackathon.participants?.toString() || '0',
-            description: hackathon.description,
-            featured: hackathon.featured,
-            link: hackathon.registration_url || hackathon.website || '',
-            profiles: hackathon.profiles
-          };
-        });
-        
-        console.log('Formatted hackathons:', formattedHackathons);
-        setDbHackathons(formattedHackathons);
-      } catch (error) {
-        console.error('Error fetching hackathons:', error);
-      }
-    };
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [location.hash]);
 
-    fetchHackathons();
-  }, []);
+  const locked = useLockedEscrows();
+  // Only locks that pass the full check (amount, terms, deadline) count.
+  const lockedAda = useMemo(() => (bounties ?? [])
+    .filter((b) => b.status === 'open' && bountyReward(b, locked ?? null).escrowed)
+    .reduce((sum, b) => sum + Number(b.contract_amount ?? 0), 0), [bounties, locked]);
+  const real = useMemo(() => (bounties ?? []).map((b) => bountyToItem(b, locked ?? null)), [bounties, locked]);
+  const example = bounties !== null && real.length === 0;
+  const slots = SLOTS.filter((sl) => width === 'xl' || !sl.xl);
+  // Real bounties first, then labelled examples to fill the rest of the board.
+  const boardItems = [...real, ...EXAMPLES].slice(0, slots.length);
+  const isExample = (item: LedgerItem) => item.id.startsWith('ex-');
 
-  // Function to handle manual image change
-  const changeImage = (index: number) => {
-    // Only change if selecting a different index
-    if (index !== currentImageIndex) {
-      setCurrentImageIndex(index);
-      setCurrentHeroImage(heroImages[index]);
-      
-      // Reset the interval timer when manually changing
-      if (slideshowInterval.current) {
-        clearInterval(slideshowInterval.current);
-      }
-      
-      // Restart the interval
-      slideshowInterval.current = setInterval(() => {
-        setCurrentImageIndex(prev => {
-          const newIndex = prev === 0 ? 1 : 0;
-          setCurrentHeroImage(heroImages[newIndex]);
-          return newIndex;
-        });
-      }, 5000);
-    }
-  };
-
-  // Slideshow effect
-  useEffect(() => {
-    // Set initial hero image on component mount
-    setCurrentHeroImage(heroImages[0]);
-    setCurrentImageIndex(0);
-    
-    // Start the slideshow interval
-    slideshowInterval.current = setInterval(() => {
-      setCurrentImageIndex(prev => {
-        const newIndex = prev === 0 ? 1 : 0;
-        setCurrentHeroImage(heroImages[newIndex]);
-        return newIndex;
-      });
-    }, 5000); // Change image every 5 seconds
-
-    // Cleanup interval on component unmount
-    return () => {
-      if (slideshowInterval.current) {
-        clearInterval(slideshowInterval.current);
-      }
-    };
-  }, []);
-
-  // Combine mock bounties and DB bounties
-  const allBounties = dbBounties;
-  
-  // Update the filtered bounties to use the combined list
-  const filteredBounties = allBounties.filter(
-    bounty => {
-      return activeFilter === 'All Bounties' || bounty.type === activeFilter;
-    }
+  const ctas = (
+    <HStack spacing={3} justify="center" flexWrap="wrap">
+      <Button as={RouterLink} to="/bounties" size="lg">Browse bounties</Button>
+      <Button as={RouterLink} to="/post-bounty" size="lg" variant="outline">Post a bounty</Button>
+    </HStack>
   );
-  
-  // Check if any bounties (mock or database) are featured
-  const hasFeaturedBounties = allBounties.some(b => b.featured);
-
-  // Filter to only show featured hackathons
-  const featuredHackathons = dbHackathons.filter(h => h.featured);
 
   return (
-    <Box bg="background.secondary" minH="100vh">
-      {/* Main Container */}
-      <Container maxW="container.xl" py={8}>
-        {/* Compact Professional Hero Section */}
-        <Box
-          position="relative"
-          borderRadius="xl"
-          overflow="hidden"
-          mb={8}
-          minH={{ base: "280px", md: "320px" }}
-          bgGradient="linear(135deg, #1a202c 0%, #2d3748 100%)"
-          border="1px solid"
-          borderColor="gray.200"
+    <Box overflowX="hidden">
+      {/* Hero: desktop board */}
+      {wide ? (
+      <Box ref={boardRef} position="relative" h="760px" maxW="1440px" mx="auto">
+        <Heading
+          as="h1"
+          position="absolute"
+          left="50%"
+          top="46%"
+          transform="translate(-50%, -50%)"
+          textAlign="center"
+          w="100%"
+          px={8}
+          fontSize={{ lg: '7xl', '2xl': '8xl' }}
+          lineHeight="0.95"
+          letterSpacing="-0.045em"
+          pointerEvents="none"
+          zIndex={30}
+          sx={{ isolation: 'isolate' }}
         >
-          {/* Subtle background pattern */}
-          <Box
-            position="absolute"
-            top="0"
-            left="0"
-            right="0"
-            bottom="0"
-            opacity="0.03"
-            bgImage="radial-gradient(circle at 25% 25%, white 2px, transparent 2px)"
-            bgSize="24px 24px"
-            zIndex={1}
-          />
-          
-          {/* Content */}
-          <Flex
-            position="relative"
-            zIndex={2}
-            direction={{ base: "column", lg: "row" }}
-            align="center"
-            justify="space-between"
-            h="100%"
-            p={{ base: 6, md: 8 }}
-            gap={6}
-          >
-            {/* Left side - Main content */}
-            <Box flex="1" maxW={{ lg: "500px" }}>
-              <Badge
-                bg="rgba(255, 255, 255, 0.15)"
-                color="white"
-                px={3}
-                py={1}
-                borderRadius="full"
-                fontSize="xs"
-                fontWeight="600"
-                mb={4}
-                border="1px solid rgba(255, 255, 255, 0.1)"
-              >
-                Professional Blockchain Platform
-              </Badge>
-              
-              <Heading
-                as="h1"
-                size={{ base: "lg", md: "xl" }}
-                color="white"
-                mb={4}
-                fontWeight="700"
-                lineHeight="1.2"
-                letterSpacing="-0.01em"
-              >
-                Premium Cardano Opportunities
-              </Heading>
-              
-              <Text
-                fontSize={{ base: "md", md: "lg" }}
-                color="rgba(255, 255, 255, 0.85)"
-                mb={6}
-                lineHeight="1.5"
-                maxW="400px"
-              >
-                Connect with elite crypto companies through verified bounties and high-value projects.
-              </Text>
-              
-              <HStack spacing={3} mb={4}>
-                <Button
-                  size="md"
-                  bg="white"
-                  color="gray.800"
-                  _hover={{
-                    bg: "gray.50",
-                    transform: "translateY(-1px)"
-                  }}
-                  transition="all 0.2s"
-                  as={RouterLink}
-                  to="/signup"
-                  fontWeight="600"
-                  px={6}
-                  borderRadius="lg"
-                  rightIcon={<FiArrowRight />}
-                >
-                  Get Started
-                </Button>
-                
-                <Button
-                  size="md"
-                  variant="ghost"
-                  color="white"
-                  _hover={{
-                    bg: "rgba(255, 255, 255, 0.1)"
-                  }}
-                  fontWeight="500"
-                  px={4}
-                  borderRadius="lg"
-                  border="1px solid rgba(255, 255, 255, 0.2)"
-                >
-                  Learn More
-                </Button>
-              </HStack>
-              
-              {/* Trust indicators */}
-              <HStack spacing={4} color="rgba(255, 255, 255, 0.7)" fontSize="sm">
-                <HStack spacing={1}>
-                  <Icon as={FiCheckCircle} color="green.300" boxSize={4} />
-                  <Text fontWeight="500">Verified</Text>
-                </HStack>
-                <HStack spacing={1}>
-                  <Icon as={FiCheckCircle} color="green.300" boxSize={4} />
-                  <Text fontWeight="500">Secure</Text>
-                </HStack>
-                <HStack spacing={1}>
-                  <Icon as={FiCheckCircle} color="green.300" boxSize={4} />
-                  <Text fontWeight="500">Global</Text>
-                </HStack>
-              </HStack>
-            </Box>
-            
-            {/* Right side - Compact Stats */}
-            <Box
-              flex="0.6"
-              bg="rgba(255, 255, 255, 0.08)"
-              backdropFilter="blur(10px)"
-              borderRadius="xl"
-              p={6}
-              border="1px solid rgba(255, 255, 255, 0.1)"
-              maxW={{ lg: "300px" }}
-            >
-              <Text
-                color="rgba(255, 255, 255, 0.9)"
-                fontSize="md"
-                fontWeight="600"
-                mb={4}
-                textAlign="center"
-              >
-                Platform Stats
-              </Text>
-              
-              <SimpleGrid columns={2} spacing={4}>
-                <Box textAlign="center">
-                  <Heading size="lg" color="white" fontWeight="700" mb={1}>
-                    543
-                  </Heading>
-                  <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
-                    Active Bounties
-                  </Text>
-                </Box>
-                
-                <Box textAlign="center">
-                  <Heading size="lg" color="white" fontWeight="700" mb={1}>
-                    $2.4M
-                  </Heading>
-                  <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
-                    Total Value
-                  </Text>
-                </Box>
-                
-                <Box textAlign="center">
-                  <Heading size="lg" color="white" fontWeight="700" mb={1}>
-                    12.5k
-                  </Heading>
-                  <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
-                    Developers
-                  </Text>
-                </Box>
-                
-                <Box textAlign="center">
-                  <Heading size="lg" color="white" fontWeight="700" mb={1}>
-                    98%
-                  </Heading>
-                  <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
-                    Success Rate
-                  </Text>
-                </Box>
-              </SimpleGrid>
-            </Box>
+          <HeadlineText stacked />
+        </Heading>
+        {bounties !== null && boardItems.map((item, i) => {
+          const sl = slots[i];
+          return (
+            <Pinned key={item.id} left={sl.left} top={sl.top} rotate={sl.rotate} width={sl.size === 'sm' ? '180px' : '220px'} index={i} boardRef={boardRef}>
+              <Tape tilt={-sl.rotate} />
+              <Box sx={{ '& > a': { bg: isExample(item) ? sl.bg : undefined } }}>
+                <PinCard item={item} example={isExample(item)} size={sl.size} />
+              </Box>
+            </Pinned>
+          );
+        })}
+        <Stack position="absolute" left="50%" bottom="24px" transform="translateX(-50%)" align="center" spacing={5} zIndex={30} w="min(560px, 90%)" textAlign="center">
+          <Text fontSize="lg" color="muted">
+            Every reward is locked on-chain before the bounty goes up, so the money is there when you finish.
+          </Text>
+          {ctas}
+          <Text fontSize="sm" color="muted">
+            {stats && !example ? `${statsSentence(stats, lockedAda)}. ` : ''}{boardItems.some(isExample) ? 'Cards marked Example are samples. ' : ''}Drag the cards around.
+          </Text>
+        </Stack>
+      </Box>
+
+      ) : (
+      <>
+      {/* Hero: mobile */}
+      <Stack spacing={6} px={4} pt={{ base: 8, md: 14 }} pb={4} textAlign="center" maxW="44rem" mx="auto">
+        <Heading as="h1" fontSize={{ base: '2.6rem', sm: '5xl', md: '7xl' }} lineHeight="0.95" letterSpacing="-0.045em" sx={{ isolation: 'isolate' }}><HeadlineText stacked /></Heading>
+        <Text fontSize="md" color="muted">Every reward is locked on-chain before the bounty goes up, so the money is there when you finish.</Text>
+        {ctas}
+      </Stack>
+      <Flex gap={4} overflowX="auto" px={4} py={8} sx={{ scrollSnapType: 'x mandatory' }}>
+        {boardItems.slice(0, 7).map((item, i) => (
+          <Box key={item.id} flex={{ base: '0 0 72%', md: '0 0 40%' }} pt={3} sx={{ scrollSnapAlign: 'center', '& > a': { bg: isExample(item) ? SLOTS[i].bg : undefined } }}>
+            <PinCard item={item} example={isExample(item)} rotate={SLOTS[i].rotate / 2} />
+          </Box>
+        ))}
+      </Flex>
+
+      </>
+      )}
+
+      {/* Latest bounties, when there are more than the board holds */}
+      {real.length > SLOTS.length && (
+        <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 10, md: 16 }}>
+          <Flex justify="space-between" align="baseline" mb={8}>
+            <Heading as="h2" fontSize={{ base: '3xl', md: '4xl' }}>Fresh on the board</Heading>
+            <Link as={RouterLink} to="/bounties" fontWeight={600}>All bounties</Link>
           </Flex>
-        </Box>
-        
-        {/* Tabs for Bounties and Hackathons */}
-        <Tabs variant="enclosed" colorScheme="gray" mb={8}>
-          <TabList mb={4}>
-            <Tab 
-              fontSize="md" 
-              fontWeight="600" 
-              fontFamily="Poppins"
-              _selected={{ 
-                color: 'black', 
-                borderColor: 'black', 
-                borderBottomColor: 'white' 
-              }}
+          <CardBoard items={real.slice(SLOTS.length)} />
+        </Container>
+      )}
+
+      {/* How escrow works */}
+      <Container id="escrow" maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 12, md: 16 }} scrollMarginTop="120px">
+        <Heading as="h2" fontSize={{ base: '3xl', md: '5xl' }} mb={4}>How escrow works</Heading>
+        <Text fontSize="lg" color="muted" maxW="56ch" mb={10}>
+          A small Plutus V3 script holds each reward and checks every payout itself, so neither Gigsy nor the poster can
+          quietly move the money.
+        </Text>
+        <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={6}>
+          {STEPS.map((step, i) => (
+            <Stack as="li" key={step.title} bg={step.bg} p={7} borderRadius="2xl" spacing={3} transform={`rotate(${[-1, 0.8, -0.6][i]}deg)`}>
+              <Text fontFamily="heading" fontWeight={900} fontSize="5xl" lineHeight="1" color="navy">{i + 1}</Text>
+              <Text fontFamily="heading" fontWeight={700} fontSize="xl" letterSpacing="-0.02em">{step.title}</Text>
+              <Text lineHeight="1.6">{step.body}</Text>
+            </Stack>
+          ))}
+        </SimpleGrid>
+      </Container>
+
+      {/* More than bounties */}
+      <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 14, md: 24 }}>
+        <Heading as="h2" fontSize={{ base: '3xl', md: '5xl' }} mb={10}>More ways to work on Cardano</Heading>
+        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={6}>
+          {MORE.map((m) => (
+            <Stack
+              key={m.to}
+              as={RouterLink}
+              to={m.to}
+              bg="white"
+              p={7}
+              borderRadius="2xl"
+              spacing={3}
+              borderTop="10px solid"
+              borderColor={m.bg}
+              _hover={{ boxShadow: 'card', textDecoration: 'none' }}
             >
-              <Icon as={FiAward} mr={2} />
-              Active Bounties
-            </Tab>
-            <Tab 
-              fontSize="md" 
-              fontWeight="600"
-              fontFamily="Poppins"
-              _selected={{ 
-                color: 'black', 
-                borderColor: 'black', 
-                borderBottomColor: 'white' 
-              }}
-            >
-              <Icon as={FiCalendar} mr={2} />
-              Upcoming Hackathons
-            </Tab>
-          </TabList>
-          
-          <TabPanels>
-            {/* Bounties Panel */}
-            <TabPanel p={0}>
-              {/* Featured Bounties Section */}
-              {hasFeaturedBounties && (
-                <Box 
-                  mb={6} 
-                  bg="white" 
-                  borderRadius="xl" 
-                  p={5} 
-                  position="relative" 
-                  overflow="hidden"
-                  boxShadow="0 10px 30px -5px rgba(0, 0, 0, 0.1)"
-                  borderWidth="1px"
-                  borderColor="gray.100"
-                >
-                  {/* Decorative elements */}
-                  <Box 
-                    position="absolute" 
-                    top="-30px" 
-                    right="-30px" 
-                    width="150px" 
-                    height="150px" 
-                    bgGradient="linear(to-br, black, transparent)" 
-                    opacity="0.03" 
-                    borderRadius="full" 
-                    transform="rotate(-45deg)"
-                  />
-                  <Box 
-                    position="absolute" 
-                    bottom="-40px" 
-                    left="-20px" 
-                    width="180px" 
-                    height="180px" 
-                    bgGradient="linear(to-tr, accent.500, transparent)" 
-                    opacity="0.04" 
-                    borderRadius="full" 
-                  />
-                  <Box
-                    position="absolute"
-                    top="50%"
-                    right="-10px"
-                    width="20px"
-                    height="60%"
-                    bg="gray.50"
-                    transform="translateY(-50%)"
-                    borderLeftRadius="full"
-                  />
-                  
-                  {/* Header */}
-                  <Flex 
-                    mb={4}
-                    align="center"
-                    justify="space-between"
-                    position="relative"
-                    zIndex={1}
-                  >
-                    <HStack 
-                      spacing={3}
-                      position="relative"
-                    >
-                      <Box
-                        position="relative"
-                        bg="black"
-                        w="32px"
-                        h="32px"
-                        borderRadius="md"
-                        display="flex"
-                        alignItems="center"
-                        justifyContent="center"
-                        boxShadow="0 2px 6px rgba(0,0,0,0.15)"
-                      >
-                        <Icon as={FiStar} color="white" boxSize={4} />
-                      </Box>
-                      <Heading 
-                        size="md" 
-                        fontWeight="700"
-                        letterSpacing="-0.02em"
-                        bgGradient="linear(to-r, black, gray.600)"
-                        bgClip="text"
-                        position="relative"
-                        _before={{
-                          content: '""',
-                          position: 'absolute',
-                          bottom: '-4px',
-                          left: 0,
-                          width: '30px',
-                          height: '2px',
-                          bg: 'black',
-                          borderRadius: 'full'
-                        }}
-                      >
-                        Featured Bounties
-                      </Heading>
-                    </HStack>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      colorScheme="gray" 
-                      fontWeight="600"
-                      fontSize="sm"
-                      px={3}
-                      h="32px"
-                      rightIcon={<FiExternalLink size={14} />}
-                      as={RouterLink}
-                      to="/featured"
-                      _hover={{
-                        bg: 'gray.50'
-                      }}
-                    >
-                      View all
-                    </Button>
-                  </Flex>
-                  
-                  {/* Scrollable container */}
-                  <Box 
-                    overflowX="auto" 
-                    css={{
-                      '&::-webkit-scrollbar': {
-                        height: '6px',
-                      },
-                      '&::-webkit-scrollbar-track': {
-                        background: 'rgba(0,0,0,0.03)',
-                        borderRadius: '4px',
-                      },
-                      '&::-webkit-scrollbar-thumb': {
-                        background: 'rgba(0,0,0,0.12)',
-                        borderRadius: '4px',
-                      },
-                      'scrollbarWidth': 'thin',
-                      'scrollbarColor': 'rgba(0,0,0,0.12) rgba(0,0,0,0.03)',
-                    }}
-                    pb={1}
-                    mx={-1}
-                    px={1}
-                  >
-                    <Flex gap={4} pb={1}>
-                      {allBounties
-                        .filter(bounty => bounty.featured)
-                        .map(bounty => (
-                          <Box 
-                            key={bounty.id} 
-                            minW="280px" 
-                            maxW="280px"
-                            height="180px"
-                            bg="white"
-                            p={4}
-                            borderRadius="xl"
-                            boxShadow="rgba(0, 0, 0, 0.06) 0px 2px 4px, rgba(0, 0, 0, 0.05) 0px 0.5px 1px"
-                            position="relative"
-                            transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-                            overflow="hidden"
-                            display="flex"
-                            flexDirection="column"
-                            _hover={{
-                              transform: 'translateY(-4px) scale(1.02)',
-                              boxShadow: '0 12px 20px rgba(0,0,0,0.08)',
-                              "& .card-shine": {
-                                opacity: 1,
-                              }
-                            }}
-                          >
-                            {/* Decorative card elements */}
-                            <Box
-                              className="card-shine"
-                              position="absolute"
-                              top="-50%"
-                              left="-50%"
-                              width="200%"
-                              height="200%"
-                              bgGradient="linear(to-br, white, transparent)"
-                              opacity={0}
-                              transform="rotate(25deg)"
-                              pointerEvents="none"
-                              transition="opacity 0.5s"
-                              zIndex={0}
-                            />
-                            <Box 
-                              position="absolute" 
-                              top={0} 
-                              left={0} 
-                              right={0} 
-                              height="4px" 
-                              bgGradient="linear(to-r, black, accent.600)"
-                              zIndex={1}
-                            />
-                            <Box 
-                              position="absolute" 
-                              top={2} 
-                              right={2}
-                              color="accent.500"
-                              zIndex={1}
-                            >
-                              <Icon as={FiStar} boxSize={4} />
-                            </Box>
-                            
-                            {/* Card content */}
-                            <HStack mb={2} position="relative" zIndex={1}>
-                              <Avatar 
-                                size="sm" 
-                                name={bounty.profiles && typeof bounty.profiles === 'object' 
-                                  ? (bounty.profiles.full_name || bounty.profiles.username || bounty.company) 
-                                  : bounty.company}
-                                src={bounty.profiles && typeof bounty.profiles === 'object' 
-                                  ? (bounty.profiles.avatar_url || bounty.logo) 
-                                  : bounty.logo}
-                                bg="gray.100"
-                                border="1px solid"
-                                borderColor="gray.100"
-                                borderRadius={bounty.profiles && typeof bounty.profiles === 'object' && bounty.profiles.avatar_url 
-                                  ? "full" 
-                                  : "md"}
-                              />
-                              <Box>
-                                <Text fontWeight="600" fontSize="xs" fontFamily="Poppins">
-                                  {bounty.profiles && typeof bounty.profiles === 'object' 
-                                    ? (bounty.profiles.full_name || bounty.profiles.username || bounty.company) 
-                                    : bounty.company}
-                                </Text>
-                                <Badge 
-                                  colorScheme={getBadgeColor(bounty.difficulty)} 
-                                  fontSize="2xs"
-                                  px={2}
-                                  py={0.5}
-                                  borderRadius="full"
-                                  textTransform="capitalize"
-                                  variant="subtle"
-                                  boxShadow="inset 0 0 0 1px rgba(0,0,0,0.05)"
-                                >
-                                  {bounty.difficulty}
-                                </Badge>
-                              </Box>
-                            </HStack>
-                            
-                            <Heading 
-                              as="h3" 
-                              size="sm" 
-                              mb={2} 
-                              lineHeight="1.3"
-                              noOfLines={2}
-                              fontWeight="700"
-                              fontFamily="Poppins"
-                              letterSpacing="-0.01em"
-                              position="relative"
-                              zIndex={1}
-                            >
-                              <Link 
-                                as={RouterLink} 
-                                to={`/bounties/${bounty.id}`} 
-                                color="gray.800"
-                                _hover={{ color: 'black', textDecoration: 'none' }}
-                              >
-                                {bounty.title}
-                              </Link>
-                            </Heading>
-                            
-                            <Flex 
-                              justify="space-between" 
-                              mt="auto"
-                              pt={2} 
-                              borderTop="1px solid" 
-                              borderColor="gray.100"
-                              position="relative"
-                              zIndex={1}
-                            >
-                              <Flex align="center" color="gray.700" fontSize="xs" fontWeight="600">
-                                <Icon as={FiDollarSign} mr={1} color="green.500" />
-                                {bounty.payment.split(' ')[0]}
-                              </Flex>
-                              <Flex align="center" color="gray.700" fontSize="xs" fontWeight="600">
-                                <Icon as={FiClock} mr={1} color="accent.500" />
-                                {bounty.deadline}
-                              </Flex>
-                            </Flex>
-                          </Box>
-                        ))}
-                    </Flex>
-                  </Box>
-                </Box>
-              )}
-              
-              {/* All Bounties Section */}
-              <Box>
-                <Flex 
-                  mb={4}
-                  direction={{ base: 'column', md: 'row' }}
-                  justify="space-between"
-                  align={{ base: 'flex-start', md: 'center' }}
-                >
-                  <HStack mb={{ base: 3, md: 0 }}>
-                    <Icon as={FiCornerDownRight} color="black" boxSize={5} />
-                    <Heading 
-                      size="md"
-                      fontWeight="700"
-                      letterSpacing="-0.01em"
-                    >
-                      All Bounties ({filteredBounties.length})
-                    </Heading>
-                    
-                    <Button
-                      as={RouterLink}
-                      to="/post-bounty"
-                      size="sm"
-                      colorScheme="green"
-                      leftIcon={<FiCornerDownRight size={14} />}
-                      ml={4}
-                    >
-                      Create Bounty
-                    </Button>
-                  </HStack>
-                  
-                  {/* Filter Tags - Moved from search section */}
-                  <Flex wrap="wrap" gap={2} justify={{ base: 'flex-start', md: 'flex-end' }}>
-                    {filterTags.map(tag => (
-                      <Tag 
-                        key={tag} 
-                        size="md" 
-                        borderRadius="full" 
-                        variant={activeFilter === tag ? 'solid' : 'outline'}
-                        bg={activeFilter === tag ? 'black' : 'transparent'}
-                        color={activeFilter === tag ? 'white' : 'gray.700'}
-                        borderColor={activeFilter === tag ? 'black' : 'gray.300'}
-                        cursor="pointer"
-                        onClick={() => setActiveFilter(tag)}
-                        px={3}
-                        py={1}
-                        _hover={{
-                          transform: 'translateY(-2px)',
-                          shadow: 'sm',
-                        }}
-                        transition="all 0.2s"
-                        whiteSpace="nowrap"
-                      >
-                        {tag}
-                      </Tag>
-                    ))}
-                  </Flex>
-                </Flex>
-                
-                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={6}>
-                  {filteredBounties.length > 0 ? (
-                    filteredBounties.map(bounty => (
-                      <BountyCard key={bounty.id} bounty={bounty} />
-                    ))
-                  ) : (
-                    <Box 
-                      gridColumn="1/-1" 
-                      p={6} 
-                      bg="white" 
-                      borderRadius="lg" 
-                      textAlign="center"
-                      boxShadow="sm"
-                    >
-                      <Text mb={3}>No bounties found matching the current filter.</Text>
-                      <Button 
-                        onClick={() => setActiveFilter('All Bounties')}
-                        size="sm"
-                        colorScheme="gray"
-                      >
-                        Show All Bounties
-                      </Button>
-                    </Box>
-                  )}
-                </SimpleGrid>
-              </Box>
-            </TabPanel>
-            
-            {/* Hackathons Panel */}
-            <TabPanel p={0}>
-              {/* Featured Hackathons */}
-              {featuredHackathons.length > 0 && (
-                <Box 
-                  mb={6} 
-                  bg="white" 
-                  borderRadius="xl" 
-                  p={5} 
-                  position="relative" 
-                  overflow="hidden"
-                  boxShadow="0 10px 30px -5px rgba(0, 0, 0, 0.1)"
-                  borderWidth="1px"
-                  borderColor="gray.100"
-                >
-                  {/* Decorative elements */}
-                  <Box 
-                    position="absolute" 
-                    top="-30px" 
-                    right="-30px" 
-                    width="150px" 
-                    height="150px" 
-                    bgGradient="linear(to-br, accent.500, transparent)" 
-                    opacity="0.03" 
-                    borderRadius="full" 
-                    transform="rotate(-45deg)"
-                  />
-                  <Box 
-                    position="absolute" 
-                    bottom="-40px" 
-                    left="-20px" 
-                    width="180px" 
-                    height="180px" 
-                    bgGradient="linear(to-tr, black, transparent)" 
-                    opacity="0.04" 
-                    borderRadius="full" 
-                  />
-                  <Box
-                    position="absolute"
-                    top="50%"
-                    right="-10px"
-                    width="20px"
-                    height="60%"
-                    bg="gray.50"
-                    transform="translateY(-50%)"
-                    borderLeftRadius="full"
-                  />
-                  
-                  {/* Header */}
-                  <Flex 
-                    mb={4}
-                    align="center"
-                    justify="space-between"
-                    position="relative"
-                    zIndex={1}
-                  >
-                    <HStack 
-                      spacing={3}
-                      position="relative"
-                    >
-                      <Box
-                        position="relative"
-                        bg="accent.500"
-                        w="32px"
-                        h="32px"
-                        borderRadius="md"
-                        display="flex"
-                        alignItems="center"
-                        justifyContent="center"
-                        boxShadow="0 2px 6px rgba(0,0,0,0.15)"
-                      >
-                        <Icon as={FiCalendar} color="white" boxSize={4} />
-                      </Box>
-                      <Heading 
-                        size="md" 
-                        fontWeight="700"
-                        letterSpacing="-0.02em"
-                        bgGradient="linear(to-r, accent.500, accent.700)"
-                        bgClip="text"
-                        position="relative"
-                        _before={{
-                          content: '""',
-                          position: 'absolute',
-                          bottom: '-4px',
-                          left: 0,
-                          width: '30px',
-                          height: '2px',
-                          bg: 'accent.500',
-                          borderRadius: 'full'
-                        }}
-                      >
-                        Featured Hackathons
-                      </Heading>
-                    </HStack>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      colorScheme="gray" 
-                      fontWeight="600"
-                      fontSize="sm"
-                      px={3}
-                      h="32px"
-                      rightIcon={<FiExternalLink size={14} />}
-                      as={RouterLink}
-                      to="/hackathons"
-                      _hover={{
-                        bg: 'gray.50'
-                      }}
-                    >
-                      View all
-                    </Button>
-                  </Flex>
-                  
-                  {/* Scrollable container */}
-                  <Box 
-                    overflowX="auto" 
-                    css={{
-                      '&::-webkit-scrollbar': {
-                        height: '6px',
-                      },
-                      '&::-webkit-scrollbar-track': {
-                        background: 'rgba(0,0,0,0.03)',
-                        borderRadius: '4px',
-                      },
-                      '&::-webkit-scrollbar-thumb': {
-                        background: 'rgba(0,0,0,0.12)',
-                        borderRadius: '4px',
-                      },
-                      'scrollbarWidth': 'thin',
-                      'scrollbarColor': 'rgba(0,0,0,0.12) rgba(0,0,0,0.03)',
-                    }}
-                    pb={1}
-                    mx={-1}
-                    px={1}
-                  >
-                    <Flex gap={4} pb={1}>
-                      {featuredHackathons.map(hackathon => (
-                        <Box 
-                          key={hackathon.id} 
-                          minW="320px" 
-                          maxW="320px"
-                          height="200px"
-                          bg="white"
-                          p={4}
-                          borderRadius="xl"
-                          boxShadow="rgba(0, 0, 0, 0.06) 0px 2px 4px, rgba(0, 0, 0, 0.05) 0px 0.5px 1px"
-                          position="relative"
-                          transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-                          overflow="hidden"
-                          display="flex"
-                          flexDirection="column"
-                          _hover={{
-                            transform: 'translateY(-4px) scale(1.02)',
-                            boxShadow: '0 12px 20px rgba(0,0,0,0.08)',
-                            "& .card-shine": {
-                              opacity: 1,
-                            }
-                          }}
-                        >
-                          {/* Decorative card elements */}
-                          <Box
-                            className="card-shine"
-                            position="absolute"
-                            top="-50%"
-                            left="-50%"
-                            width="200%"
-                            height="200%"
-                            bgGradient="linear(to-br, white, transparent)"
-                            opacity={0}
-                            transform="rotate(25deg)"
-                            pointerEvents="none"
-                            transition="opacity 0.5s"
-                            zIndex={0}
-                          />
-                          <Box 
-                            position="absolute" 
-                            top={0} 
-                            left={0} 
-                            right={0} 
-                            height="4px" 
-                            bgGradient="linear(to-r, accent.500, accent.700)"
-                            zIndex={1}
-                          />
-                          <Box 
-                            position="absolute" 
-                            top={2} 
-                            right={2}
-                            color="accent.500"
-                            zIndex={1}
-                          >
-                            <Icon as={FiStar} boxSize={4} />
-                          </Box>
-                          
-                          {/* Card content */}
-                          <HStack mb={2} position="relative" zIndex={1} spacing={3}>
-                            <Avatar 
-                              size="sm" 
-                              name={hackathon.organizer} 
-                              src={hackathon.profiles?.avatar_url || hackathon.logo}
-                              bg="gray.100"
-                              border="1px solid"
-                              borderColor="gray.100"
-                              borderRadius="md"
-                            />
-                            <Box>
-                              <Text fontWeight="600" fontSize="xs" fontFamily="Poppins">{hackathon.organizer}</Text>
-                              <Badge 
-                                colorScheme="purple" 
-                                fontSize="2xs"
-                                px={2}
-                                py={0.5}
-                                borderRadius="full"
-                                textTransform="capitalize"
-                                variant="subtle"
-                                boxShadow="inset 0 0 0 1px rgba(0,0,0,0.05)"
-                              >
-                                {hackathon.location}
-                              </Badge>
-                            </Box>
-                          </HStack>
-                          
-                          <Heading 
-                            as="h3" 
-                            size="sm" 
-                            mb={2} 
-                            lineHeight="1.3"
-                            noOfLines={2}
-                            fontWeight="700"
-                            fontFamily="Poppins"
-                            letterSpacing="-0.01em"
-                            position="relative"
-                            zIndex={1}
-                          >
-                            <Link 
-                              as={RouterLink} 
-                              to={`/hackathons/${hackathon.id}`} 
-                              color="gray.800"
-                              _hover={{ color: 'black', textDecoration: 'none' }}
-                            >
-                              {hackathon.title}
-                            </Link>
-                          </Heading>
-                          
-                          <Flex 
-                            justify="space-between" 
-                            mt="auto"
-                            pt={2} 
-                            borderTop="1px solid" 
-                            borderColor="gray.100"
-                            position="relative"
-                            zIndex={1}
-                          >
-                            <Flex align="center" color="gray.700" fontSize="xs" fontWeight="600">
-                              <Icon as={FiCalendar} mr={1} color="accent.500" />
-                              <Text noOfLines={1}>{hackathon.startDate}</Text>
-                            </Flex>
-                            <Flex align="center" color="gray.700" fontSize="xs" fontWeight="600">
-                              <Icon as={FiAward} mr={1} color="purple.500" />
-                              <Text noOfLines={1}>{hackathon.prizes.split(' ')[0]}</Text>
-                            </Flex>
-                          </Flex>
-                        </Box>
-                      ))}
-                    </Flex>
-                  </Box>
-                </Box>
-              )}
-              
-              {/* All Hackathons */}
-              <Box>
-                <Flex 
-                  mb={4}
-                  direction={{ base: 'column', md: 'row' }}
-                  justify="space-between"
-                  align={{ base: 'flex-start', md: 'center' }}
-                >
-                  <HStack mb={{ base: 3, md: 0 }}>
-                    <Icon as={FiCornerDownRight} color="accent.500" boxSize={5} />
-                    <Heading 
-                      size="md"
-                      fontWeight="700"
-                      letterSpacing="-0.01em"
-                    >
-                      All Hackathons
-                    </Heading>
-                  </HStack>
-                  
-                  {/* Filter by location or date range could go here */}
-                </Flex>
-                
-                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={6}>
-                  {dbHackathons.map(hackathon => (
-                    <Box
-                      key={hackathon.id}
-                      bg="white"
-                      p={3}
-                      borderRadius="lg"
-                      boxShadow="sm"
-                      border="1px solid"
-                      borderColor="gray.100"
-                      transition="all 0.2s"
-                      position="relative"
-                      overflow="hidden"
-                      height="190px"
-                      display="flex"
-                      flexDirection="column"
-                      _hover={{
-                        transform: 'translateY(-3px)',
-                        boxShadow: 'md',
-                        borderColor: 'gray.200'
-                      }}
-                    >
-                      <HStack mb={2} spacing={2}>
-                        <Avatar 
-                          size="sm" 
-                          name={hackathon.organizer} 
-                          src={hackathon.profiles?.avatar_url || hackathon.logo} 
-                          borderRadius="md"
-                          bg="gray.100"
-                        />
-                        <Box>
-                          <Text fontWeight="600" fontSize="xs" fontFamily="Poppins">{hackathon.organizer}</Text>
-                          <Badge colorScheme="purple" fontSize="2xs" py={0.5} px={1.5}>
-                            {hackathon.location}
-                          </Badge>
-                        </Box>
-                      </HStack>
-                      
-                      <Heading 
-                        as="h3" 
-                        size="sm" 
-                        mb={1}
-                        lineHeight="1.2"
-                        noOfLines={2}
-                        fontWeight="700"
-                        fontFamily="Poppins"
-                        letterSpacing="-0.01em"
-                      >
-                        <Link 
-                          as={RouterLink} 
-                          to={`/hackathons/${hackathon.id}`} 
-                          color="gray.800"
-                          _hover={{ color: 'black', textDecoration: 'none' }}
-                        >
-                          {hackathon.title}
-                        </Link>
-                      </Heading>
-                      
-                      <Text 
-                        color="gray.600" 
-                        fontSize="xs" 
-                        mb={2} 
-                        noOfLines={2}
-                        fontWeight="400"
-                        fontFamily="Poppins"
-                        lineHeight="1.5"
-                      >
-                        {hackathon.description}
-                      </Text>
-                      
-                      <Flex 
-                        justify="space-between" 
-                        mt="auto" 
-                        pt={1.5} 
-                        borderTop="1px solid" 
-                        borderColor="gray.100"
-                      >
-                        <HStack color="gray.500" fontSize="xs" spacing={1}>
-                          <FiCalendar size={12} />
-                          <Text fontFamily="Poppins" fontWeight="500">{hackathon.startDate}</Text>
-                        </HStack>
-                        <HStack color="accent.500" fontSize="xs" spacing={1}>
-                          <FiAward size={12} />
-                          <Text fontFamily="Poppins" fontWeight="400">{typeof hackathon.prizes === 'string' ? hackathon.prizes.split(' ')[0] : hackathon.prizes}</Text>
-                        </HStack>
-                      </Flex>
-                    </Box>
-                  ))}
-                </SimpleGrid>
-              </Box>
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
-        
-        {/* Join as Developer or Project Section */}
-        <Box 
-          bg="transparent" 
-          borderRadius="lg" 
-          overflow="hidden"
-          mb={6}
-          maxW={{ base: "full", md: "800px" }}
-          mx="auto"
-        >
-          <Flex 
-            direction={{ base: 'column', md: 'row' }} 
-            justify="center"
-            align="stretch"
-            gap={4}
-          >
-            <Flex 
-              bg="white" 
-              p={4}
-              flex="1"
-              direction="row"
-              align="center"
-              justify="center"
-              borderRadius="lg"
-              borderWidth="1px"
-              borderColor="gray.100"
-              boxShadow="sm"
-              position="relative"
-              transition="all 0.2s"
-              overflow="hidden"
-              _hover={{
-                boxShadow: "md",
-                transform: "translateY(-2px)",
-                borderColor: "gray.200"
-              }}
-              _before={{
-                content: '""',
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: '3px',
-                bg: 'black',
-              }}
-            >
-              <Flex 
-                w="30px" 
-                h="30px" 
-                bg="black" 
-                color="white" 
-                align="center" 
-                justify="center" 
-                borderRadius="md"
-                mr={3}
-                boxShadow="sm"
-              >
-                <Icon as={FiUsers} boxSize={4} />
-              </Flex>
-              <Box flex="1">
-                <Heading size="sm" fontWeight="700" mb={0.5}>For Developers</Heading>
-                <Text fontSize="xs" color="gray.600" mb={2}>
-                  Find high-paying Cardano opportunities
-                </Text>
-                <Button 
-                  as={RouterLink} 
-                  to="/developer-signup" 
-                  bg="black"
-                  color="white"
-                  _hover={{ 
-                    bg: "gray.800",
-                    transform: "translateY(-1px)"
-                  }}
-                  _active={{ bg: "gray.900" }}
-                  size="xs"
-                  h="28px"
-                  px={3}
-                  rightIcon={<FiExternalLink size={12} />}
-                  boxShadow="sm"
-                  transition="all 0.2s"
-                >
-                  Join as Developer
-                </Button>
-              </Box>
-            </Flex>
-            
-            <Flex 
-              bg="white" 
-              p={4}
-              flex="1"
-              direction="row"
-              align="center"
-              justify="center"
-              borderRadius="lg"
-              borderWidth="1px"
-              borderColor="gray.100"
-              boxShadow="sm"
-              position="relative"
-              transition="all 0.2s"
-              overflow="hidden"
-              _hover={{
-                boxShadow: "md",
-                transform: "translateY(-2px)",
-                borderColor: "gray.200"
-              }}
-              _before={{
-                content: '""',
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: '3px',
-                bg: 'accent.500',
-              }}
-            >
-              <Flex 
-                w="30px" 
-                h="30px" 
-                bg="accent.500" 
-                color="white" 
-                align="center" 
-                justify="center" 
-                borderRadius="md"
-                mr={3}
-                boxShadow="sm"
-              >
-                <Icon as={FiHeadphones} boxSize={4} />
-              </Flex>
-              <Box flex="1">
-                <Heading size="sm" fontWeight="700" mb={0.5}>For Projects</Heading>
-                <Text fontSize="xs" color="gray.600" mb={2}>
-                  Hire top Cardano developers
-                </Text>
-                <Button 
-                  as={RouterLink} 
-                  to="/post-job" 
-                  bg="accent.500"
-                  color="white"
-                  _hover={{ 
-                    bg: 'accent.600',
-                    transform: "translateY(-1px)"
-                  }}
-                  _active={{ bg: "accent.700" }}
-                  size="xs"
-                  h="28px"
-                  px={3}
-                  rightIcon={<FiExternalLink size={12} />}
-                  boxShadow="sm"
-                  transition="all 0.2s"
-                >
-                  Post a Bounty
-                </Button>
-              </Box>
-            </Flex>
-          </Flex>
-        </Box>
+              <Text fontFamily="heading" fontWeight={700} fontSize="2xl" color="cardano" letterSpacing="-0.03em">{m.title}</Text>
+              <Text color="muted">{m.body}</Text>
+            </Stack>
+          ))}
+        </SimpleGrid>
+      </Container>
+
+      {/* For posters */}
+      <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 14, md: 24 }}>
+        <Stack bg="cardano" color="white" p={{ base: 8, md: 14 }} borderRadius="3xl" spacing={6} align={{ base: 'flex-start', md: 'center' }} textAlign={{ base: 'left', md: 'center' }}>
+          <Heading as="h2" color="white" fontSize={{ base: '3xl', md: '5xl' }}>Got work that needs doing?</Heading>
+          <Text fontSize="lg" maxW="50ch" opacity={0.9}>
+            Describe it, set a reward of 2 ADA or more and a deadline, and sign one transaction. Builders see the locked
+            amount on your card.
+          </Text>
+          <Button as={RouterLink} to="/post-bounty" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>
+            Post a bounty
+          </Button>
+        </Stack>
       </Container>
     </Box>
   );
 };
 
-// Bounty Card Component
-interface BountyCardProps {
-  bounty: Bounty;
-  featured?: boolean;
-}
-
-const BountyCard = ({ bounty, featured = false }: BountyCardProps) => {
-  // Safely determine display name and avatar with fallbacks
-  const displayName = bounty.profiles && typeof bounty.profiles === 'object'
-    ? (bounty.profiles.full_name || bounty.profiles.username || bounty.company)
-    : bounty.company;
-  
-  const avatarUrl = bounty.profiles && typeof bounty.profiles === 'object'
-    ? (bounty.profiles.avatar_url || bounty.logo)
-    : bounty.logo;
-    
-  const isProfileAvatar = bounty.profiles && typeof bounty.profiles === 'object'
-    ? !!bounty.profiles.avatar_url
-    : false;
-  
-  return (
-    <Box
-      as={RouterLink}
-      to={`/bounties/${bounty.id}`}
-      bg="white"
-      p={featured ? 5 : 3}
-      borderRadius="lg"
-      boxShadow={featured ? 
-        '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' : 
-        '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)'}
-      border="1px solid"
-      borderColor={featured ? 'black' : 'gray.100'}
-      transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-      position="relative"
-      overflow="hidden"
-      height={featured ? "auto" : "190px"}
-      display="flex"
-      flexDirection="column"
-      cursor="pointer"
-      textDecoration="none"
-      _hover={{
-        transform: 'translateY(-4px)',
-        boxShadow: featured ? 
-          '0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.1)' : 
-          '0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-        borderColor: featured ? 'black' : 'gray.200',
-        textDecoration: 'none'
-      }}
-      _focus={{
-        outline: '2px solid',
-        outlineColor: 'blue.500',
-        outlineOffset: '2px'
-      }}
-    >
-      {featured && (
-        <Box
-          position="absolute"
-          top={0}
-          right={0}
-          bg="black"
-          color="white"
-          fontSize="xs"
-          fontWeight="600"
-          fontFamily="Poppins"
-          px={2}
-          py={1}
-          borderBottomLeftRadius="md"
-        >
-          FEATURED
-        </Box>
-      )}
-      
-      <HStack mb={2} spacing={2}>
-        <Avatar 
-          size={featured ? "md" : "sm"} 
-          name={displayName}
-          src={avatarUrl}
-          bg="gray.100"
-          border="1px solid"
-          borderColor="gray.100"
-          borderRadius={isProfileAvatar ? "full" : "md"}
-        />
-        <Box>
-          <Text fontWeight="600" fontSize="xs" fontFamily="Poppins">
-            {displayName}
-          </Text>
-          <Badge 
-            colorScheme={getBadgeColor(bounty.difficulty)} 
-            fontSize="2xs"
-            px={2}
-            py={0.5}
-            borderRadius="full"
-            textTransform="capitalize"
-            variant="subtle"
-            boxShadow="inset 0 0 0 1px rgba(0,0,0,0.05)"
-          >
-            {bounty.difficulty}
-          </Badge>
-        </Box>
-      </HStack>
-      
-      <Heading 
-        as="h3" 
-        size={featured ? "md" : "sm"} 
-        mb={2}
-        lineHeight="1.2"
-        noOfLines={2}
-        fontWeight="700"
-        fontFamily="Poppins"
-        letterSpacing="-0.01em"
-          color="gray.800"
-        >
-          {bounty.title}
-      </Heading>
-      
-      {featured ? (
-        <Text 
-          color="gray.600" 
-          fontSize="sm" 
-          mb={3} 
-          noOfLines={2}
-          fontWeight="400"
-          fontFamily="Poppins"
-          lineHeight="1.6"
-        >
-          {bounty.description}
-        </Text>
-      ) : (
-        <Text 
-          color="gray.600" 
-          fontSize="xs" 
-          mb={2} 
-          noOfLines={2}
-          fontWeight="400"
-          fontFamily="Poppins"
-          lineHeight="1.5"
-        >
-          {bounty.description}
-        </Text>
-      )}
-      
-      {featured && (
-        <HStack mt={2} mb={3} flexWrap="wrap" spacing={1}>
-          {bounty.tags.map((tag: string) => (
-            <Badge 
-              key={tag}
-              bg="gray.100"
-              color="gray.800"
-              variant="subtle" 
-              fontSize="xs"
-              px={2}
-              py={1}
-              fontFamily="Poppins"
-              fontWeight="500"
-              borderRadius="full"
-            >
-              {tag}
-            </Badge>
-          ))}
-        </HStack>
-      )}
-      
-      <Flex 
-        justify="space-between" 
-        mt="auto" 
-        pt={featured ? 2 : 1.5} 
-        borderTop="1px solid" 
-        borderColor="gray.100"
-      >
-        <HStack color="gray.500" fontSize={featured ? "sm" : "xs"} spacing={1}>
-          <FiDollarSign size={featured ? 14 : 12} />
-          {bounty.paymentAmount > 0 ? (
-            <AdaPrice 
-              amount={bounty.paymentAmount} 
-              size={featured ? "sm" : "xs"}
-              color="gray.500"
-              fontWeight="500"
-            />
-          ) : (
-            <Text fontFamily="Poppins" fontWeight="500">
-              {featured ? bounty.payment : bounty.payment.split(' ')[0]}
-            </Text>
-          )}
-        </HStack>
-        <HStack color="gray.500" fontSize={featured ? "sm" : "xs"} spacing={1}>
-          <FiClock size={featured ? 14 : 12} />
-          <Text fontFamily="Poppins" fontWeight="400">{bounty.deadline}</Text>
-        </HStack>
-      </Flex>
-    </Box>
-  );
-};
-
-// Hackathon Card Component
-interface HackathonCardProps {
-  hackathon: Hackathon;
-  featured?: boolean;
-}
-
-const HackathonCard = ({ hackathon, featured = false }: HackathonCardProps) => {
-  return (
-    <Box
-      bg="white"
-      p={6}
-      borderRadius="xl"
-      boxShadow={featured ? 
-        '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' : 
-        '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)'}
-      border="1px solid"
-      borderColor={featured ? 'accent.200' : 'gray.100'}
-      transition="all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-      position="relative"
-      overflow="hidden"
-      cursor="pointer"
-      _hover={{
-        transform: 'translateY(-7px)',
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
-      }}
-    >
-      {/* Clickable overlay that covers everything except the buttons */}
-      <Box
-        as={RouterLink}
-        to={`/hackathons/${hackathon.id}`}
-        position="absolute"
-        top={0}
-        left={0}
-        right={0}
-        bottom="60px" // Leave space for buttons
-        zIndex={1}
-        _hover={{ textDecoration: 'none' }}
-        _focus={{
-          outline: '2px solid',
-          outlineColor: 'blue.500',
-          outlineOffset: '2px'
-        }}
-      />
-      
-      {featured && (
-        <Box
-          position="absolute"
-          top={0}
-          right={0}
-          bg="accent.500"
-          color="white"
-          fontSize="xs"
-          fontWeight="bold"
-          px={2}
-          py={1}
-          borderBottomLeftRadius="md"
-          zIndex={2}
-        >
-          FEATURED
-        </Box>
-      )}
-      
-      <HStack spacing={4} mb={4}>
-        <Avatar 
-          size="lg" 
-          name={hackathon.organizer} 
-          src={hackathon.profiles?.avatar_url || hackathon.logo} 
-          bg="gray.100" 
-          p={1}
-        />
-        <Box>
-          <Heading 
-            as="h3" 
-            size="md" 
-            mb={1}
-            noOfLines={2}
-          >
-            {hackathon.title}
-          </Heading>
-          <Text color="gray.600" fontWeight="medium" fontSize="sm">
-            by {hackathon.profiles?.full_name || hackathon.organizer}
-          </Text>
-        </Box>
-      </HStack>
-      
-      <Text color="gray.700" fontSize="md" mb={4}>
-        {hackathon.description}
-      </Text>
-      
-      <Grid templateColumns="1fr 1fr" gap={4} mb={4}>
-        <Box>
-          <Text fontSize="sm" color="gray.500">Date</Text>
-          <HStack color="gray.700" fontSize="sm">
-            <FiCalendar />
-            <Text>{hackathon.startDate} - {hackathon.endDate}</Text>
-          </HStack>
-        </Box>
-        
-        <Box>
-          <Text fontSize="sm" color="gray.500">Location</Text>
-          <HStack color="gray.700" fontSize="sm">
-            <FiMapPin />
-            <Text>{hackathon.location}</Text>
-          </HStack>
-        </Box>
-        
-        <Box>
-          <Text fontSize="sm" color="gray.500">Prizes</Text>
-          <HStack color="accent.600" fontSize="sm" fontWeight="bold">
-            <FiAward />
-            <Text>{hackathon.prizes}</Text>
-          </HStack>
-        </Box>
-        
-        <Box>
-          <Text fontSize="sm" color="gray.500">Participants</Text>
-          <HStack color="gray.700" fontSize="sm">
-            <FiUsers />
-            <Text>{hackathon.participants}</Text>
-          </HStack>
-        </Box>
-      </Grid>
-      
-      <HStack mt={2} mb={4} flexWrap="wrap">
-        {hackathon.tags.map((tag: string) => (
-          <Badge 
-            key={tag}
-            bg="gray.100" 
-            color="gray.800"
-            variant="subtle" 
-            px={2}
-            py={1}
-            borderRadius="full"
-          >
-            {tag}
-          </Badge>
-        ))}
-      </HStack>
-      
-      <Flex justify="space-between" mt="auto" pt={3} borderTop="1px solid" borderColor="gray.100" position="relative" zIndex={3}>
-        <HStack>
-          <Button 
-            as="a" 
-            href={hackathon.link} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            size="sm" 
-            colorScheme="gray" 
-            variant="outline"
-            leftIcon={<FiExternalLink />}
-          >
-            Register
-          </Button>
-        </HStack>
-        <HStack>
-          <Button 
-            as={RouterLink} 
-            to={`/hackathons/${hackathon.id}`}
-            size="sm" 
-            variant="ghost" 
-            colorScheme="gray"
-          >
-            View Details
-          </Button>
-        </HStack>
-      </Flex>
-    </Box>
-  );
-};
-
-// Helper function for badge colors
-const getBadgeColor = (difficulty: string): string => {
-  switch (difficulty) {
-    case 'Beginner':
-      return 'green';
-    case 'Intermediate':
-      return 'blue';
-    case 'Advanced':
-      return 'purple';
-    case 'Expert':
-      return 'red';
-    default:
-      return 'gray';
-  }
-};
-
-// Create the StatBox component
-interface StatBoxProps {
-  label: string;
-  value: string;
-  icon: React.ElementType;
-  trend: string;
-  color: string;
-  borderColor: string;
-}
-
-const StatBox = ({ label, value, icon, trend, color, borderColor }: StatBoxProps) => (
-  <Box 
-    position="relative"
-    borderLeft="3px solid"
-    borderColor={borderColor}
-    pl={4}
-    py={1}
-    _hover={{ transform: "translateY(-2px)" }}
-    transition="transform 0.3s ease"
-  >
-    <HStack mb={1} spacing={2}>
-      <Icon as={icon} color={color} boxSize={5} />
-      <Text 
-        fontSize="sm" 
-        color="gray.500" 
-        fontWeight="600"
-        letterSpacing="0.3px"
-      >
-        {label}
-      </Text>
-    </HStack>
-    
-    <Flex align="baseline">
-      <Heading 
-        size="xl" 
-        fontWeight="800" 
-        color="gray.800" 
-        lineHeight="1"
-        mr={2}
-        letterSpacing="-0.02em"
-      >
-        {value}
-      </Heading>
-      <Text 
-        color="green.500" 
-        fontSize="sm" 
-        fontWeight="700" 
-        bg={`${color}10`}
-        px={2}
-        py={0.5}
-        borderRadius="full"
-      >
-        {trend}
-      </Text>
-    </Flex>
-  </Box>
-);
-
-export default HomePage; 
+export default HomePage;

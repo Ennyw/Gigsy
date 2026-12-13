@@ -50,7 +50,7 @@ import {
 } from 'react-icons/fi';
 import { Profile } from '../supabase/profiles';
 import { parseCVFile, mergeCVDataWithProfile, ParsedCVData } from '../services/cvParser';
-import { uploadCVFile } from '../supabase/storage';
+import { uploadCVFile, getCVDownloadUrl, downloadCVFile } from '../supabase/storage';
 
 interface CVSectionProps {
   profile: Profile;
@@ -177,10 +177,11 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
     setIsParsing(true);
     setParseProgress(0);
     
+    let fileUrl: string | null = null;
     try {
       // Step 1: Upload file to Supabase storage
       setParseProgress(20);
-      const fileUrl = await uploadCVFile(profile.user_id, file);
+      fileUrl = await uploadCVFile(profile.user_id, file);
       
       if (!fileUrl) {
         throw new Error('Failed to upload file to storage');
@@ -244,9 +245,9 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
     } catch (error) {
       console.error('Error uploading/parsing CV:', error);
       
-      // Still try to upload the file even if parsing fails
+      // Keep the uploaded file even if parsing fails (upload only if it hadn't happened yet)
       try {
-        const fileUrl = await uploadCVFile(profile.user_id, file);
+        fileUrl = fileUrl ?? (await uploadCVFile(profile.user_id, file));
         
         if (fileUrl) {
           await onUpdateProfile({
@@ -445,17 +446,17 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
       <VStack spacing={6} align="stretch">
         {/* Header */}
         <HStack justify="space-between" align="center">
-          <Heading size="lg" color="black" fontWeight="700">
+          <Heading size="lg" color="navy" fontWeight="700">
             CV / Resume
           </Heading>
           {isEditing && (
-            <HStack spacing={0} bg="gray.100" borderRadius="lg" p={1}>
+            <HStack spacing={0} bg="board" borderRadius="lg" p={1}>
               <Button
                 size="sm"
                 variant={activeTab === 'upload' ? 'solid' : 'ghost'}
                 onClick={() => setActiveTab('upload')}
                 bg={activeTab === 'upload' ? 'white' : 'transparent'}
-                color="black"
+                color="navy"
                 fontWeight="500"
                 borderRadius="md"
                 _hover={{ bg: activeTab === 'upload' ? 'white' : 'gray.200' }}
@@ -468,7 +469,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                 variant={activeTab === 'create' ? 'solid' : 'ghost'}
                 onClick={() => setActiveTab('create')}
                 bg={activeTab === 'create' ? 'white' : 'transparent'}
-                color="black"
+                color="navy"
                 fontWeight="500"
                 borderRadius="md"
                 _hover={{ bg: activeTab === 'create' ? 'white' : 'gray.200' }}
@@ -486,7 +487,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
             bg="white"
             borderRadius="xl"
             border="1px solid"
-            borderColor="gray.200"
+            borderColor="line"
             overflow="hidden"
           >
             <Box p={6}>
@@ -496,15 +497,15 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                     <HStack>
                       <Box
                         p={2}
-                        bg="gray.100"
+                        bg="board"
                         borderRadius="lg"
                       >
-                        <FiFileText size={20} color="black" />
+                        <FiFileText size={20} color="navy" />
                       </Box>
                       <VStack align="start" spacing={0}>
-                        <Text fontWeight="600" color="black">{profile.cv_file_name}</Text>
+                        <Text fontWeight="600" color="navy">{profile.cv_file_name}</Text>
                         {profile.cv_content && (
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="muted">
                             {[
                               profile.cv_content.experience?.length && `${profile.cv_content.experience.length} experience(s)`,
                               profile.cv_content.education?.length && `${profile.cv_content.education.length} education(s)`,
@@ -514,7 +515,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                         )}
                         {/* Show warning if file seems too small */}
                         {profile.cv_file_url && (
-                          <Text fontSize="xs" color="orange.500" fontStyle="italic">
+                          <Text fontSize="xs" color="cardano" fontStyle="italic">
                             {profile.cv_file_name?.toLowerCase().endsWith('.docx') && 
                              'If AI parsing fails, the file may need to be re-uploaded'}
                           </Text>
@@ -525,11 +526,12 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                       <Button
                         size="sm"
                         leftIcon={<FiDownload />}
-                        as={Link}
-                        href={profile.cv_file_url}
-                        target="_blank"
-                        isExternal
-                        bg="black"
+                        onClick={async () => {
+                          if (!profile.cv_file_url) return;
+                          const url = await getCVDownloadUrl(profile.cv_file_url);
+                          if (url) window.open(url, '_blank', 'noopener');
+                        }}
+                        bg="navy"
                         color="white"
                         _hover={{ bg: "gray.800" }}
                         borderRadius="lg"
@@ -548,8 +550,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                           try {
                             // Fetch the file from the URL
                             setParseProgress(20);
-                            const response = await fetch(profile.cv_file_url);
-                            const blob = await response.blob();
+                            const blob = await downloadCVFile(profile.cv_file_url);
                             
                             // Determine correct MIME type based on file extension
                             const fileName = profile.cv_file_name || 'cv.pdf';
@@ -618,9 +619,9 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                         }}
                         isDisabled={isUploading || isParsing}
                         bg="white"
-                        color="black"
+                        color="navy"
                         border="1px solid"
-                        borderColor="gray.300"
+                        borderColor="line"
                         _hover={{ bg: "gray.50" }}
                         borderRadius="lg"
                       >
@@ -641,9 +642,9 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                         }}
                         isDisabled={isUploading || isParsing}
                         bg="white"
-                        color="black"
+                        color="navy"
                         border="1px solid"
-                        borderColor="gray.300"
+                        borderColor="line"
                         _hover={{ bg: "gray.50" }}
                         borderRadius="lg"
                       >
@@ -656,12 +657,12 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                   {isParsing && (
                     <Box w="full">
                       <HStack justify="space-between" mb={2}>
-                        <Text fontSize="sm" color="black" fontWeight="500">
+                        <Text fontSize="sm" color="navy" fontWeight="500">
                           {parseProgress < 40 ? 'Uploading file...' :
                            parseProgress < 80 ? 'Analyzing CV with AI...' :
                            parseProgress < 100 ? 'Updating profile...' : 'Complete!'}
                         </Text>
-                        <Text fontSize="sm" color="gray.600">{parseProgress}%</Text>
+                        <Text fontSize="sm" color="muted">{parseProgress}%</Text>
                       </HStack>
                       <Progress value={parseProgress} colorScheme="blackAlpha" size="sm" borderRadius="full" />
                     </Box>
@@ -684,12 +685,12 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                 >
                   {isUploading || isParsing ? (
                     <VStack spacing={4}>
-                      <Spinner size="lg" color="black" />
+                      <Spinner size="lg" color="navy" />
                       <VStack spacing={2}>
-                        <Text fontSize="lg" fontWeight="600" color="black">
+                        <Text fontSize="lg" fontWeight="600" color="navy">
                           {isParsing ? 'Analyzing your CV...' : 'Uploading your CV...'}
                         </Text>
-                        <Text fontSize="sm" color="gray.600">
+                        <Text fontSize="sm" color="muted">
                           {parseProgress < 40 ? 'Uploading file to server' :
                            parseProgress < 80 ? 'Extracting information with AI' :
                            parseProgress < 100 ? 'Updating your profile' : 'Complete!'}
@@ -705,23 +706,23 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                     <VStack spacing={4}>
                       <Box
                         p={3}
-                        bg="gray.100"
+                        bg="board"
                         borderRadius="full"
                       >
-                        <FiUpload size={32} color="black" />
+                        <FiUpload size={32} color="navy" />
                       </Box>
                       <VStack spacing={2}>
-                        <Text fontSize="lg" fontWeight="600" color="black">
+                        <Text fontSize="lg" fontWeight="600" color="navy">
                           Drop your CV here or click to browse
                         </Text>
-                        <Text fontSize="sm" color="gray.600">
+                        <Text fontSize="sm" color="muted">
                           Supports PDF, DOC, DOCX (max 5MB)
                         </Text>
                         <HStack spacing={2} mt={2}>
                           <Box
                             px={3}
                             py={1}
-                            bg="black"
+                            bg="navy"
                             borderRadius="full"
                           >
                             <HStack spacing={1}>
@@ -731,7 +732,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                               </Text>
                             </HStack>
                           </Box>
-                          <Text fontSize="xs" color="gray.500">
+                          <Text fontSize="xs" color="muted">
                             Automatically extracts and organizes your CV information
                           </Text>
                         </HStack>
@@ -760,11 +761,11 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               bg="white"
               borderRadius="xl"
               border="1px solid"
-              borderColor="gray.200"
+              borderColor="line"
               overflow="hidden"
             >
-              <Box p={6} borderBottom="1px solid" borderColor="gray.100">
-                <Heading size="md" color="black" fontWeight="600">Professional Summary</Heading>
+              <Box p={6} borderBottom="1px solid" borderColor="line">
+                <Heading size="md" color="navy" fontWeight="600">Professional Summary</Heading>
               </Box>
               <Box p={6}>
                 <Textarea
@@ -774,9 +775,9 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                   rows={4}
                   borderRadius="lg"
                   border="1px solid"
-                  borderColor="gray.200"
+                  borderColor="line"
                   bg="white"
-                  color="black"
+                  color="navy"
                   _placeholder={{ color: "gray.500" }}
                   _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                 />
@@ -788,17 +789,17 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               bg="white"
               borderRadius="xl"
               border="1px solid"
-              borderColor="gray.200"
+              borderColor="line"
               overflow="hidden"
             >
-              <Box p={6} borderBottom="1px solid" borderColor="gray.100">
+              <Box p={6} borderBottom="1px solid" borderColor="line">
                 <HStack justify="space-between">
-                  <Heading size="md" color="black" fontWeight="600">Work Experience</Heading>
+                  <Heading size="md" color="navy" fontWeight="600">Work Experience</Heading>
                   <Button 
                     leftIcon={<FiPlus />} 
                     size="sm" 
                     onClick={addExperience}
-                    bg="black"
+                    bg="navy"
                     color="white"
                     _hover={{ bg: "gray.800" }}
                     borderRadius="lg"
@@ -810,16 +811,16 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               <Box p={6}>
                 <VStack spacing={4} align="stretch">
                   {cvContent.experience?.map((exp) => (
-                    <Box key={exp.id} p={4} border="1px solid" borderColor="gray.200" borderRadius="lg" bg="gray.50">
+                    <Box key={exp.id} p={4} border="1px solid" borderColor="line" borderRadius="lg" bg="board">
                       <HStack justify="space-between" align="start">
                         <VStack align="start" spacing={1} flex={1}>
-                          <Text fontWeight="600" fontSize="lg" color="black">{exp.title}</Text>
-                          <Text color="gray.700" fontWeight="500">{exp.company}</Text>
-                          {exp.location && <Text fontSize="sm" color="gray.600">{exp.location}</Text>}
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontWeight="600" fontSize="lg" color="navy">{exp.title}</Text>
+                          <Text color="navy" fontWeight="500">{exp.company}</Text>
+                          {exp.location && <Text fontSize="sm" color="muted">{exp.location}</Text>}
+                          <Text fontSize="sm" color="muted">
                             {formatDate(exp.startDate)} - {exp.current ? 'Present' : formatDate(exp.endDate || '')}
                           </Text>
-                          <Text fontSize="sm" mt={2} color="gray.700">{exp.description}</Text>
+                          <Text fontSize="sm" mt={2} color="navy">{exp.description}</Text>
                         </VStack>
                         <HStack>
                           <IconButton
@@ -829,7 +830,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                             onClick={() => editExperience(exp)}
                             bg="white"
                             border="1px solid"
-                            borderColor="gray.300"
+                            borderColor="line"
                             _hover={{ bg: "gray.100" }}
                           />
                           <IconButton
@@ -849,7 +850,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                   ))}
                   {(!cvContent.experience || cvContent.experience.length === 0) && (
                     <Center py={8}>
-                      <Text color="gray.500">No work experience added yet</Text>
+                      <Text color="muted">No work experience added yet</Text>
                     </Center>
                   )}
                 </VStack>
@@ -857,15 +858,15 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
             </Box>
 
             {/* Education Section */}
-            <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" overflow="hidden">
-              <Box p={6} borderBottom="1px solid" borderColor="gray.200">
+            <Box bg="white" border="1px solid" borderColor="line" borderRadius="lg" overflow="hidden">
+              <Box p={6} borderBottom="1px solid" borderColor="line">
                 <HStack justify="space-between">
-                  <Heading size="md" color="black">Education</Heading>
+                  <Heading size="md" color="navy">Education</Heading>
                   <Button 
                     leftIcon={<FiPlus />} 
                     size="sm" 
                     onClick={addEducation}
-                    bg="black"
+                    bg="navy"
                     color="white"
                     _hover={{ bg: "gray.800" }}
                     borderRadius="lg"
@@ -877,16 +878,16 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               <Box p={6}>
                 <VStack spacing={4} align="stretch">
                   {cvContent.education?.map((edu) => (
-                    <Box key={edu.id} p={4} border="1px solid" borderColor="gray.200" borderRadius="lg" bg="gray.50">
+                    <Box key={edu.id} p={4} border="1px solid" borderColor="line" borderRadius="lg" bg="board">
                       <HStack justify="space-between" align="start">
                         <VStack align="start" spacing={1} flex={1}>
-                          <Text fontWeight="600" fontSize="lg" color="black">{edu.degree}</Text>
-                          <Text color="gray.700" fontWeight="500">{edu.institution}</Text>
-                          {edu.location && <Text fontSize="sm" color="gray.600">{edu.location}</Text>}
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontWeight="600" fontSize="lg" color="navy">{edu.degree}</Text>
+                          <Text color="navy" fontWeight="500">{edu.institution}</Text>
+                          {edu.location && <Text fontSize="sm" color="muted">{edu.location}</Text>}
+                          <Text fontSize="sm" color="muted">
                             {formatDate(edu.startDate)} - {edu.current ? 'Present' : formatDate(edu.endDate || '')}
                           </Text>
-                          {edu.description && <Text fontSize="sm" mt={2} color="gray.700">{edu.description}</Text>}
+                          {edu.description && <Text fontSize="sm" mt={2} color="navy">{edu.description}</Text>}
                         </VStack>
                         <HStack>
                           <IconButton
@@ -896,7 +897,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                             onClick={() => editEducation(edu)}
                             bg="white"
                             border="1px solid"
-                            borderColor="gray.300"
+                            borderColor="line"
                             _hover={{ bg: "gray.100" }}
                           />
                           <IconButton
@@ -916,7 +917,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                   ))}
                   {(!cvContent.education || cvContent.education.length === 0) && (
                     <Center py={8}>
-                      <Text color="gray.500">No education added yet</Text>
+                      <Text color="muted">No education added yet</Text>
                     </Center>
                   )}
                 </VStack>
@@ -924,15 +925,15 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
             </Box>
 
             {/* Certifications Section */}
-            <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" overflow="hidden">
-              <Box p={6} borderBottom="1px solid" borderColor="gray.200">
+            <Box bg="white" border="1px solid" borderColor="line" borderRadius="lg" overflow="hidden">
+              <Box p={6} borderBottom="1px solid" borderColor="line">
                 <HStack justify="space-between">
-                  <Heading size="md" color="black">Certifications</Heading>
+                  <Heading size="md" color="navy">Certifications</Heading>
                   <Button 
                     leftIcon={<FiPlus />} 
                     size="sm" 
                     onClick={addCertification}
-                    bg="black"
+                    bg="navy"
                     color="white"
                     _hover={{ bg: "gray.800" }}
                     borderRadius="lg"
@@ -944,20 +945,20 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               <Box p={6}>
                 <VStack spacing={4} align="stretch">
                   {cvContent.certifications?.map((cert) => (
-                    <Box key={cert.id} p={4} border="1px solid" borderColor="gray.200" borderRadius="lg" bg="gray.50">
+                    <Box key={cert.id} p={4} border="1px solid" borderColor="line" borderRadius="lg" bg="board">
                       <HStack justify="space-between" align="start">
                         <VStack align="start" spacing={1} flex={1}>
-                          <Text fontWeight="600" fontSize="lg" color="black">{cert.name}</Text>
-                          <Text color="gray.700" fontWeight="500">{cert.issuer}</Text>
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontWeight="600" fontSize="lg" color="navy">{cert.name}</Text>
+                          <Text color="navy" fontWeight="500">{cert.issuer}</Text>
+                          <Text fontSize="sm" color="muted">
                             Issued: {formatDate(cert.date)}
                             {cert.expiryDate && ` • Expires: ${formatDate(cert.expiryDate)}`}
                           </Text>
                           {cert.credentialId && (
-                            <Text fontSize="sm" color="gray.600">ID: {cert.credentialId}</Text>
+                            <Text fontSize="sm" color="muted">ID: {cert.credentialId}</Text>
                           )}
                           {cert.url && (
-                            <Link href={cert.url} isExternal color="blue.500" fontSize="sm">
+                            <Link href={cert.url} isExternal color="cardano" fontSize="sm">
                               View Credential <FiExternalLink style={{ display: 'inline' }} />
                             </Link>
                           )}
@@ -970,7 +971,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                             onClick={() => editCertification(cert)}
                             bg="white"
                             border="1px solid"
-                            borderColor="gray.300"
+                            borderColor="line"
                             _hover={{ bg: "gray.100" }}
                           />
                           <IconButton
@@ -990,7 +991,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                   ))}
                   {(!cvContent.certifications || cvContent.certifications.length === 0) && (
                     <Center py={8}>
-                      <Text color="gray.500">No certifications added yet</Text>
+                      <Text color="muted">No certifications added yet</Text>
                     </Center>
                   )}
                 </VStack>
@@ -1000,7 +1001,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
             {/* Save Button */}
             <Button
               leftIcon={<FiSave />}
-              bg="black"
+              bg="navy"
               color="white"
               _hover={{ bg: "gray.800" }}
               size="lg"
@@ -1016,33 +1017,33 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
         {!isEditing && cvContent && (cvContent.summary || cvContent.experience?.length || cvContent.education?.length || cvContent.certifications?.length) && (
           <VStack spacing={6} align="stretch">
             {cvContent.summary && (
-              <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" overflow="hidden">
-                <Box p={6} borderBottom="1px solid" borderColor="gray.200">
-                  <Heading size="md" color="black">Professional Summary</Heading>
+              <Box bg="white" border="1px solid" borderColor="line" borderRadius="lg" overflow="hidden">
+                <Box p={6} borderBottom="1px solid" borderColor="line">
+                  <Heading size="md" color="navy">Professional Summary</Heading>
                 </Box>
                 <Box p={6}>
-                  <Text color="gray.700">{cvContent.summary}</Text>
+                  <Text color="navy">{cvContent.summary}</Text>
                 </Box>
               </Box>
             )}
 
             {cvContent.experience && cvContent.experience.length > 0 && (
-              <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" overflow="hidden">
-                <Box p={6} borderBottom="1px solid" borderColor="gray.200">
-                  <Heading size="md" color="black">Work Experience</Heading>
+              <Box bg="white" border="1px solid" borderColor="line" borderRadius="lg" overflow="hidden">
+                <Box p={6} borderBottom="1px solid" borderColor="line">
+                  <Heading size="md" color="navy">Work Experience</Heading>
                 </Box>
                 <Box p={6}>
                   <VStack spacing={4} align="stretch">
                     {cvContent.experience.map((exp) => (
-                      <Box key={exp.id} p={4} border="1px solid" borderColor="gray.200" borderRadius="lg" bg="gray.50">
+                      <Box key={exp.id} p={4} border="1px solid" borderColor="line" borderRadius="lg" bg="board">
                         <VStack align="start" spacing={1}>
-                          <Text fontWeight="600" fontSize="lg" color="black">{exp.title}</Text>
-                          <Text color="gray.700" fontWeight="500">{exp.company}</Text>
-                          {exp.location && <Text fontSize="sm" color="gray.600">{exp.location}</Text>}
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontWeight="600" fontSize="lg" color="navy">{exp.title}</Text>
+                          <Text color="navy" fontWeight="500">{exp.company}</Text>
+                          {exp.location && <Text fontSize="sm" color="muted">{exp.location}</Text>}
+                          <Text fontSize="sm" color="muted">
                             {formatDate(exp.startDate)} - {exp.current ? 'Present' : formatDate(exp.endDate || '')}
                           </Text>
-                          <Text fontSize="sm" mt={2} color="gray.700">{exp.description}</Text>
+                          <Text fontSize="sm" mt={2} color="navy">{exp.description}</Text>
                         </VStack>
                       </Box>
                     ))}
@@ -1052,22 +1053,22 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
             )}
 
             {cvContent.education && cvContent.education.length > 0 && (
-              <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" overflow="hidden">
-                <Box p={6} borderBottom="1px solid" borderColor="gray.200">
-                  <Heading size="md" color="black">Education</Heading>
+              <Box bg="white" border="1px solid" borderColor="line" borderRadius="lg" overflow="hidden">
+                <Box p={6} borderBottom="1px solid" borderColor="line">
+                  <Heading size="md" color="navy">Education</Heading>
                 </Box>
                 <Box p={6}>
                   <VStack spacing={4} align="stretch">
                     {cvContent.education.map((edu) => (
-                      <Box key={edu.id} p={4} border="1px solid" borderColor="gray.200" borderRadius="lg" bg="gray.50">
+                      <Box key={edu.id} p={4} border="1px solid" borderColor="line" borderRadius="lg" bg="board">
                         <VStack align="start" spacing={1}>
-                          <Text fontWeight="600" fontSize="lg" color="black">{edu.degree}</Text>
-                          <Text color="gray.700" fontWeight="500">{edu.institution}</Text>
-                          {edu.location && <Text fontSize="sm" color="gray.600">{edu.location}</Text>}
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontWeight="600" fontSize="lg" color="navy">{edu.degree}</Text>
+                          <Text color="navy" fontWeight="500">{edu.institution}</Text>
+                          {edu.location && <Text fontSize="sm" color="muted">{edu.location}</Text>}
+                          <Text fontSize="sm" color="muted">
                             {formatDate(edu.startDate)} - {edu.current ? 'Present' : formatDate(edu.endDate || '')}
                           </Text>
-                          {edu.description && <Text fontSize="sm" mt={2} color="gray.700">{edu.description}</Text>}
+                          {edu.description && <Text fontSize="sm" mt={2} color="navy">{edu.description}</Text>}
                         </VStack>
                       </Box>
                     ))}
@@ -1077,26 +1078,26 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
             )}
 
             {cvContent.certifications && cvContent.certifications.length > 0 && (
-              <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" overflow="hidden">
-                <Box p={6} borderBottom="1px solid" borderColor="gray.200">
-                  <Heading size="md" color="black">Certifications</Heading>
+              <Box bg="white" border="1px solid" borderColor="line" borderRadius="lg" overflow="hidden">
+                <Box p={6} borderBottom="1px solid" borderColor="line">
+                  <Heading size="md" color="navy">Certifications</Heading>
                 </Box>
                 <Box p={6}>
                   <VStack spacing={4} align="stretch">
                     {cvContent.certifications.map((cert) => (
-                      <Box key={cert.id} p={4} border="1px solid" borderColor="gray.200" borderRadius="lg" bg="gray.50">
+                      <Box key={cert.id} p={4} border="1px solid" borderColor="line" borderRadius="lg" bg="board">
                         <VStack align="start" spacing={1}>
-                          <Text fontWeight="600" fontSize="lg" color="black">{cert.name}</Text>
-                          <Text color="gray.700" fontWeight="500">{cert.issuer}</Text>
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontWeight="600" fontSize="lg" color="navy">{cert.name}</Text>
+                          <Text color="navy" fontWeight="500">{cert.issuer}</Text>
+                          <Text fontSize="sm" color="muted">
                             Issued: {formatDate(cert.date)}
                             {cert.expiryDate && ` • Expires: ${formatDate(cert.expiryDate)}`}
                           </Text>
                           {cert.credentialId && (
-                            <Text fontSize="sm" color="gray.600">ID: {cert.credentialId}</Text>
+                            <Text fontSize="sm" color="muted">ID: {cert.credentialId}</Text>
                           )}
                           {cert.url && (
-                            <Link href={cert.url} isExternal color="blue.500" fontSize="sm">
+                            <Link href={cert.url} isExternal color="cardano" fontSize="sm">
                               View Credential <FiExternalLink style={{ display: 'inline' }} />
                             </Link>
                           )}
@@ -1115,37 +1116,37 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
       <Modal isOpen={isExpModalOpen} onClose={onExpModalClose} size="xl">
         <ModalOverlay />
         <ModalContent bg="white">
-          <ModalHeader color="black">
+          <ModalHeader color="navy">
             {editingExp?.title ? 'Edit Experience' : 'Add Experience'}
           </ModalHeader>
-          <ModalCloseButton color="black" />
+          <ModalCloseButton color="navy" />
           <ModalBody>
             <VStack spacing={4}>
               <SimpleGrid columns={2} spacing={4} w="full">
                 <FormControl isRequired>
-                  <FormLabel color="black">Job Title</FormLabel>
+                  <FormLabel color="navy">Job Title</FormLabel>
                   <Input
                     value={editingExp?.title || ''}
                     onChange={(e) => setEditingExp(prev => prev ? { ...prev, title: e.target.value } : null)}
                     placeholder="Software Engineer"
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _placeholder={{ color: "gray.500" }}
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
                 <FormControl isRequired>
-                  <FormLabel color="black">Company</FormLabel>
+                  <FormLabel color="navy">Company</FormLabel>
                   <Input
                     value={editingExp?.company || ''}
                     onChange={(e) => setEditingExp(prev => prev ? { ...prev, company: e.target.value } : null)}
                     placeholder="Tech Corp"
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _placeholder={{ color: "gray.500" }}
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
@@ -1153,15 +1154,15 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               </SimpleGrid>
               
               <FormControl>
-                <FormLabel color="black">Location</FormLabel>
+                <FormLabel color="navy">Location</FormLabel>
                 <Input
                   value={editingExp?.location || ''}
                   onChange={(e) => setEditingExp(prev => prev ? { ...prev, location: e.target.value } : null)}
                   placeholder="San Francisco, CA"
                   bg="white"
                   border="1px solid"
-                  borderColor="gray.300"
-                  color="black"
+                  borderColor="line"
+                  color="navy"
                   _placeholder={{ color: "gray.500" }}
                   _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                 />
@@ -1169,20 +1170,20 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
 
               <SimpleGrid columns={2} spacing={4} w="full">
                 <FormControl isRequired>
-                  <FormLabel color="black">Start Date</FormLabel>
+                  <FormLabel color="navy">Start Date</FormLabel>
                   <Input
                     type="date"
                     value={editingExp?.startDate || ''}
                     onChange={(e) => setEditingExp(prev => prev ? { ...prev, startDate: e.target.value } : null)}
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
                 <FormControl isRequired={!editingExp?.current}>
-                  <FormLabel color="black">End Date</FormLabel>
+                  <FormLabel color="navy">End Date</FormLabel>
                   <Input
                     type="date"
                     value={editingExp?.endDate || ''}
@@ -1190,8 +1191,8 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                     isDisabled={editingExp?.current}
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
@@ -1204,12 +1205,12 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                     onChange={(e) => setEditingExp(prev => prev ? { ...prev, current: e.target.checked, endDate: e.target.checked ? '' : prev.endDate } : null)}
                     colorScheme="blackAlpha"
                   />
-                  <Text color="black">I currently work here</Text>
+                  <Text color="navy">I currently work here</Text>
                 </HStack>
               </FormControl>
 
               <FormControl isRequired>
-                <FormLabel color="black">Description</FormLabel>
+                <FormLabel color="navy">Description</FormLabel>
                 <Textarea
                   value={editingExp?.description || ''}
                   onChange={(e) => setEditingExp(prev => prev ? { ...prev, description: e.target.value } : null)}
@@ -1217,8 +1218,8 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                   rows={4}
                   bg="white"
                   border="1px solid"
-                  borderColor="gray.300"
-                  color="black"
+                  borderColor="line"
+                  color="navy"
                   _placeholder={{ color: "gray.500" }}
                   _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                 />
@@ -1230,14 +1231,14 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               variant="ghost" 
               mr={3} 
               onClick={onExpModalClose}
-              color="gray.600"
+              color="muted"
               _hover={{ bg: "gray.100" }}
             >
               Cancel
             </Button>
             <Button 
               onClick={saveExperience}
-              bg="black"
+              bg="navy"
               color="white"
               _hover={{ bg: "gray.800" }}
               borderRadius="lg"
@@ -1252,37 +1253,37 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
       <Modal isOpen={isEduModalOpen} onClose={onEduModalClose} size="xl">
         <ModalOverlay />
         <ModalContent bg="white">
-          <ModalHeader color="black">
+          <ModalHeader color="navy">
             {editingEdu?.degree ? 'Edit Education' : 'Add Education'}
           </ModalHeader>
-          <ModalCloseButton color="black" />
+          <ModalCloseButton color="navy" />
           <ModalBody>
             <VStack spacing={4}>
               <SimpleGrid columns={2} spacing={4} w="full">
                 <FormControl isRequired>
-                  <FormLabel color="black">Degree</FormLabel>
+                  <FormLabel color="navy">Degree</FormLabel>
                   <Input
                     value={editingEdu?.degree || ''}
                     onChange={(e) => setEditingEdu(prev => prev ? { ...prev, degree: e.target.value } : null)}
                     placeholder="Bachelor of Science in Computer Science"
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _placeholder={{ color: "gray.500" }}
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
                 <FormControl isRequired>
-                  <FormLabel color="black">Institution</FormLabel>
+                  <FormLabel color="navy">Institution</FormLabel>
                   <Input
                     value={editingEdu?.institution || ''}
                     onChange={(e) => setEditingEdu(prev => prev ? { ...prev, institution: e.target.value } : null)}
                     placeholder="University of Technology"
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _placeholder={{ color: "gray.500" }}
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
@@ -1290,15 +1291,15 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               </SimpleGrid>
               
               <FormControl>
-                <FormLabel color="black">Location</FormLabel>
+                <FormLabel color="navy">Location</FormLabel>
                 <Input
                   value={editingEdu?.location || ''}
                   onChange={(e) => setEditingEdu(prev => prev ? { ...prev, location: e.target.value } : null)}
                   placeholder="Boston, MA"
                   bg="white"
                   border="1px solid"
-                  borderColor="gray.300"
-                  color="black"
+                  borderColor="line"
+                  color="navy"
                   _placeholder={{ color: "gray.500" }}
                   _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                 />
@@ -1306,20 +1307,20 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
 
               <SimpleGrid columns={2} spacing={4} w="full">
                 <FormControl isRequired>
-                  <FormLabel color="black">Start Date</FormLabel>
+                  <FormLabel color="navy">Start Date</FormLabel>
                   <Input
                     type="date"
                     value={editingEdu?.startDate || ''}
                     onChange={(e) => setEditingEdu(prev => prev ? { ...prev, startDate: e.target.value } : null)}
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
                 <FormControl isRequired={!editingEdu?.current}>
-                  <FormLabel color="black">End Date</FormLabel>
+                  <FormLabel color="navy">End Date</FormLabel>
                   <Input
                     type="date"
                     value={editingEdu?.endDate || ''}
@@ -1327,8 +1328,8 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                     isDisabled={editingEdu?.current}
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
@@ -1341,12 +1342,12 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                     onChange={(e) => setEditingEdu(prev => prev ? { ...prev, current: e.target.checked, endDate: e.target.checked ? '' : prev.endDate } : null)}
                     colorScheme="blackAlpha"
                   />
-                  <Text color="black">I currently study here</Text>
+                  <Text color="navy">I currently study here</Text>
                 </HStack>
               </FormControl>
 
               <FormControl>
-                <FormLabel color="black">Description</FormLabel>
+                <FormLabel color="navy">Description</FormLabel>
                 <Textarea
                   value={editingEdu?.description || ''}
                   onChange={(e) => setEditingEdu(prev => prev ? { ...prev, description: e.target.value } : null)}
@@ -1354,8 +1355,8 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                   rows={3}
                   bg="white"
                   border="1px solid"
-                  borderColor="gray.300"
-                  color="black"
+                  borderColor="line"
+                  color="navy"
                   _placeholder={{ color: "gray.500" }}
                   _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                 />
@@ -1367,14 +1368,14 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               variant="ghost" 
               mr={3} 
               onClick={onEduModalClose}
-              color="gray.600"
+              color="muted"
               _hover={{ bg: "gray.100" }}
             >
               Cancel
             </Button>
             <Button 
               onClick={saveEducation}
-              bg="black"
+              bg="navy"
               color="white"
               _hover={{ bg: "gray.800" }}
               borderRadius="lg"
@@ -1389,37 +1390,37 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
       <Modal isOpen={isCertModalOpen} onClose={onCertModalClose} size="xl">
         <ModalOverlay />
         <ModalContent bg="white">
-          <ModalHeader color="black">
+          <ModalHeader color="navy">
             {editingCert?.name ? 'Edit Certification' : 'Add Certification'}
           </ModalHeader>
-          <ModalCloseButton color="black" />
+          <ModalCloseButton color="navy" />
           <ModalBody>
             <VStack spacing={4}>
               <SimpleGrid columns={2} spacing={4} w="full">
                 <FormControl isRequired>
-                  <FormLabel color="black">Certification Name</FormLabel>
+                  <FormLabel color="navy">Certification Name</FormLabel>
                   <Input
                     value={editingCert?.name || ''}
                     onChange={(e) => setEditingCert(prev => prev ? { ...prev, name: e.target.value } : null)}
                     placeholder="AWS Certified Solutions Architect"
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _placeholder={{ color: "gray.500" }}
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
                 <FormControl isRequired>
-                  <FormLabel color="black">Issuing Organization</FormLabel>
+                  <FormLabel color="navy">Issuing Organization</FormLabel>
                   <Input
                     value={editingCert?.issuer || ''}
                     onChange={(e) => setEditingCert(prev => prev ? { ...prev, issuer: e.target.value } : null)}
                     placeholder="Amazon Web Services"
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _placeholder={{ color: "gray.500" }}
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
@@ -1428,58 +1429,58 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
 
               <SimpleGrid columns={2} spacing={4} w="full">
                 <FormControl isRequired>
-                  <FormLabel color="black">Issue Date</FormLabel>
+                  <FormLabel color="navy">Issue Date</FormLabel>
                   <Input
                     type="date"
                     value={editingCert?.date || ''}
                     onChange={(e) => setEditingCert(prev => prev ? { ...prev, date: e.target.value } : null)}
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
                 <FormControl>
-                  <FormLabel color="black">Expiry Date</FormLabel>
+                  <FormLabel color="navy">Expiry Date</FormLabel>
                   <Input
                     type="date"
                     value={editingCert?.expiryDate || ''}
                     onChange={(e) => setEditingCert(prev => prev ? { ...prev, expiryDate: e.target.value } : null)}
                     bg="white"
                     border="1px solid"
-                    borderColor="gray.300"
-                    color="black"
+                    borderColor="line"
+                    color="navy"
                     _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                   />
                 </FormControl>
               </SimpleGrid>
 
               <FormControl>
-                <FormLabel color="black">Credential ID</FormLabel>
+                <FormLabel color="navy">Credential ID</FormLabel>
                 <Input
                   value={editingCert?.credentialId || ''}
                   onChange={(e) => setEditingCert(prev => prev ? { ...prev, credentialId: e.target.value } : null)}
                   placeholder="ABC123XYZ"
                   bg="white"
                   border="1px solid"
-                  borderColor="gray.300"
-                  color="black"
+                  borderColor="line"
+                  color="navy"
                   _placeholder={{ color: "gray.500" }}
                   _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                 />
               </FormControl>
 
               <FormControl>
-                <FormLabel color="black">Credential URL</FormLabel>
+                <FormLabel color="navy">Credential URL</FormLabel>
                 <Input
                   value={editingCert?.url || ''}
                   onChange={(e) => setEditingCert(prev => prev ? { ...prev, url: e.target.value } : null)}
                   placeholder="https://www.credly.com/badges/..."
                   bg="white"
                   border="1px solid"
-                  borderColor="gray.300"
-                  color="black"
+                  borderColor="line"
+                  color="navy"
                   _placeholder={{ color: "gray.500" }}
                   _focus={{ borderColor: "black", boxShadow: "0 0 0 1px black" }}
                 />
@@ -1491,14 +1492,14 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
               variant="ghost" 
               mr={3} 
               onClick={onCertModalClose}
-              color="gray.600"
+              color="muted"
               _hover={{ bg: "gray.100" }}
             >
               Cancel
             </Button>
             <Button 
               onClick={saveCertification}
-              bg="black"
+              bg="navy"
               color="white"
               _hover={{ bg: "gray.800" }}
               borderRadius="lg"

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Container, Heading, Spinner, Text, VStack } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
+import { takeNext } from '../utils/afterSignIn';
 import supabase from '../supabase/supabaseConfig';
 
 const AuthCallbackPage: React.FC = () => {
@@ -21,7 +22,7 @@ const AuthCallbackPage: React.FC = () => {
           
           if (data?.session) {
             // Success, navigate to profile
-            navigate('/profile');
+            navigate(takeNext(), { replace: true });
           }
         } else {
           // Process the callback for code-based redirects
@@ -31,7 +32,7 @@ const AuthCallbackPage: React.FC = () => {
           
           if (data?.session) {
             // Success, navigate to profile
-            navigate('/profile');
+            navigate(takeNext(), { replace: true });
           } else {
             // No session found but no error either, probably still processing
             setTimeout(() => {

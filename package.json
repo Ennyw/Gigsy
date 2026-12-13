@@ -8,7 +8,6 @@
     "@chakra-ui/utils": "^2.2.4",
     "@emotion/react": "^11.11.1",
     "@emotion/styled": "^11.11.0",
-    "@google/generative-ai": "^0.24.1",
     "@lucid-evolution/core-types": "^0.1.22",
     "@lucid-evolution/core-utils": "^0.1.16",
     "@lucid-evolution/lucid": "^0.4.27",
@@ -24,15 +23,11 @@
     "@types/jest": "^27.5.2",
     "@types/node": "^16.18.0",
     "@types/react": "^18.2.0",
-    "@types/react-calendar": "^3.9.0",
     "@types/react-dom": "^18.2.0",
-    "axios": "^1.4.0",
     "buffer": "^6.0.3",
     "framer-motion": "^10.18.0",
     "mammoth": "^1.9.0",
-    "postcss-value-parser": "^4.2.0",
     "react": "^18.2.0",
-    "react-calendar": "^4.8.0",
     "react-dom": "^18.2.0",
     "react-icons": "^4.10.1",
     "react-router-dom": "^6.14.2",
@@ -44,7 +39,11 @@
     "start": "react-app-rewired start",
     "build": "react-app-rewired build",
     "test": "react-app-rewired test",
-    "eject": "react-scripts eject"
+    "test:wallet-auth": "node --test scripts/test-cip8.mjs",
+    "test:e2e-live": "node scripts/e2e-live.mjs",
+    "eject": "react-scripts eject",
+    "test:escrow": "node --import ./scripts/ts-hooks.mjs scripts/test-escrow.mjs",
+    "typecheck": "tsc -p tsconfig.check.json"
   },
   "eslintConfig": {
     "extends": [

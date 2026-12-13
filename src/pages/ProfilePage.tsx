@@ -95,14 +95,13 @@ import {
   FiFileText,
 } from 'react-icons/fi';
 import { uploadProfileImage, uploadBannerImage, dataURLtoFile } from '../supabase/storage';
-import { testStorageBuckets, getStorageFixInstructions } from '../supabase/testStorage';
 import ProfileSkeleton from '../components/ProfileSkeleton';
 import { getProfileFromCache } from '../supabase/profiles';
 import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateBounty } from '../supabase/content';
-import SimpleTransaction from '../components/wallet/SimpleTransaction';
 import ContractBadge from '../components/ContractBadge';
-import { cancelBountyContract } from '../utils/bountyContract';
+import { awardBounty, refundBounty } from '../utils/escrow';
 import CVSection from '../components/CVSection';
+import { NETWORK, ADDRESS_PREFIX } from '../config/network';
 
 // iOS-style stat component
 interface StatCardProps {
@@ -113,35 +112,15 @@ interface StatCardProps {
   bgGradient?: string;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ icon, label, value, color, bgGradient }) => (
-  <Box
-    bg="white"
-    borderRadius="2xl"
-    p={4}
-    boxShadow="0 1px 3px rgba(0,0,0,0.1)"
-    border="1px solid"
-    borderColor="gray.100"
-    transition="all 0.2s"
-    _hover={{
-      transform: "translateY(-2px)",
-      boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-    }}
-  >
-    <VStack spacing={2}>
-      <Box
-        p={3}
-        borderRadius="xl"
-        bg={bgGradient || "gray.50"}
-      >
-        <Icon as={icon} boxSize={5} color={color} />
-      </Box>
-      <Text fontSize="2xl" fontWeight="bold" color="gray.900">
-        {value}
-      </Text>
-      <Text fontSize="sm" color="gray.600" fontWeight="medium">
-        {label}
-      </Text>
-    </VStack>
+const STAT_BG: Record<string, string> = { Bounties: 'sun', Projects: 'mint', Grants: 'sky', Hackathons: 'blush' };
+
+const StatCard: React.FC<StatCardProps> = ({ icon, label, value }) => (
+  <Box bg={STAT_BG[label] ?? 'white'} color="navy" borderRadius="2xl" p={5}>
+    <HStack justify="space-between" align="start">
+      <Text fontFamily="heading" fontWeight={900} fontSize="4xl" lineHeight="1" letterSpacing="-0.04em">{value}</Text>
+      <Icon as={icon} boxSize={5} opacity={0.6} />
+    </HStack>
+    <Text fontWeight={600} mt={2}>{label}</Text>
   </Box>
 );
 
@@ -192,34 +171,27 @@ const ContentCard: React.FC<ContentCardProps> = ({
 
   return (
     <Box
-      bg="white"
+      bg="board"
       borderRadius="2xl"
       p={5}
-      boxShadow="0 1px 3px rgba(0,0,0,0.1)"
-      border="1px solid"
-      borderColor="gray.100"
-      transition="all 0.2s"
+      transition="box-shadow .15s"
       cursor="pointer"
-      _hover={{
-        transform: "translateY(-2px)",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-        borderColor: "blue.200",
-      }}
+      _hover={{ boxShadow: "card", textDecoration: "none" }}
       as={RouterLink}
       to={getDetailPath()}
       textDecoration="none"
-      _focus={{ boxShadow: "0 0 0 3px rgba(66, 153, 225, 0.6)" }}
+      _focusVisible={{ boxShadow: "0 0 0 3px rgba(0, 51, 173, 0.5)" }}
     >
       <VStack align="stretch" spacing={3}>
         <HStack justify="space-between" align="start">
           <VStack align="start" spacing={1} flex={1}>
             <HStack>
-              <Text fontSize="lg" fontWeight="bold" color="gray.900" noOfLines={1}>
+              <Text fontSize="lg" fontWeight="bold" color="navy" noOfLines={1}>
                 {title}
               </Text>
               {isContractBacked && <ContractBadge />}
             </HStack>
-            <Text fontSize="sm" color="gray.600" noOfLines={2}>
+            <Text fontSize="sm" color="muted" noOfLines={2}>
               {description}
             </Text>
           </VStack>
@@ -238,7 +210,7 @@ const ContentCard: React.FC<ContentCardProps> = ({
         </HStack>
         
         {(amount || date || location) && (
-          <HStack spacing={4} fontSize="sm" color="gray.500">
+          <HStack spacing={4} fontSize="sm" color="muted">
             {amount && (
               <HStack>
                 <Icon as={FiDollarSign} />
@@ -263,13 +235,10 @@ const ContentCard: React.FC<ContentCardProps> = ({
         {onAction && actionLabel && (
           <Button
             size="sm"
-            colorScheme={actionColor}
             variant="outline"
-            borderRadius="xl"
-            onClick={onAction}
-            _hover={{
-              bg: `${actionColor}.50`,
-            }}
+            bg="white"
+            // The card is a link: keep the click on the button.
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onAction(); }}
           >
             {actionLabel}
           </Button>
@@ -288,8 +257,11 @@ const ProfilePage: React.FC = () => {
     profileLoading,
     loading: authLoading
   } = useAuth();
-  const { wallet, walletAddress, lucid } = useWallet();
+  const { wallet, walletAddress, getLucid } = useWallet();
   const toast = useToast();
+  // Wallet accounts have an internal placeholder email (…@wallet.gigsy.invalid); never show it.
+  const shownEmail = currentUser?.email && !currentUser.email.endsWith('.invalid')
+    && currentUser.user_metadata?.auth_method !== 'cardano_wallet' ? currentUser.email : null;
   
   // State management
   const [isEditing, setIsEditing] = useState(false);
@@ -314,6 +286,7 @@ const ProfilePage: React.FC = () => {
   
   // Bounty cancellation state
   const [cancellingBounty, setCancellingBounty] = useState<string | null>(null);
+  const [winnerAddress, setWinnerAddress] = useState('');
   const [bountyToCancel, setBountyToCancel] = useState<Bounty | null>(null);
   const { isOpen: isCancelDialogOpen, onOpen: onCancelDialogOpen, onClose: onCancelDialogClose } = useDisclosure();
   const { isOpen: isEditModalOpen, onOpen: onEditModalOpen, onClose: onEditModalClose } = useDisclosure();
@@ -722,49 +695,6 @@ const ProfilePage: React.FC = () => {
     />
   );
 
-  // Test storage buckets
-  const handleTestStorage = async () => {
-    console.log("Testing storage buckets...");
-    const results = await testStorageBuckets();
-    
-    if (results.success) {
-      toast({
-        title: 'Storage Test Successful',
-        description: 'Storage buckets are configured correctly and working',
-        status: 'success',
-        duration: 5000,
-        isClosable: true,
-        position: 'top-right',
-      });
-    } else {
-      const instructions = getStorageFixInstructions(results);
-      
-      toast({
-        title: 'Storage Configuration Issue',
-        description: 'There are problems with your Supabase storage configuration. See console for details.',
-        status: 'error',
-        duration: 10000,
-        isClosable: true,
-        position: 'top-right',
-      });
-      
-      // Create a modal with instructions
-      alert(`
-Storage Bucket Configuration Instructions:
-
-${instructions}
-
-This usually means you need to:
-1. Go to your Supabase dashboard
-2. Navigate to "Storage" section
-3. Create buckets named "profile-images" and "banner-images"
-4. Set appropriate Row Level Security (RLS) policies
-5. Make sure the buckets are set to "Public" access
-
-See the browser console for more detailed diagnostics.
-      `);
-    }
-  };
 
   // Helper function to get date display format 
   const formatDate = (dateString: string | undefined): string => {
@@ -806,71 +736,49 @@ See the browser console for more detailed diagnostics.
     }
   };
 
-  // Handle bounty cancellation
-  const handleCancelBounty = async (bounty: Bounty) => {
-    if (!lucid || !walletAddress) {
-      toast({
-        title: 'Wallet Not Connected',
-        description: 'Please connect your wallet to cancel the bounty',
-        status: 'warning',
-        duration: 5000,
-        isClosable: true,
-      });
+  // Award an escrow-backed bounty to a winner, or refund it after the deadline.
+  const handleEscrowAction = async (bounty: Bounty, action: 'award' | 'refund') => {
+    if (!walletAddress) {
+      toast({ title: 'Connect your wallet first', status: 'warning', duration: 5000, isClosable: true });
       return;
     }
-
-    if (!bounty.is_contract_backed || !bounty.contract_tx_hash || !bounty.contract_address) {
-      toast({
-        title: 'Not Contract-Backed',
-        description: 'This bounty is not backed by a smart contract',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
+    if (!bounty.is_contract_backed || !bounty.contract_tx_hash) {
+      toast({ title: 'This bounty has no escrow', status: 'error', duration: 5000, isClosable: true });
       return;
     }
 
     try {
       setCancellingBounty(bounty.id);
-      
-      // Cancel the bounty contract and get ADA back
-      const cancelTxHash = await cancelBountyContract(
-        lucid,
-        walletAddress,
-        bounty.contract_tx_hash!,
-        bounty.contract_address!
-      );
-      
-      // Update bounty status in database
-      await updateBounty(bounty.id, { 
-        status: 'closed',
-        contract_tx_hash: undefined,
-        contract_amount: undefined,
-        contract_address: undefined,
-        is_contract_backed: false
-      });
-      
+      const lucid = await getLucid();
+      const txHash =
+        action === 'award'
+          ? await awardBounty(lucid, walletAddress, bounty.contract_tx_hash, winnerAddress.trim())
+          : await refundBounty(lucid, walletAddress, bounty.contract_tx_hash);
+
+      // Keep the escrow fields: they are the on-chain record of this bounty.
+      await updateBounty(bounty.id, { status: 'closed' });
+
       toast({
-        title: 'Bounty Cancelled Successfully',
-        description: `${bounty.contract_amount} ADA returned to your wallet. TX: ${cancelTxHash}`,
+        title: action === 'award' ? 'Bounty awarded' : 'Bounty refunded',
+        description: `${bounty.contract_amount} ADA ${action === 'award' ? 'sent to the winner' : 'returned to your wallet'}. TX: ${txHash}`,
         status: 'success',
         duration: 8000,
         isClosable: true,
       });
-      
-      // Refresh user content to show updated status
+      onCancelDialogClose();
+      setBountyToCancel(null);
+      setWinnerAddress('');
+
       if (currentUser) {
-        const updatedContent = await getUserContent(currentUser.id);
-        setUserContent(updatedContent);
+        setUserContent(await getUserContent(currentUser.id));
       }
-      
     } catch (error) {
-      console.error('Error cancelling bounty:', error);
+      console.error(`Error during escrow ${action}:`, error);
       toast({
-        title: 'Error Cancelling Bounty',
-        description: error instanceof Error ? error.message : 'Failed to cancel bounty',
+        title: action === 'award' ? 'Could not award bounty' : 'Could not refund bounty',
+        description: error instanceof Error ? error.message : 'Transaction failed',
         status: 'error',
-        duration: 5000,
+        duration: 7000,
         isClosable: true,
       });
     } finally {
@@ -895,7 +803,7 @@ See the browser console for more detailed diagnostics.
                     amount={bounty.contract_amount ? `${bounty.contract_amount} ADA` : undefined}
                   />
                 )}
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="muted">
                   Created {formatDate(bounty.created_at)}
                 </Text>
               </HStack>
@@ -960,13 +868,13 @@ See the browser console for more detailed diagnostics.
                     onCancelDialogOpen();
                   }}
                   isLoading={cancellingBounty === bounty.id}
-                  loadingText="Cancelling..."
+                  loadingText="Working..."
                   _hover={{
                     bg: 'red.50',
                     borderColor: 'red.300'
                   }}
                 >
-                  Cancel & Get ADA Back
+                  Award or refund
                 </Button>
               )}
             </HStack>
@@ -986,7 +894,7 @@ See the browser console for more detailed diagnostics.
                 <Badge colorScheme={getStatusColor(project.status)} fontSize="xs">
                   {project.status}
                 </Badge>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="muted">
                   Created {formatDate(project.created_at)}
                 </Text>
               </HStack>
@@ -1030,7 +938,7 @@ See the browser console for more detailed diagnostics.
                 <Badge colorScheme={getStatusColor(grant.status)} fontSize="xs">
                   {grant.status}
                 </Badge>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="muted">
                   Created {formatDate(grant.created_at)}
                 </Text>
               </HStack>
@@ -1078,7 +986,7 @@ See the browser console for more detailed diagnostics.
                 <Badge colorScheme={getStatusColor(hackathon.status)} fontSize="xs">
                   {hackathon.status}
                 </Badge>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="muted">
                   Created {formatDate(hackathon.created_at)}
                 </Text>
               </HStack>
@@ -1109,25 +1017,26 @@ See the browser console for more detailed diagnostics.
   );
 
   return (
-    <Box bg="gray.50" minH="100vh">
-      <Container maxW="container.xl" py={6}>
+    <Box minH="100vh">
+      <Container maxW="1200px" px={{ base: 4, md: 8 }} py={{ base: 6, md: 10 }}>
         {/* iOS-style Profile Header */}
         <VStack spacing={6} align="stretch">
           {/* Hero Section with Banner */}
               <Box 
                 position="relative" 
-            h="300px"
+            h={{ base: '260px', md: '300px' }}
             borderRadius="3xl"
                 overflow="hidden"
-            bg="white"
-            boxShadow="0 4px 20px rgba(0,0,0,0.1)"
+            bg="cardano"
+            bgSize="cover"
+            bgPos="center"
                 {...getBannerBackground()}
               >
             {/* Gradient Overlay */}
                 <Box
                   position="absolute"
                   inset="0"
-              bgGradient="linear(to-b, transparent 0%, blackAlpha.600 100%)"
+              bgGradient={(isEditing ? tempBannerImage : bannerImage) ? 'linear(to-b, transparent 30%, rgba(11,27,77,0.75) 100%)' : undefined}
             />
             
             {/* Profile Content */}
@@ -1145,16 +1054,19 @@ See the browser console for more detailed diagnostics.
                       name={displayName || "User"} 
                       src={profilePicture || undefined}
                       border="4px solid white"
-                  boxShadow="0 8px 32px rgba(0,0,0,0.3)"
+                      bg="sun"
+                      color="navy"
                     />
                     
                 <VStack align="start" spacing={2} flex={1}>
-                  <Heading size="xl" fontWeight="bold" textShadow="0 2px 4px rgba(0,0,0,0.5)">
+                  <Heading color="white" fontSize={{ base: '3xl', md: '5xl' }} letterSpacing="-0.04em" lineHeight="1">
                         {displayName || "User"}
                       </Heading>
-                  <Text fontSize="lg" opacity={0.9} textShadow="0 1px 2px rgba(0,0,0,0.5)">
-                    {currentUser.email}
-                  </Text>
+                  {shownEmail && (
+                    <Text fontSize="lg" opacity={0.9} textShadow="0 1px 2px rgba(0,0,0,0.5)">
+                      {shownEmail}
+                    </Text>
+                  )}
                   {bio && (
                     <Text fontSize="md" opacity={0.8} noOfLines={2} textShadow="0 1px 2px rgba(0,0,0,0.5)">
                       {bio}
@@ -1166,16 +1078,9 @@ See the browser console for more detailed diagnostics.
                       leftIcon={<FiEdit2 />}
                   onClick={onEditModalOpen}
                   size="lg"
-                  bg="whiteAlpha.200"
-                  color="white"
-                  backdropFilter="blur(10px)"
-                  border="1px solid"
-                  borderColor="whiteAlpha.300"
-                      _hover={{ 
-                    bg: "whiteAlpha.300",
-                    transform: "translateY(-2px)",
-                  }}
-                  borderRadius="xl"
+                  bg="sun"
+                  color="navy"
+                  _hover={{ bg: "white" }}
                     >
                       Edit Profile
                     </Button>
@@ -1189,12 +1094,9 @@ See the browser console for more detailed diagnostics.
               bg="white"
               borderRadius="2xl"
               p={6}
-              boxShadow="0 1px 3px rgba(0,0,0,0.1)"
-              border="1px solid"
-              borderColor="gray.100"
             >
-              <Heading size="md" mb={4} color="gray.900">
-                Skills & Expertise
+              <Heading as="h2" fontSize="2xl" mb={4}>
+                Skills
               </Heading>
               <Wrap spacing={3}>
                           {skills.map((skill, index) => (
@@ -1203,12 +1105,11 @@ See the browser console for more detailed diagnostics.
                       px={4}
                       py={2}
                               borderRadius="full"
-                      bg="blue.50"
-                      color="blue.700"
-                      fontWeight="medium"
+                      bg="board"
+                      color="navy"
+                      fontWeight={600}
                       fontSize="sm"
-                      border="1px solid"
-                      borderColor="blue.200"
+                      textTransform="none"
                             >
                               {skill}
                             </Badge>
@@ -1224,144 +1125,123 @@ See the browser console for more detailed diagnostics.
                     icon={FiBriefcase} 
                     label="Bounties" 
                     value={userContent?.bounties.length || 0}
-              color="blue.600"
-              bgGradient="linear(135deg, blue.50, blue.100)"
+              color="cardano"
+              bgGradient="white"
                   />
             <StatCard
                     icon={FiLayers} 
                     label="Projects" 
                     value={userContent?.projects.length || 0}
               color="green.600"
-              bgGradient="linear(135deg, green.50, green.100)"
+              bgGradient="white"
                   />
             <StatCard
                     icon={FiGift} 
                     label="Grants" 
                     value={userContent?.grants.length || 0}
-              color="purple.600"
-              bgGradient="linear(135deg, purple.50, purple.100)"
+              color="cardano"
+              bgGradient="white"
                   />
             <StatCard
                     icon={FiCalendar} 
                     label="Hackathons" 
                     value={userContent?.hackathons.length || 0}
-              color="orange.600"
-              bgGradient="linear(135deg, orange.50, orange.100)"
+              color="cardano"
+              bgGradient="white"
                   />
                 </SimpleGrid>
 
           {/* Content Tabs */}
           <Box
                 bg="white" 
-            borderRadius="2xl"
+            borderRadius="3xl"
                 overflow="hidden" 
-            boxShadow="0 1px 3px rgba(0,0,0,0.1)"
-            border="1px solid"
-            borderColor="gray.100"
               >
             <Tabs variant="unstyled" isLazy>
-              <TabList bg="gray.50" p={2}>
+              <TabList p={3} borderBottom="1px solid" borderColor="line" overflowX="auto">
                 <HStack spacing={2} w="full">
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "blue.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                       <Icon as={FiCreditCard} mr={2} />
                       Wallet
                     </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "blue.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiFileText} mr={2} />
                     CV / Resume
                   </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "blue.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiBriefcase} mr={2} />
                       Bounties
                       {userContent && userContent.bounties.length > 0 && (
-                      <Badge ml={2} bg="blue.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="sun" color="navy" borderRadius="full" fontSize="xs">
                           {userContent.bounties.length}
                         </Badge>
                       )}
                     </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "blue.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiLayers} mr={2} />
                       Projects
                       {userContent && userContent.projects.length > 0 && (
-                      <Badge ml={2} bg="green.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="sun" color="navy" borderRadius="full" fontSize="xs">
                           {userContent.projects.length}
                         </Badge>
                       )}
                     </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "blue.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiGift} mr={2} />
                       Grants
                       {userContent && userContent.grants.length > 0 && (
-                      <Badge ml={2} bg="purple.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="sun" color="navy" borderRadius="full" fontSize="xs">
                           {userContent.grants.length}
                         </Badge>
                       )}
                     </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "blue.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiCalendar} mr={2} />
                       Hackathons
                       {userContent && userContent.hackathons.length > 0 && (
-                      <Badge ml={2} bg="orange.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="sun" color="navy" borderRadius="full" fontSize="xs">
                           {userContent.hackathons.length}
                         </Badge>
                       )}
@@ -1373,23 +1253,15 @@ See the browser console for more detailed diagnostics.
                     {/* Wallet Tab */}
                     <TabPanel px={0}>
                       {wallet ? (
-                        <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={6}>
-                          {/* Wallet Info - Left Side */}
-                          <Box>
-                            <WalletConnect showBalance={true} />
-                          </Box>
-                          
-                          {/* Send Feature - Right Side */}
-                          <Box>
-                            <SimpleTransaction />
-                          </Box>
-                        </SimpleGrid>
+                        <Box maxW="520px">
+                          <WalletConnect showBalance={true} />
+                        </Box>
                       ) : (
                         <Box
                           bg="white"
                           borderRadius="xl"
                           border="1px solid"
-                          borderColor="gray.200"
+                          borderColor="line"
                           overflow="hidden"
                         >
                           <Box p={6}>
@@ -1397,7 +1269,7 @@ See the browser console for more detailed diagnostics.
                               <HStack spacing={3}>
                                 <Box
                                   p={2}
-                                  bg="gray.100"
+                                  bg="board"
                                   borderRadius="lg"
                                 >
                                   <Icon as={FiCreditCard} boxSize={5} color="black" />
@@ -1406,7 +1278,7 @@ See the browser console for more detailed diagnostics.
                                   <Heading size="md" color="black" fontWeight="600">
                                     Connect Cardano Wallet
                                   </Heading>
-                                  <Text fontSize="sm" color="gray.600">
+                                  <Text fontSize="sm" color="muted">
                                     Access premium features and verify your identity
                                   </Text>
                                 </VStack>
@@ -1417,26 +1289,26 @@ See the browser console for more detailed diagnostics.
                           </Box>
                           
                           <Box
-                            bg="gray.50"
+                            bg="board"
                             p={4}
                             borderTop="1px solid"
-                            borderColor="gray.200"
+                            borderColor="line"
                           >
-                            <Text fontSize="xs" fontWeight="500" color="gray.700" mb={2}>
+                            <Text fontSize="xs" fontWeight="500" color="navy" mb={2}>
                               Benefits:
                             </Text>
                             <HStack spacing={4} flexWrap="wrap">
                               <HStack spacing={1}>
-                                <Icon as={FiStar} boxSize={3} color="orange.500" />
-                                <Text fontSize="xs" color="gray.600">Premium features</Text>
+                                <Icon as={FiStar} boxSize={3} color="brand.500" />
+                                <Text fontSize="xs" color="muted">Premium features</Text>
                               </HStack>
                               <HStack spacing={1}>
                                 <Icon as={FiCheck} boxSize={3} color="green.500" />
-                                <Text fontSize="xs" color="gray.600">Identity verification</Text>
+                                <Text fontSize="xs" color="muted">Identity verification</Text>
                               </HStack>
                               <HStack spacing={1}>
                                 <Icon as={FiDollarSign} boxSize={3} color="green.500" />
-                                <Text fontSize="xs" color="gray.600">Payment processing</Text>
+                                <Text fontSize="xs" color="muted">Payment processing</Text>
                               </HStack>
                             </HStack>
                           </Box>
@@ -1470,7 +1342,7 @@ See the browser console for more detailed diagnostics.
                         </SimpleGrid>
                       ) : userContent?.bounties && userContent.bounties.length > 0 ? (
                     <VStack spacing={4} align="stretch">
-                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                      <Text fontSize="lg" fontWeight="semibold" color="navy">
                         Your Bounties ({userContent.bounties.length})
                       </Text>
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
@@ -1485,11 +1357,11 @@ See the browser console for more detailed diagnostics.
                             amount={bounty.contract_amount ? `${bounty.contract_amount} ADA` : bounty.payment || 'TBD'}
                             date={formatDate(bounty.deadline)}
                             isContractBacked={bounty.is_contract_backed}
-                            onAction={bounty.is_contract_backed ? () => {
+                            onAction={bounty.is_contract_backed && bounty.status === 'open' ? () => {
                               setBountyToCancel(bounty);
                               onCancelDialogOpen();
                             } : undefined}
-                            actionLabel={bounty.is_contract_backed ? "Cancel & Get ADA" : undefined}
+                            actionLabel={bounty.is_contract_backed && bounty.status === 'open' ? "Award or refund" : undefined}
                             actionColor="red"
                           />
                         ))}
@@ -1499,16 +1371,16 @@ See the browser console for more detailed diagnostics.
                     <VStack spacing={6} py={12} textAlign="center">
                       <Icon as={FiBriefcase} boxSize={16} color="gray.300" />
                       <VStack spacing={2}>
-                        <Heading size="lg" color="gray.500">No Bounties Yet</Heading>
-                        <Text color="gray.500" maxW="md">
+                        <Heading size="lg" color="muted">No Bounties Yet</Heading>
+                        <Text color="muted" maxW="md">
                             You haven't created any bounties yet. Bounties are tasks you offer to the community with rewards.
                           </Text>
                       </VStack>
                           <Button 
                             as={RouterLink} 
-                            to="/bounties/create" 
+                            to="/post-bounty" 
                         size="lg"
-                        colorScheme="blue"
+                        colorScheme="brand"
                         borderRadius="xl"
                         leftIcon={<FiPlus />}
                           >
@@ -1528,7 +1400,7 @@ See the browser console for more detailed diagnostics.
                         </SimpleGrid>
                       ) : userContent?.projects && userContent.projects.length > 0 ? (
                     <VStack spacing={4} align="stretch">
-                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                      <Text fontSize="lg" fontWeight="semibold" color="navy">
                         Your Projects ({userContent.projects.length})
                       </Text>
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
@@ -1549,8 +1421,8 @@ See the browser console for more detailed diagnostics.
                     <VStack spacing={6} py={12} textAlign="center">
                       <Icon as={FiLayers} boxSize={16} color="gray.300" />
                       <VStack spacing={2}>
-                        <Heading size="lg" color="gray.500">No Projects Yet</Heading>
-                        <Text color="gray.500" maxW="md">
+                        <Heading size="lg" color="muted">No Projects Yet</Heading>
+                        <Text color="muted" maxW="md">
                             You haven't created any projects yet. Projects are long-term opportunities for collaboration.
                           </Text>
                       </VStack>
@@ -1578,7 +1450,7 @@ See the browser console for more detailed diagnostics.
                         </SimpleGrid>
                       ) : userContent?.grants && userContent.grants.length > 0 ? (
                     <VStack spacing={4} align="stretch">
-                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                      <Text fontSize="lg" fontWeight="semibold" color="navy">
                         Your Grants ({userContent.grants.length})
                       </Text>
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
@@ -1600,8 +1472,8 @@ See the browser console for more detailed diagnostics.
                     <VStack spacing={6} py={12} textAlign="center">
                       <Icon as={FiGift} boxSize={16} color="gray.300" />
                       <VStack spacing={2}>
-                        <Heading size="lg" color="gray.500">No Grants Yet</Heading>
-                        <Text color="gray.500" maxW="md">
+                        <Heading size="lg" color="muted">No Grants Yet</Heading>
+                        <Text color="muted" maxW="md">
                             You haven't created any grants yet. Grants provide funding for innovative projects.
                           </Text>
                       </VStack>
@@ -1609,7 +1481,7 @@ See the browser console for more detailed diagnostics.
                             as={RouterLink} 
                             to="/grants/create" 
                         size="lg"
-                        colorScheme="purple"
+                        colorScheme="brand"
                         borderRadius="xl"
                         leftIcon={<FiPlus />}
                           >
@@ -1629,7 +1501,7 @@ See the browser console for more detailed diagnostics.
                         </SimpleGrid>
                       ) : userContent?.hackathons && userContent.hackathons.length > 0 ? (
                     <VStack spacing={4} align="stretch">
-                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                      <Text fontSize="lg" fontWeight="semibold" color="navy">
                         Your Hackathons ({userContent.hackathons.length})
                       </Text>
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
@@ -1651,8 +1523,8 @@ See the browser console for more detailed diagnostics.
                     <VStack spacing={6} py={12} textAlign="center">
                       <Icon as={FiCalendar} boxSize={16} color="gray.300" />
                       <VStack spacing={2}>
-                        <Heading size="lg" color="gray.500">No Hackathons Yet</Heading>
-                        <Text color="gray.500" maxW="md">
+                        <Heading size="lg" color="muted">No Hackathons Yet</Heading>
+                        <Text color="muted" maxW="md">
                             You haven't created any hackathons yet. Hackathons are time-limited events to build solutions.
                           </Text>
                       </VStack>
@@ -1660,7 +1532,7 @@ See the browser console for more detailed diagnostics.
                             as={RouterLink} 
                             to="/hackathons/create" 
                         size="lg"
-                        colorScheme="orange"
+                        colorScheme="brand"
                         borderRadius="xl"
                         leftIcon={<FiPlus />}
                           >
@@ -1701,18 +1573,18 @@ See the browser console for more detailed diagnostics.
                     h="150px"
                     borderRadius="xl"
                     overflow="hidden"
-                    bg="gray.100"
+                    bg="board"
                     border="2px dashed"
-                    borderColor="gray.300"
+                    borderColor="line"
                     cursor="pointer"
                     onClick={() => bannerInputRef.current?.click()}
-                    _hover={{ borderColor: "blue.400" }}
+                    _hover={{ borderColor: "brand.400" }}
                     {...getBannerBackground()}
                   >
                     <Center h="full">
                       <VStack>
-                        <Icon as={FiImage} boxSize={8} color="gray.400" />
-                        <Text fontSize="sm" color="gray.500">
+                        <Icon as={FiImage} boxSize={8} color="muted" />
+                        <Text fontSize="sm" color="muted">
                           {tempBannerImage ? "Change Banner" : "Upload Banner"}
                         </Text>
                       </VStack>
@@ -1739,7 +1611,7 @@ See the browser console for more detailed diagnostics.
                       onClick={() => profilePicInputRef.current?.click()}
                       bg="white"
                       color="black"
-                      borderColor="gray.300"
+                      borderColor="line"
                       _hover={{ bg: "gray.50" }}
                         >
                       Change
@@ -1756,21 +1628,21 @@ See the browser console for more detailed diagnostics.
                         borderRadius="xl"
                         bg="white"
                         color="black"
-                        borderColor="gray.300"
+                        borderColor="line"
                         _placeholder={{ color: "gray.500" }}
-                        _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                       />
                     </FormControl>
                     
                     <FormControl>
                       <FormLabel color="black">Email</FormLabel>
                       <Input
-                        value={currentUser.email || ""}
+                        value={shownEmail || 'Signed in with a Cardano wallet'}
                         isReadOnly
-                        bg="gray.50"
+                        bg="board"
                         color="black"
                         borderRadius="xl"
-                        borderColor="gray.300"
+                        borderColor="line"
                       />
                     </FormControl>
                   </VStack>
@@ -1787,9 +1659,9 @@ See the browser console for more detailed diagnostics.
                     borderRadius="xl"
                     bg="white"
                     color="black"
-                    borderColor="gray.300"
+                    borderColor="line"
                     _placeholder={{ color: "gray.500" }}
-                    _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                    _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                   />
                 </FormControl>
 
@@ -1805,9 +1677,9 @@ See the browser console for more detailed diagnostics.
                         borderRadius="xl"
                         bg="white"
                         color="black"
-                        borderColor="gray.300"
+                        borderColor="line"
                         _placeholder={{ color: "gray.500" }}
-                        _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                         onKeyPress={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
@@ -1836,8 +1708,8 @@ See the browser console for more detailed diagnostics.
                               px={3}
                               py={1}
                               borderRadius="full"
-                              bg="blue.100"
-                              color="blue.800"
+                              bg="brand.100"
+                              color="brand.800"
                               cursor="pointer"
                               onClick={() => handleRemoveSkill(skill)}
                               _hover={{ bg: "red.100", color: "red.800" }}
@@ -1877,19 +1749,19 @@ See the browser console for more detailed diagnostics.
                     borderRadius="xl"
                     bg="white"
                     color="black"
-                    borderColor="gray.300"
+                    borderColor="line"
                     _hover={{ bg: "gray.50" }}
                   >
                     Cancel
                   </Button>
                   <Button
                     flex={1}
-                    colorScheme="blue"
+                    colorScheme="brand"
                     onClick={handleUpdateProfile}
                     borderRadius="xl"
-                    bg="blue.500"
+                    bg="navy"
                     color="white"
-                    _hover={{ bg: "blue.600" }}
+                    _hover={{ bg: "brand.600" }}
                   >
                     Save Changes
                   </Button>
@@ -1922,21 +1794,28 @@ See the browser console for more detailed diagnostics.
                 bg="white"
                 color="black"
               >
-                Cancel Bounty & Retrieve ADA
+                Award or refund this bounty
               </AlertDialogHeader>
 
               <AlertDialogBody bg="white" color="black">
                 <VStack spacing={4} align="stretch">
                   <Text color="black">
-                    Are you sure you want to cancel this bounty? This action will:
+                    {bountyToCancel?.contract_amount} ADA is held in escrow for this bounty.
                   </Text>
-                  <VStack spacing={2} align="start" pl={4}>
-                    <Text fontSize="sm" color="black">• Close the bounty to new applicants</Text>
-                    <Text fontSize="sm" color="black">• Return {bountyToCancel?.contract_amount} ADA to your wallet</Text>
-                    <Text fontSize="sm" color="black">• Remove the smart contract backing</Text>
-                  </VStack>
-                  <Text fontSize="sm" color="gray.700">
-                    This action cannot be undone.
+                  <FormControl>
+                    <Text fontSize="sm" fontWeight="600" mb={1}>Award to (winner's {NETWORK} address)</Text>
+                    <Input
+                      placeholder={`${ADDRESS_PREFIX}...`}
+                      value={winnerAddress}
+                      onChange={(e) => setWinnerAddress(e.target.value)}
+                      fontFamily="mono"
+                      fontSize="sm"
+                    />
+                  </FormControl>
+                  <Text fontSize="sm" color="navy">
+                    Or refund it to yourself once the deadline
+                    {bountyToCancel?.deadline ? ` (${formatDate(bountyToCancel.deadline)})` : ''} has passed.
+                    Both close the bounty and cannot be undone.
                   </Text>
                 </VStack>
               </AlertDialogBody>
@@ -1946,30 +1825,33 @@ See the browser console for more detailed diagnostics.
                   ref={cancelRef} 
                   onClick={onCancelDialogClose} 
                   borderRadius="xl"
-                  bg="gray.100"
+                  bg="board"
                   color="black"
                   _hover={{ bg: "gray.200" }}
                 >
-                  Keep Bounty Open
+                  Close
                 </Button>
-                <Button 
-                  colorScheme="red" 
-                  onClick={async () => {
-                    if (bountyToCancel) {
-                      await handleCancelBounty(bountyToCancel);
-                      onCancelDialogClose();
-                      setBountyToCancel(null);
-                    }
-                  }}
+                <Button
+                  onClick={() => bountyToCancel && handleEscrowAction(bountyToCancel, 'refund')}
                   ml={3}
                   isLoading={cancellingBounty === bountyToCancel?.id}
-                  loadingText="Cancelling..."
                   borderRadius="xl"
-                  bg="red.500"
-                  color="white"
-                  _hover={{ bg: "red.600" }}
+                  variant="outline"
                 >
-                  Cancel Bounty & Get ADA Back
+                  Refund to me
+                </Button>
+                <Button
+                  onClick={() => bountyToCancel && handleEscrowAction(bountyToCancel, 'award')}
+                  ml={3}
+                  isDisabled={!winnerAddress.trim().startsWith(ADDRESS_PREFIX)}
+                  isLoading={cancellingBounty === bountyToCancel?.id}
+                  loadingText="Submitting..."
+                  borderRadius="xl"
+                  bg="black"
+                  color="white"
+                  _hover={{ bg: "gray.800" }}
+                >
+                  Award bounty
                 </Button>
               </AlertDialogFooter>
             </AlertDialogContent>

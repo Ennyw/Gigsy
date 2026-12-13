@@ -1,0 +1,16 @@
+project_id = "gigsy"
+
+# Per-function settings used by `supabase functions deploy`.
+# Only the settings Gigsy depends on are listed here.
+
+[functions.parse-cv]
+verify_jwt = true
+
+[functions.wallet-auth]
+# Signed-out callers may only have a publishable key; "link" checks the session itself.
+verify_jwt = false
+
+[functions.chain]
+# Public, read-only chain queries (plus submitting signed transactions).
+# Browsers are limited by ALLOWED_ORIGINS; the endpoint list is fixed in code.
+verify_jwt = false
