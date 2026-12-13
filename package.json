@@ -44,6 +44,7 @@
     "build": "react-app-rewired build",
     "test": "react-app-rewired test",
     "test:wallet-auth": "node --test scripts/test-cip8.mjs",
+    "test:e2e-live": "node scripts/e2e-live.mjs",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {
