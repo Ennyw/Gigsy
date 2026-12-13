@@ -112,35 +112,15 @@ interface StatCardProps {
   bgGradient?: string;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ icon, label, value, color, bgGradient }) => (
-  <Box
-    bg="white"
-    borderRadius="2xl"
-    p={4}
-    boxShadow="0 1px 3px rgba(0,0,0,0.1)"
-    border="1px solid"
-    borderColor="gray.100"
-    transition="all 0.2s"
-    _hover={{
-      transform: "translateY(-2px)",
-      boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-    }}
-  >
-    <VStack spacing={2}>
-      <Box
-        p={3}
-        borderRadius="xl"
-        bg={bgGradient || "gray.50"}
-      >
-        <Icon as={icon} boxSize={5} color={color} />
-      </Box>
-      <Text fontSize="2xl" fontWeight="bold" color="gray.900">
-        {value}
-      </Text>
-      <Text fontSize="sm" color="gray.600" fontWeight="medium">
-        {label}
-      </Text>
-    </VStack>
+const STAT_BG: Record<string, string> = { Bounties: 'sun', Projects: 'mint', Grants: 'sky', Hackathons: 'blush' };
+
+const StatCard: React.FC<StatCardProps> = ({ icon, label, value }) => (
+  <Box bg={STAT_BG[label] ?? 'white'} color="navy" borderRadius="2xl" p={5}>
+    <HStack justify="space-between" align="start">
+      <Text fontFamily="heading" fontWeight={900} fontSize="4xl" lineHeight="1" letterSpacing="-0.04em">{value}</Text>
+      <Icon as={icon} boxSize={5} opacity={0.6} />
+    </HStack>
+    <Text fontWeight={600} mt={2}>{label}</Text>
   </Box>
 );
 
@@ -191,34 +171,27 @@ const ContentCard: React.FC<ContentCardProps> = ({
 
   return (
     <Box
-      bg="white"
+      bg="board"
       borderRadius="2xl"
       p={5}
-      boxShadow="0 1px 3px rgba(0,0,0,0.1)"
-      border="1px solid"
-      borderColor="gray.100"
-      transition="all 0.2s"
+      transition="box-shadow .15s"
       cursor="pointer"
-      _hover={{
-        transform: "translateY(-2px)",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-        borderColor: "brand.200",
-      }}
+      _hover={{ boxShadow: "card", textDecoration: "none" }}
       as={RouterLink}
       to={getDetailPath()}
       textDecoration="none"
-      _focus={{ boxShadow: "0 0 0 3px rgba(66, 153, 225, 0.6)" }}
+      _focusVisible={{ boxShadow: "0 0 0 3px rgba(0, 51, 173, 0.5)" }}
     >
       <VStack align="stretch" spacing={3}>
         <HStack justify="space-between" align="start">
           <VStack align="start" spacing={1} flex={1}>
             <HStack>
-              <Text fontSize="lg" fontWeight="bold" color="gray.900" noOfLines={1}>
+              <Text fontSize="lg" fontWeight="bold" color="navy" noOfLines={1}>
                 {title}
               </Text>
               {isContractBacked && <ContractBadge />}
             </HStack>
-            <Text fontSize="sm" color="gray.600" noOfLines={2}>
+            <Text fontSize="sm" color="muted" noOfLines={2}>
               {description}
             </Text>
           </VStack>
@@ -237,7 +210,7 @@ const ContentCard: React.FC<ContentCardProps> = ({
         </HStack>
         
         {(amount || date || location) && (
-          <HStack spacing={4} fontSize="sm" color="gray.500">
+          <HStack spacing={4} fontSize="sm" color="muted">
             {amount && (
               <HStack>
                 <Icon as={FiDollarSign} />
@@ -262,13 +235,10 @@ const ContentCard: React.FC<ContentCardProps> = ({
         {onAction && actionLabel && (
           <Button
             size="sm"
-            colorScheme={actionColor}
             variant="outline"
-            borderRadius="xl"
-            onClick={onAction}
-            _hover={{
-              bg: `${actionColor}.50`,
-            }}
+            bg="white"
+            // The card is a link: keep the click on the button.
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onAction(); }}
           >
             {actionLabel}
           </Button>
@@ -829,7 +799,7 @@ const ProfilePage: React.FC = () => {
                     amount={bounty.contract_amount ? `${bounty.contract_amount} ADA` : undefined}
                   />
                 )}
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="muted">
                   Created {formatDate(bounty.created_at)}
                 </Text>
               </HStack>
@@ -920,7 +890,7 @@ const ProfilePage: React.FC = () => {
                 <Badge colorScheme={getStatusColor(project.status)} fontSize="xs">
                   {project.status}
                 </Badge>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="muted">
                   Created {formatDate(project.created_at)}
                 </Text>
               </HStack>
@@ -964,7 +934,7 @@ const ProfilePage: React.FC = () => {
                 <Badge colorScheme={getStatusColor(grant.status)} fontSize="xs">
                   {grant.status}
                 </Badge>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="muted">
                   Created {formatDate(grant.created_at)}
                 </Text>
               </HStack>
@@ -1012,7 +982,7 @@ const ProfilePage: React.FC = () => {
                 <Badge colorScheme={getStatusColor(hackathon.status)} fontSize="xs">
                   {hackathon.status}
                 </Badge>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="muted">
                   Created {formatDate(hackathon.created_at)}
                 </Text>
               </HStack>
@@ -1043,25 +1013,26 @@ const ProfilePage: React.FC = () => {
   );
 
   return (
-    <Box bg="gray.50" minH="100vh">
-      <Container maxW="container.xl" py={6}>
+    <Box minH="100vh">
+      <Container maxW="1200px" px={{ base: 4, md: 8 }} py={{ base: 6, md: 10 }}>
         {/* iOS-style Profile Header */}
         <VStack spacing={6} align="stretch">
           {/* Hero Section with Banner */}
               <Box 
                 position="relative" 
-            h="300px"
+            h={{ base: '260px', md: '300px' }}
             borderRadius="3xl"
                 overflow="hidden"
-            bg="white"
-            boxShadow="0 4px 20px rgba(0,0,0,0.1)"
+            bg="cardano"
+            bgSize="cover"
+            bgPos="center"
                 {...getBannerBackground()}
               >
             {/* Gradient Overlay */}
                 <Box
                   position="absolute"
                   inset="0"
-              bgGradient="linear(to-b, transparent 0%, blackAlpha.600 100%)"
+              bgGradient={(isEditing ? tempBannerImage : bannerImage) ? 'linear(to-b, transparent 30%, rgba(11,27,77,0.75) 100%)' : undefined}
             />
             
             {/* Profile Content */}
@@ -1079,11 +1050,12 @@ const ProfilePage: React.FC = () => {
                       name={displayName || "User"} 
                       src={profilePicture || undefined}
                       border="4px solid white"
-                  boxShadow="0 8px 32px rgba(0,0,0,0.3)"
+                      bg="sun"
+                      color="navy"
                     />
                     
                 <VStack align="start" spacing={2} flex={1}>
-                  <Heading size="xl" fontWeight="bold" textShadow="0 2px 4px rgba(0,0,0,0.5)">
+                  <Heading color="white" fontSize={{ base: '3xl', md: '5xl' }} letterSpacing="-0.04em" lineHeight="1">
                         {displayName || "User"}
                       </Heading>
                   <Text fontSize="lg" opacity={0.9} textShadow="0 1px 2px rgba(0,0,0,0.5)">
@@ -1100,16 +1072,9 @@ const ProfilePage: React.FC = () => {
                       leftIcon={<FiEdit2 />}
                   onClick={onEditModalOpen}
                   size="lg"
-                  bg="whiteAlpha.200"
-                  color="white"
-                  backdropFilter="blur(10px)"
-                  border="1px solid"
-                  borderColor="whiteAlpha.300"
-                      _hover={{ 
-                    bg: "whiteAlpha.300",
-                    transform: "translateY(-2px)",
-                  }}
-                  borderRadius="xl"
+                  bg="sun"
+                  color="navy"
+                  _hover={{ bg: "white" }}
                     >
                       Edit Profile
                     </Button>
@@ -1123,12 +1088,9 @@ const ProfilePage: React.FC = () => {
               bg="white"
               borderRadius="2xl"
               p={6}
-              boxShadow="0 1px 3px rgba(0,0,0,0.1)"
-              border="1px solid"
-              borderColor="gray.100"
             >
-              <Heading size="md" mb={4} color="gray.900">
-                Skills & Expertise
+              <Heading as="h2" fontSize="2xl" mb={4}>
+                Skills
               </Heading>
               <Wrap spacing={3}>
                           {skills.map((skill, index) => (
@@ -1137,12 +1099,11 @@ const ProfilePage: React.FC = () => {
                       px={4}
                       py={2}
                               borderRadius="full"
-                      bg="brand.50"
-                      color="brand.700"
-                      fontWeight="medium"
+                      bg="board"
+                      color="navy"
+                      fontWeight={600}
                       fontSize="sm"
-                      border="1px solid"
-                      borderColor="brand.200"
+                      textTransform="none"
                             >
                               {skill}
                             </Badge>
@@ -1158,7 +1119,7 @@ const ProfilePage: React.FC = () => {
                     icon={FiBriefcase} 
                     label="Bounties" 
                     value={userContent?.bounties.length || 0}
-              color="brand.600"
+              color="cardano"
               bgGradient="white"
                   />
             <StatCard
@@ -1172,14 +1133,14 @@ const ProfilePage: React.FC = () => {
                     icon={FiGift} 
                     label="Grants" 
                     value={userContent?.grants.length || 0}
-              color="brand.600"
+              color="cardano"
               bgGradient="white"
                   />
             <StatCard
                     icon={FiCalendar} 
                     label="Hackathons" 
                     value={userContent?.hackathons.length || 0}
-              color="brand.600"
+              color="cardano"
               bgGradient="white"
                   />
                 </SimpleGrid>
@@ -1187,115 +1148,94 @@ const ProfilePage: React.FC = () => {
           {/* Content Tabs */}
           <Box
                 bg="white" 
-            borderRadius="2xl"
+            borderRadius="3xl"
                 overflow="hidden" 
-            boxShadow="0 1px 3px rgba(0,0,0,0.1)"
-            border="1px solid"
-            borderColor="gray.100"
               >
             <Tabs variant="unstyled" isLazy>
-              <TabList bg="gray.50" p={2}>
+              <TabList p={3} borderBottom="1px solid" borderColor="line" overflowX="auto">
                 <HStack spacing={2} w="full">
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "brand.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                       <Icon as={FiCreditCard} mr={2} />
                       Wallet
                     </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "brand.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiFileText} mr={2} />
                     CV / Resume
                   </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "brand.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiBriefcase} mr={2} />
                       Bounties
                       {userContent && userContent.bounties.length > 0 && (
-                      <Badge ml={2} bg="brand.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="sun" color="navy" borderRadius="full" fontSize="xs">
                           {userContent.bounties.length}
                         </Badge>
                       )}
                     </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "brand.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiLayers} mr={2} />
                       Projects
                       {userContent && userContent.projects.length > 0 && (
-                      <Badge ml={2} bg="green.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="sun" color="navy" borderRadius="full" fontSize="xs">
                           {userContent.projects.length}
                         </Badge>
                       )}
                     </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "brand.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiGift} mr={2} />
                       Grants
                       {userContent && userContent.grants.length > 0 && (
-                      <Badge ml={2} bg="brand.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="sun" color="navy" borderRadius="full" fontSize="xs">
                           {userContent.grants.length}
                         </Badge>
                       )}
                     </Tab>
                   <Tab
-                    borderRadius="xl"
-                    fontWeight="medium"
-                    _selected={{
-                      bg: "white",
-                      color: "brand.600",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-                    }}
-                    _hover={{ bg: "white" }}
-                    transition="all 0.2s"
+                    borderRadius="full"
+                    fontWeight={600}
+                    whiteSpace="nowrap"
+                    color="muted"
+                    _selected={{ bg: "navy", color: "white" }}
+                    _hover={{ color: "navy" }}
                   >
                     <Icon as={FiCalendar} mr={2} />
                       Hackathons
                       {userContent && userContent.hackathons.length > 0 && (
-                      <Badge ml={2} bg="brand.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="sun" color="navy" borderRadius="full" fontSize="xs">
                           {userContent.hackathons.length}
                         </Badge>
                       )}
@@ -1323,7 +1263,7 @@ const ProfilePage: React.FC = () => {
                           bg="white"
                           borderRadius="xl"
                           border="1px solid"
-                          borderColor="gray.200"
+                          borderColor="line"
                           overflow="hidden"
                         >
                           <Box p={6}>
@@ -1331,7 +1271,7 @@ const ProfilePage: React.FC = () => {
                               <HStack spacing={3}>
                                 <Box
                                   p={2}
-                                  bg="gray.100"
+                                  bg="board"
                                   borderRadius="lg"
                                 >
                                   <Icon as={FiCreditCard} boxSize={5} color="black" />
@@ -1340,7 +1280,7 @@ const ProfilePage: React.FC = () => {
                                   <Heading size="md" color="black" fontWeight="600">
                                     Connect Cardano Wallet
                                   </Heading>
-                                  <Text fontSize="sm" color="gray.600">
+                                  <Text fontSize="sm" color="muted">
                                     Access premium features and verify your identity
                                   </Text>
                                 </VStack>
@@ -1351,26 +1291,26 @@ const ProfilePage: React.FC = () => {
                           </Box>
                           
                           <Box
-                            bg="gray.50"
+                            bg="board"
                             p={4}
                             borderTop="1px solid"
-                            borderColor="gray.200"
+                            borderColor="line"
                           >
-                            <Text fontSize="xs" fontWeight="500" color="gray.700" mb={2}>
+                            <Text fontSize="xs" fontWeight="500" color="navy" mb={2}>
                               Benefits:
                             </Text>
                             <HStack spacing={4} flexWrap="wrap">
                               <HStack spacing={1}>
                                 <Icon as={FiStar} boxSize={3} color="brand.500" />
-                                <Text fontSize="xs" color="gray.600">Premium features</Text>
+                                <Text fontSize="xs" color="muted">Premium features</Text>
                               </HStack>
                               <HStack spacing={1}>
                                 <Icon as={FiCheck} boxSize={3} color="green.500" />
-                                <Text fontSize="xs" color="gray.600">Identity verification</Text>
+                                <Text fontSize="xs" color="muted">Identity verification</Text>
                               </HStack>
                               <HStack spacing={1}>
                                 <Icon as={FiDollarSign} boxSize={3} color="green.500" />
-                                <Text fontSize="xs" color="gray.600">Payment processing</Text>
+                                <Text fontSize="xs" color="muted">Payment processing</Text>
                               </HStack>
                             </HStack>
                           </Box>
@@ -1404,7 +1344,7 @@ const ProfilePage: React.FC = () => {
                         </SimpleGrid>
                       ) : userContent?.bounties && userContent.bounties.length > 0 ? (
                     <VStack spacing={4} align="stretch">
-                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                      <Text fontSize="lg" fontWeight="semibold" color="navy">
                         Your Bounties ({userContent.bounties.length})
                       </Text>
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
@@ -1433,8 +1373,8 @@ const ProfilePage: React.FC = () => {
                     <VStack spacing={6} py={12} textAlign="center">
                       <Icon as={FiBriefcase} boxSize={16} color="gray.300" />
                       <VStack spacing={2}>
-                        <Heading size="lg" color="gray.500">No Bounties Yet</Heading>
-                        <Text color="gray.500" maxW="md">
+                        <Heading size="lg" color="muted">No Bounties Yet</Heading>
+                        <Text color="muted" maxW="md">
                             You haven't created any bounties yet. Bounties are tasks you offer to the community with rewards.
                           </Text>
                       </VStack>
@@ -1462,7 +1402,7 @@ const ProfilePage: React.FC = () => {
                         </SimpleGrid>
                       ) : userContent?.projects && userContent.projects.length > 0 ? (
                     <VStack spacing={4} align="stretch">
-                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                      <Text fontSize="lg" fontWeight="semibold" color="navy">
                         Your Projects ({userContent.projects.length})
                       </Text>
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
@@ -1483,8 +1423,8 @@ const ProfilePage: React.FC = () => {
                     <VStack spacing={6} py={12} textAlign="center">
                       <Icon as={FiLayers} boxSize={16} color="gray.300" />
                       <VStack spacing={2}>
-                        <Heading size="lg" color="gray.500">No Projects Yet</Heading>
-                        <Text color="gray.500" maxW="md">
+                        <Heading size="lg" color="muted">No Projects Yet</Heading>
+                        <Text color="muted" maxW="md">
                             You haven't created any projects yet. Projects are long-term opportunities for collaboration.
                           </Text>
                       </VStack>
@@ -1512,7 +1452,7 @@ const ProfilePage: React.FC = () => {
                         </SimpleGrid>
                       ) : userContent?.grants && userContent.grants.length > 0 ? (
                     <VStack spacing={4} align="stretch">
-                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                      <Text fontSize="lg" fontWeight="semibold" color="navy">
                         Your Grants ({userContent.grants.length})
                       </Text>
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
@@ -1534,8 +1474,8 @@ const ProfilePage: React.FC = () => {
                     <VStack spacing={6} py={12} textAlign="center">
                       <Icon as={FiGift} boxSize={16} color="gray.300" />
                       <VStack spacing={2}>
-                        <Heading size="lg" color="gray.500">No Grants Yet</Heading>
-                        <Text color="gray.500" maxW="md">
+                        <Heading size="lg" color="muted">No Grants Yet</Heading>
+                        <Text color="muted" maxW="md">
                             You haven't created any grants yet. Grants provide funding for innovative projects.
                           </Text>
                       </VStack>
@@ -1563,7 +1503,7 @@ const ProfilePage: React.FC = () => {
                         </SimpleGrid>
                       ) : userContent?.hackathons && userContent.hackathons.length > 0 ? (
                     <VStack spacing={4} align="stretch">
-                      <Text fontSize="lg" fontWeight="semibold" color="gray.900">
+                      <Text fontSize="lg" fontWeight="semibold" color="navy">
                         Your Hackathons ({userContent.hackathons.length})
                       </Text>
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
@@ -1585,8 +1525,8 @@ const ProfilePage: React.FC = () => {
                     <VStack spacing={6} py={12} textAlign="center">
                       <Icon as={FiCalendar} boxSize={16} color="gray.300" />
                       <VStack spacing={2}>
-                        <Heading size="lg" color="gray.500">No Hackathons Yet</Heading>
-                        <Text color="gray.500" maxW="md">
+                        <Heading size="lg" color="muted">No Hackathons Yet</Heading>
+                        <Text color="muted" maxW="md">
                             You haven't created any hackathons yet. Hackathons are time-limited events to build solutions.
                           </Text>
                       </VStack>
@@ -1635,9 +1575,9 @@ const ProfilePage: React.FC = () => {
                     h="150px"
                     borderRadius="xl"
                     overflow="hidden"
-                    bg="gray.100"
+                    bg="board"
                     border="2px dashed"
-                    borderColor="gray.300"
+                    borderColor="line"
                     cursor="pointer"
                     onClick={() => bannerInputRef.current?.click()}
                     _hover={{ borderColor: "brand.400" }}
@@ -1645,8 +1585,8 @@ const ProfilePage: React.FC = () => {
                   >
                     <Center h="full">
                       <VStack>
-                        <Icon as={FiImage} boxSize={8} color="gray.400" />
-                        <Text fontSize="sm" color="gray.500">
+                        <Icon as={FiImage} boxSize={8} color="muted" />
+                        <Text fontSize="sm" color="muted">
                           {tempBannerImage ? "Change Banner" : "Upload Banner"}
                         </Text>
                       </VStack>
@@ -1673,7 +1613,7 @@ const ProfilePage: React.FC = () => {
                       onClick={() => profilePicInputRef.current?.click()}
                       bg="white"
                       color="black"
-                      borderColor="gray.300"
+                      borderColor="line"
                       _hover={{ bg: "gray.50" }}
                         >
                       Change
@@ -1690,7 +1630,7 @@ const ProfilePage: React.FC = () => {
                         borderRadius="xl"
                         bg="white"
                         color="black"
-                        borderColor="gray.300"
+                        borderColor="line"
                         _placeholder={{ color: "gray.500" }}
                         _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                       />
@@ -1701,10 +1641,10 @@ const ProfilePage: React.FC = () => {
                       <Input
                         value={currentUser.email || ""}
                         isReadOnly
-                        bg="gray.50"
+                        bg="board"
                         color="black"
                         borderRadius="xl"
-                        borderColor="gray.300"
+                        borderColor="line"
                       />
                     </FormControl>
                   </VStack>
@@ -1721,7 +1661,7 @@ const ProfilePage: React.FC = () => {
                     borderRadius="xl"
                     bg="white"
                     color="black"
-                    borderColor="gray.300"
+                    borderColor="line"
                     _placeholder={{ color: "gray.500" }}
                     _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                   />
@@ -1739,7 +1679,7 @@ const ProfilePage: React.FC = () => {
                         borderRadius="xl"
                         bg="white"
                         color="black"
-                        borderColor="gray.300"
+                        borderColor="line"
                         _placeholder={{ color: "gray.500" }}
                         _focus={{ borderColor: "cardano", boxShadow: "0 0 0 1px #0033AD" }}
                         onKeyPress={(e) => {
@@ -1811,7 +1751,7 @@ const ProfilePage: React.FC = () => {
                     borderRadius="xl"
                     bg="white"
                     color="black"
-                    borderColor="gray.300"
+                    borderColor="line"
                     _hover={{ bg: "gray.50" }}
                   >
                     Cancel
@@ -1821,7 +1761,7 @@ const ProfilePage: React.FC = () => {
                     colorScheme="brand"
                     onClick={handleUpdateProfile}
                     borderRadius="xl"
-                    bg="brand.500"
+                    bg="navy"
                     color="white"
                     _hover={{ bg: "brand.600" }}
                   >
@@ -1874,7 +1814,7 @@ const ProfilePage: React.FC = () => {
                       fontSize="sm"
                     />
                   </FormControl>
-                  <Text fontSize="sm" color="gray.700">
+                  <Text fontSize="sm" color="navy">
                     Or refund it to yourself once the deadline
                     {bountyToCancel?.deadline ? ` (${formatDate(bountyToCancel.deadline)})` : ''} has passed.
                     Both close the bounty and cannot be undone.
@@ -1887,7 +1827,7 @@ const ProfilePage: React.FC = () => {
                   ref={cancelRef} 
                   onClick={onCancelDialogClose} 
                   borderRadius="xl"
-                  bg="gray.100"
+                  bg="board"
                   color="black"
                   _hover={{ bg: "gray.200" }}
                 >
