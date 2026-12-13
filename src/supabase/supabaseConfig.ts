@@ -1,11 +1,18 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Supabase project details
-const supabaseUrl = 'https://plspuoopoypiqviswphk.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBsc3B1b29wb3lwaXF2aXN3cGhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDYwNDA2MTYsImV4cCI6MjA2MTYxNjYxNn0.hcRZf6eSxYk5VxZrXmRVLZ4dHNxePkETa3ZyZ4m2WV8';
+// Supabase project details come from the environment (.env.local).
+// See env.template for the variable names.
+const supabaseUrl = process.env.REACT_APP_SUPABASE_URL;
+const supabaseAnonKey = process.env.REACT_APP_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error(
+    'Missing Supabase config: set REACT_APP_SUPABASE_URL and REACT_APP_SUPABASE_ANON_KEY in .env.local (see env.template).'
+  );
+}
 
 // Create a single supabase client for interacting with your database
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export { supabase };
-export default supabase; 
+export default supabase;
