@@ -268,43 +268,7 @@ const Header = () => {
             >
               {NAV_ITEMS.map((navItem) => (
                 <Box key={navItem.label} position="relative">
-                  {navItem.isSpecial ? (
-                    // Special Gigless button
-                    <ChakraLink
-                      as={RouterLink}
-                      to={navItem.href ?? '#'}
-                      bg="linear-gradient(135deg, #007AFF 0%, #5856D6 100%)"
-                      color="white"
-                      fontSize="14px"
-                      fontWeight="600"
-                      fontFamily="system-ui, -apple-system, sans-serif"
-                      px={4}
-                      py={2}
-                      borderRadius="8px"
-                      transition="all 0.2s ease"
-                      _hover={{
-                        textDecoration: 'none',
-                        transform: 'scale(1.02)',
-                        boxShadow: '0 4px 12px rgba(0, 122, 255, 0.3)',
-                      }}
-                      display="flex"
-                      alignItems="center"
-                      position="relative"
-                    >
-                      <Icon as={navItem.icon} mr={2} boxSize={4} />
-                      {navItem.label}
-                      <Box
-                        position="absolute"
-                        top="-2px"
-                        right="-2px"
-                        w="6px"
-                        h="6px"
-                        bg="#FF9500"
-                        borderRadius="full"
-                        border="1px solid white"
-                      />
-                    </ChakraLink>
-                  ) : (
+                  {(
                     // Regular navigation items
                     <ChakraLink
                       as={RouterLink}
@@ -898,18 +862,14 @@ const Header = () => {
                   w="full"
                   p={3}
                   borderRadius="12px"
-                  fontWeight={navItem.isSpecial ? "600" : "500"}
+                  fontWeight="500"
                   fontSize="16px"
                   fontFamily="system-ui, -apple-system, sans-serif"
-                  color={navItem.isSpecial ? 'white' : (isActive(navItem.href) ? 'white' : 'black')}
-                  bg={
-                    navItem.isSpecial ? 'linear-gradient(135deg, #007AFF 0%, #5856D6 100%)' : 
-                    (isActive(navItem.href) ? 'black' : 'transparent')
-                  }
+                  color={isActive(navItem.href) ? 'white' : 'black'}
+                  bg={isActive(navItem.href) ? 'black' : 'transparent'}
                   _hover={{
                     textDecoration: 'none',
-                    bg: navItem.isSpecial ? 'linear-gradient(135deg, #0056CC 0%, #4A47B8 100%)' : 
-                        (isActive(navItem.href) ? 'black' : 'rgba(0, 0, 0, 0.04)'),
+                    bg: isActive(navItem.href) ? 'black' : 'rgba(0, 0, 0, 0.04)',
                     transform: 'scale(1.01)'
                   }}
                   onClick={onClose}
@@ -920,18 +880,6 @@ const Header = () => {
                 >
                   <Icon as={navItem.icon} mr={3} boxSize={5} opacity={0.9} />
                   {navItem.label}
-                  {navItem.isSpecial && (
-                    <Box
-                      position="absolute"
-                      top="8px"
-                      right="8px"
-                      w="6px"
-                      h="6px"
-                      bg="#FF9500"
-                      borderRadius="full"
-                      border="1px solid white"
-                    />
-                  )}
                 </ChakraLink>
               ))}
               
@@ -1054,7 +1002,6 @@ interface NavItem {
   label: string;
   href?: string;
   icon: React.ComponentType;
-  isSpecial?: boolean;
 }
 
 const NAV_ITEMS: Array<NavItem> = [
@@ -1077,12 +1024,6 @@ const NAV_ITEMS: Array<NavItem> = [
     label: 'Hackathons',
     href: '/hackathons',
     icon: FiCalendar,
-  },
-  {
-    label: 'Gigless',
-    href: '/giggless-gamble',
-    icon: FiDollarSign,
-    isSpecial: true,
   },
 ];
 

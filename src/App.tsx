@@ -34,7 +34,6 @@ import BountyDetailPage from './pages/BountyDetailPage';
 import GrantDetailPage from './pages/GrantDetailPage';
 import HackathonDetailPage from './pages/HackathonDetailPage';
 import BountyContractTestPage from './pages/BountyContractTestPage';
-import GiglessGamblePage from './pages/GigglessGamblePage';
 
 // Components
 import Header from './components/layout/Header';
@@ -109,7 +108,6 @@ function App() {
               <Route path="/post" element={<PostFormPage />} />
               <Route path="/bounty-contract-test" element={<BountyContractTestPage />} />
               <Route path="/bounty-contract" element={<BountyContractTestPage />} />
-              <Route path="/giggless-gamble" element={<GiglessGamblePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <Footer />
