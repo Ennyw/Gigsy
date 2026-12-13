@@ -1,8 +1,15 @@
 # Gigsy
 
+[![CI](https://github.com/Ennyw/Gigsy/actions/workflows/ci.yml/badge.svg)](https://github.com/Ennyw/Gigsy/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Network: Preprod](https://img.shields.io/badge/Cardano-Preprod%20testnet-0033AD)
+![Contract: Aiken, Plutus V3](https://img.shields.io/badge/contract-Aiken%20%C2%B7%20Plutus%20V3-6C47FF)
+
 Gigsy is an open-source bounty board for Cardano. Teams post paid tasks, builders apply on the site, and the reward can be locked in an on-chain escrow before anyone starts, so the money is there when the work is done.
 
-![Gigsy demo](docs/demo.gif)
+**[Try the live demo](https://gigsy-demo.vercel.app)** (Preprod testnet, free test ADA) · **[Watch the 80-second narrated walkthrough](docs/demo.mp4)**
+
+[![Gigsy walkthrough: browsing the board, signing in with a wallet, applying for a bounty and posting one](docs/demo.gif)](docs/demo.mp4)
 
 It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
@@ -108,10 +115,21 @@ Issues and pull requests are welcome. Some good places to start:
 
 Please keep pull requests small, and run the checks above before opening one. Changes to the escrow contract need matching tests in both `escrow.ak` and `scripts/test-escrow.mjs`.
 
+## Building on Gigsy
+
+Gigsy is most of the way to a Cardano bounty or job-board SaaS, and you are welcome to build one on it, commercial or not. That is what the MIT license is for.
+
+If you do, I'd really appreciate two things, though neither is required:
+
+- **Credit.** A line such as "Built on [Gigsy](https://github.com/Ennyw/Gigsy) by Ennyw" in your README or footer.
+- **Pull requests.** If you fix a bug or add something others could use, please send it back here so every fork gets it.
+
+The license itself only asks that you keep the copyright notice in [LICENSE](LICENSE) in your copies.
+
 ## Built with
 
 React, TypeScript, Chakra UI and Framer Motion for the app. [Lucid Evolution](https://github.com/Anastasia-Labs/lucid-evolution) and [Aiken](https://aiken-lang.org) for the chain. [Koios](https://koios.rest) for chain data, and [Supabase](https://supabase.com) for the database, auth and Edge Functions.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), copyright Ennyw and Gigsy contributors.
