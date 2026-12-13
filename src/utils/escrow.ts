@@ -19,6 +19,7 @@ import {
 } from '@lucid-evolution/lucid';
 import blueprint from '../bounty-contract/plutus.json';
 import { NETWORK, NETWORK_ID, ADDRESS_PREFIX } from '../config/network';
+import { endOfDayMs } from './escrowCheck';
 
 const VALIDATOR_TITLE = 'escrow.escrow.spend';
 
@@ -153,10 +154,5 @@ export const refundBounty = async (lucid: any, walletAddress: string, lockTxHash
 };
 
 /** Deadline for a bounty: end of its deadline date (UTC), or 30 days from now. */
-export const bountyDeadlineMs = (deadline?: string): number => {
-  if (deadline) {
-    const t = Date.parse(`${deadline.slice(0, 10)}T23:59:59Z`);
-    if (!Number.isNaN(t)) return t;
-  }
-  return Date.now() + 30 * 86_400_000;
-};
+export const bountyDeadlineMs = (deadline?: string): number =>
+  (deadline ? endOfDayMs(deadline) : null) ?? Date.now() + 30 * 86_400_000;

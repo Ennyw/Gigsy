@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  contract:
+    name: Escrow contract (Aiken)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bounty/bounty
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+      - run: aiken fmt --check
+      - name: Unit tests
+        run: aiken check -D
+      - run: aiken build
+      - name: The app uses exactly this build
+        working-directory: .
+        run: |
+          built=$(jq -r '.validators[0].compiledCode' bounty/bounty/plutus.json)
+          used=$(jq -r '.validators[0].compiledCode' src/bounty-contract/plutus.json)
+          if [ "$built" != "$used" ]; then
+            echo "src/bounty-contract/plutus.json does not match a fresh build of escrow.ak."
+            echo "Run 'aiken build' in bounty/bounty and copy plutus.json into src/bounty-contract/."
+            exit 1
+          fi
+
+  app:
+    name: App (types, emulator, sign-in, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Escrow end to end in Lucid's emulator
+        run: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-escrow.mjs
+      - name: Wallet sign-in signature checks
+        run: node --test scripts/test-cip8.mjs
+      - name: Production build
+        run: npm run build
+        env:
+          CI: false
+          GENERATE_SOURCEMAP: false
+          REACT_APP_SUPABASE_URL: https://example.supabase.co
+          REACT_APP_SUPABASE_ANON_KEY: ci-placeholder

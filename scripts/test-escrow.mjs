@@ -99,6 +99,31 @@ await rejects('award: two escrows in one tx are rejected', async () => {
   return (await tx.sign.withWallet().complete()).submit();
 });
 
+// --- The board's "In escrow" check -------------------------------------------
+{
+  const { CML } = await import('@lucid-evolution/lucid');
+  const check = await import('../src/utils/escrowCheck.ts');
+  // Koios returns inline datums in the node's detailed JSON schema.
+  const asKoios = (cbor) => JSON.parse(CML.PlutusData.from_cbor_hex(cbor).to_json(CML.CardanoNodePlutusDatumSchema.DetailedSchema));
+  const now = Date.UTC(2027, 0, 1);
+  const due = '2027-01-20';
+  const dueMs = Date.UTC(2027, 0, 20, 23, 59, 59);
+  const datumFor = (deadline) => Data.to(new Constr(0, [paymentCredentialOf(creator.address).hash, BigInt(deadline)]));
+  const lockWith = (deadline, lovelace = 10_000_000n, datum = asKoios(datumFor(deadline))) =>
+    new Map([['tx1', { lovelace, ...(check.parseBountyDatumJson(datum) ?? { creator: null, deadline: null }) }]]);
+
+  const parsed = check.parseBountyDatumJson(asKoios(u1.datum));
+  ok('check: reads creator and deadline from a real lock datum', parsed?.creator === d1.creator && parsed?.deadline === d1.deadline);
+  ok('check: passes a full lock that runs to the due date', check.isLocked(lockWith(dueMs), 'tx1', 10, due, now));
+  ok('check: rejects a lock whose refund opens before the due date', !check.isLocked(lockWith(dueMs - 60_000), 'tx1', 10, due, now));
+  ok('check: rejects a lock smaller than the stated reward', !check.isLocked(lockWith(dueMs, 9_999_999n), 'tx1', 10, due, now));
+  ok('check: rejects a lock with no datum', !check.isLocked(lockWith(dueMs, 10_000_000n, null), 'tx1', 10, due, now));
+  ok('check: rejects a lock whose deadline has passed', !check.isLocked(lockWith(now - 1), 'tx1', 10, undefined, now));
+  ok('check: no due date needs a week of runway', !check.isLocked(lockWith(now + 86_400_000), 'tx1', 10, undefined, now)
+    && check.isLocked(lockWith(now + 8 * 86_400_000), 'tx1', 10, undefined, now));
+  ok('check: rejects an unknown transaction', !check.isLocked(lockWith(dueMs), 'tx2', 10, due, now));
+}
+
 // The UI reads locks from fixed addresses; they must match the compiled validator.
 {
   const { validatorToAddress } = await import('@lucid-evolution/lucid');

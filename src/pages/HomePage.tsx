@@ -15,7 +15,7 @@ import {
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { getBounties, getPlatformStats, Bounty, PlatformStats } from '../supabase/content';
-import { bountyToItem, formatAdaAmount } from '../components/bounty/bountyItem';
+import { bountyReward, bountyToItem, formatAdaAmount } from '../components/bounty/bountyItem';
 import PinCard, { LedgerItem } from '../components/listing/PinCard';
 import { CardBoard } from '../components/listing/ListingPage';
 import { tokens } from '../theme/enhanced-theme';
@@ -232,7 +232,10 @@ const HomePage = () => {
   }, [location.hash]);
 
   const locked = useLockedEscrows();
-  const lockedAda = locked ? Number(Array.from(locked.values()).reduce((a, v) => a + v, BigInt(0))) / 1_000_000 : 0;
+  // Only locks that pass the full check (amount, terms, deadline) count.
+  const lockedAda = useMemo(() => (bounties ?? [])
+    .filter((b) => b.status === 'open' && bountyReward(b, locked ?? null).escrowed)
+    .reduce((sum, b) => sum + Number(b.contract_amount ?? 0), 0), [bounties, locked]);
   const real = useMemo(() => (bounties ?? []).map((b) => bountyToItem(b, locked ?? null)), [bounties, locked]);
   const example = bounties !== null && real.length === 0;
   const slots = SLOTS.filter((sl) => width === 'xl' || !sl.xl);

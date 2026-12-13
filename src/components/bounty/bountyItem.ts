@@ -12,7 +12,7 @@ export const formatAdaAmount = (ada: number) =>
 export const bountyReward = (b: Bounty, locked: LockedEscrows | null): { label: string; escrowed: boolean } => {
   if (b.is_contract_backed && b.contract_amount) {
     const amount = Number(b.contract_amount);
-    return { label: formatAdaAmount(amount), escrowed: isLocked(locked, b.contract_tx_hash, amount) };
+    return { label: formatAdaAmount(amount), escrowed: isLocked(locked, b.contract_tx_hash, amount, b.deadline) };
   }
   if (b.payment_amount) return { label: formatAdaAmount(Number(b.payment_amount)), escrowed: false };
   if (b.payment) return { label: b.payment, escrowed: false };
