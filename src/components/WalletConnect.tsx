@@ -240,7 +240,7 @@ const WalletConnect: React.FC<WalletConnectProps> = ({
                     leftIcon={<Image src="/eternl.png" boxSize="20px" alt="Eternl" />}
                     rightIcon={<FiExternalLink />}
                     as="a"
-                    href="https://eternl.io/app/mainnet/welcome"
+                    href="https://eternl.io"
                     target="_blank"
                     color="white"
                     bg="black"

@@ -126,3 +126,18 @@ test('walletIdentity of a base address is its stake address', () => {
   assert.equal(walletIdentity(hexToBytes(w.baseHex)), reward);
   assert.match(reward, /^stake_test1/);
 });
+
+test('mainnet mode accepts a mainnet address and rejects a testnet one', async () => {
+  const main = makeWallet(1);
+  const ok = await check(main.baseHex, signData(main.baseHex, hex(message), main.skBech32), { networkId: 1 });
+  assert.equal(ok.ok, true, ok.reason);
+  const test_ = makeWallet(0);
+  const bad = await check(test_.baseHex, signData(test_.baseHex, hex(message), test_.skBech32), { networkId: 1 });
+  assert.deepEqual(bad, { ok: false, reason: 'Only mainnet addresses are accepted' });
+});
+
+test('default (Preprod) mode rejects a mainnet address', async () => {
+  const main = makeWallet(1);
+  const res = await check(main.baseHex, signData(main.baseHex, hex(message), main.skBech32));
+  assert.deepEqual(res, { ok: false, reason: 'Only testnet (Preprod) addresses are accepted' });
+});

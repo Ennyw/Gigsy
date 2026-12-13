@@ -32,6 +32,7 @@ import {
 } from '@chakra-ui/react';
 import { ChevronDownIcon, HamburgerIcon } from '@chakra-ui/icons';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { IS_MAINNET, NETWORK } from '../../config/network';
 import { FiCreditCard, FiRefreshCw } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWallet } from '../../contexts/WalletContext';
@@ -65,7 +66,8 @@ export const Wordmark = ({ size = 'md' }: { size?: 'md' | 'lg' }) => (
   </Text>
 );
 
-const PreprodBar = () => (
+// Testnet reminder; not shown on mainnet.
+const PreprodBar = () => IS_MAINNET ? null : (
   <Box bg="navy" color="white" fontSize="sm" py={2} textAlign="center">
     <Container maxW="1160px" px={{ base: 4, md: 6 }}>
       Gigsy runs on the Cardano Preprod testnet. Rewards are paid in test ADA.{' '}
@@ -191,7 +193,7 @@ const Header = () => {
                           </VStack>
                         ) : installedWallets.length === 0 ? (
                           <Text fontSize="sm">
-                            No Cardano wallet found in this browser. Install Lace, Eternl or Vespr and switch it to Preprod.
+                            No Cardano wallet found in this browser. Install Lace, Eternl or Vespr and switch it to {NETWORK === 'Mainnet' ? 'mainnet' : 'Preprod'}.
                           </Text>
                         ) : (
                           <VStack align="stretch" spacing={1}>

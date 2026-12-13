@@ -1,4 +1,5 @@
 import supabase from './supabaseConfig';
+import { NETWORK_ID, WRONG_NETWORK_MESSAGE } from '../config/network';
 
 // Wallet sign-in and wallet linking via the wallet-auth Edge Function.
 // The wallet signs a one-time challenge (CIP-30 signData); the function checks
@@ -33,8 +34,8 @@ async function signChallenge(walletName: string, action: Action): Promise<any> {
   const wallet: any = await provider.enable();
   if (!wallet.signData) throw new Error(`${walletName} does not support message signing (CIP-30 signData).`);
 
-  if ((await wallet.getNetworkId()) !== 0) {
-    throw new Error('Gigsy runs on the Cardano Preprod testnet. Switch your wallet to Preprod and try again.');
+  if ((await wallet.getNetworkId()) !== NETWORK_ID) {
+    throw new Error(WRONG_NETWORK_MESSAGE);
   }
 
   const used: string[] = await wallet.getUsedAddresses();

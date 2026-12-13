@@ -101,6 +101,7 @@ import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateB
 import ContractBadge from '../components/ContractBadge';
 import { awardBounty, refundBounty } from '../utils/escrow';
 import CVSection from '../components/CVSection';
+import { NETWORK, ADDRESS_PREFIX } from '../config/network';
 
 // iOS-style stat component
 interface StatCardProps {
@@ -1796,9 +1797,9 @@ const ProfilePage: React.FC = () => {
                     {bountyToCancel?.contract_amount} ADA is held in escrow for this bounty.
                   </Text>
                   <FormControl>
-                    <Text fontSize="sm" fontWeight="600" mb={1}>Award to (winner's Preprod address)</Text>
+                    <Text fontSize="sm" fontWeight="600" mb={1}>Award to (winner's {NETWORK} address)</Text>
                     <Input
-                      placeholder="addr_test1..."
+                      placeholder={`${ADDRESS_PREFIX}...`}
                       value={winnerAddress}
                       onChange={(e) => setWinnerAddress(e.target.value)}
                       fontFamily="mono"
@@ -1836,7 +1837,7 @@ const ProfilePage: React.FC = () => {
                 <Button
                   onClick={() => bountyToCancel && handleEscrowAction(bountyToCancel, 'award')}
                   ml={3}
-                  isDisabled={!winnerAddress.trim().startsWith('addr_test1')}
+                  isDisabled={!winnerAddress.trim().startsWith(ADDRESS_PREFIX)}
                   isLoading={cancellingBounty === bountyToCancel?.id}
                   loadingText="Submitting..."
                   borderRadius="xl"

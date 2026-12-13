@@ -10,7 +10,7 @@
 //
 // A nonce is single-use and expires after 5 minutes. The signature must cover
 // the exact message we issued, come from a key that owns the address, and be
-// on a testnet address (Preprod only).
+// on an address of the configured network (Preprod unless CARDANO_NETWORK=Mainnet).
 //
 // Deploy with verify_jwt = false: signed-out callers may only have a
 // publishable key, which is not a JWT. "link" checks the session itself.
@@ -24,6 +24,8 @@ import { verifyCip8, hexToBytes, bytesToHex } from '../_shared/cip8.ts';
 import { addressToBech32, walletIdentity } from '../_shared/bech32.ts';
 
 const NONCE_TTL_MS = 5 * 60 * 1000;
+// Preprod unless the CARDANO_NETWORK secret is set to Mainnet.
+const MAINNET = Deno.env.get('CARDANO_NETWORK') === 'Mainnet';
 const EMAIL_DOMAIN = Deno.env.get('WALLET_EMAIL_DOMAIN') ?? 'wallet.gigsy.invalid';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -43,7 +45,7 @@ function buildMessage(origin: string, nonce: string, issued: Date, expires: Date
     'This request will not trigger a blockchain transaction or cost any fees.',
     '',
     `URI: ${origin}`,
-    'Network: Preprod',
+    `Network: ${MAINNET ? 'Mainnet' : 'Preprod'}`,
     `Nonce: ${nonce}`,
     `Issued At: ${issued.toISOString()}`,
     `Expiration Time: ${expires.toISOString()}`,
@@ -111,6 +113,7 @@ async function verifySigned(body: SignedBody): Promise<{ address: Uint8Array } |
     addressHex: addressHex as string,
     expectedPayload: new TextEncoder().encode(row.message),
     blake2b224,
+    networkId: MAINNET ? 1 : 0,
   });
   if (!result.ok) return { error: `Wallet signature rejected: ${result.reason}` };
   return { address: hexToBytes(result.addressHex) };

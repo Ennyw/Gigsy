@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Container, Flex, Link, Text, Wrap, WrapItem } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
+import { IS_MAINNET } from '../../config/network';
 
 const LINKS: { label: string; to?: string; href?: string }[] = [
   { label: 'Bounties', to: '/bounties' },
@@ -10,7 +11,7 @@ const LINKS: { label: string; to?: string; href?: string }[] = [
   { label: 'Post a bounty', to: '/post-bounty' },
   { label: 'How escrow works', to: '/#escrow' },
   { label: 'Get test ADA', href: 'https://docs.cardano.org/cardano-testnets/tools/faucet' },
-];
+].filter((l) => !IS_MAINNET || l.label !== 'Get test ADA');
 
 const Footer = () => (
   <Box as="footer" mt={{ base: 16, md: 24 }}>
@@ -36,7 +37,7 @@ const Footer = () => (
             </WrapItem>
           ))}
         </Wrap>
-        <Text fontSize="sm" color="muted" whiteSpace="nowrap">Preprod testnet, © {new Date().getFullYear()}</Text>
+        <Text fontSize="sm" color="muted" whiteSpace="nowrap">{IS_MAINNET ? 'Cardano mainnet' : 'Preprod testnet'}, © {new Date().getFullYear()}</Text>
       </Flex>
     </Container>
   </Box>

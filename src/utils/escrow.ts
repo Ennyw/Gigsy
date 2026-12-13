@@ -1,5 +1,5 @@
 // Off-chain code for the Gigsy bounty escrow (bounty/bounty/validators/escrow.ak).
-// Preprod only. The datum and redeemer encodings here must match the validator:
+// Network comes from src/config/network.ts (Preprod by default). The datum and redeemer encodings here must match the validator:
 //
 //   BountyDatum    = Constr 0 [creator: ByteArray(28), deadline: Int (POSIX ms)]
 //   BountyRedeemer = Award  -> Constr 0 [winner: Address]
@@ -18,7 +18,7 @@ import {
   type UTxO,
 } from '@lucid-evolution/lucid';
 import blueprint from '../bounty-contract/plutus.json';
-import { NETWORK } from './lucidEvolution';
+import { NETWORK, NETWORK_ID, ADDRESS_PREFIX } from '../config/network';
 
 const VALIDATOR_TITLE = 'escrow.escrow.spend';
 
@@ -115,7 +115,7 @@ export const awardBounty = async (
   const utxo = await findEscrowUtxo(lucid, lockTxHash);
   const { creator } = parseBountyDatum(utxo.datum!);
   if (creator !== creatorKeyHash(walletAddress)) throw new Error('Only the bounty creator can award it');
-  if (getAddressDetails(winnerAddress).networkId !== 0) throw new Error('Winner must be a Preprod (addr_test) address');
+  if (getAddressDetails(winnerAddress).networkId !== NETWORK_ID) throw new Error(`Winner must be a ${NETWORK} address (${ADDRESS_PREFIX}...)`);
   if (paymentCredentialOf(winnerAddress).hash === creator) throw new Error('You cannot award a bounty to yourself');
 
   const tx = await lucid

@@ -10,7 +10,7 @@
 //   3. The Ed25519 signature over Sig_structure verifies with that key.
 //   4. The protected header's address is the address the client claimed, and
 //      its payment (or stake) credential is blake2b-224 of that public key.
-//   5. The address is on a testnet (network id 0). Gigsy is Preprod only.
+//   5. The address is on the expected network (testnet by default).
 
 export type Blake2b224 = (data: Uint8Array) => Uint8Array;
 
@@ -20,6 +20,8 @@ export interface VerifyInput {
   addressHex: string; // address the client says it signed with (CIP-30 hex bytes)
   expectedPayload: Uint8Array; // exact bytes of the message we issued
   blake2b224: Blake2b224;
+  /** 0 = testnet (Preprod, the default), 1 = mainnet. */
+  networkId?: 0 | 1;
 }
 
 export type VerifyResult =
@@ -236,7 +238,10 @@ export async function verifyCip8(input: VerifyInput): Promise<VerifyResult> {
 
     // Address ownership and network
     const networkId = claimedAddress[0] & 0x0f;
-    if (networkId !== 0) return { ok: false, reason: 'Only testnet (Preprod) addresses are accepted' };
+    const expected = input.networkId ?? 0;
+    if (networkId !== expected) {
+      return { ok: false, reason: expected === 0 ? 'Only testnet (Preprod) addresses are accepted' : 'Only mainnet addresses are accepted' };
+    }
     const keyHash = input.blake2b224(publicKey);
     if (!keyCredentials(claimedAddress).some((cred) => equal(cred, keyHash))) {
       return { ok: false, reason: 'Key does not own this address' };

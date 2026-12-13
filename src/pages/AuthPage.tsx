@@ -16,6 +16,7 @@ import {
 import { FcGoogle } from 'react-icons/fc';
 import { FaDiscord } from 'react-icons/fa';
 import { Link as RouterLink, Navigate } from 'react-router-dom';
+import { IS_MAINNET } from '../config/network';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
 import PinCard, { LedgerItem } from '../components/listing/PinCard';
@@ -125,7 +126,7 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
                     {i < WALLET_LINKS.length - 2 ? ', ' : i === WALLET_LINKS.length - 2 ? ' or ' : ''}
                   </React.Fragment>
                 ))}
-                , switch it to the Preprod network, then reload this page.
+                , switch it to {IS_MAINNET ? 'mainnet' : 'the Preprod network'}, then reload this page.
               </Text>
             </Box>
           )}

@@ -1,13 +1,8 @@
 import { Lucid, Koios } from "@lucid-evolution/lucid";
+import { NETWORK, NETWORK_ID, KOIOS_URL, WRONG_NETWORK_MESSAGE } from "../config/network";
 
-// Gigsy runs on Preprod only. Mainnet is deliberately not supported here.
-export const NETWORK = "Preprod" as const;
-// CIP-30 getNetworkId(): 0 = any testnet, 1 = mainnet.
-const TESTNET_NETWORK_ID = 0;
-
-// Chain queries use Koios, a free community-run API that needs no key and
-// allows browser calls. Its public tier is rate-limited per visitor IP.
-const KOIOS_PREPROD_URL = "https://preprod.koios.rest/api/v1";
+// The network (Preprod by default) and chain API come from src/config/network.ts.
+export { NETWORK };
 
 // Define the wallets we support
 export const SUPPORTED_WALLETS = [
@@ -20,7 +15,7 @@ export const SUPPORTED_WALLETS = [
 // Initialize Lucid with Koios as provider
 export const initLucid = async (): Promise<any> => {
   try {
-    return await Lucid(new Koios(KOIOS_PREPROD_URL), NETWORK);
+    return await Lucid(new Koios(KOIOS_URL), NETWORK);
   } catch (error: any) {
     console.error("Error initializing Lucid:", error);
     return null;
@@ -54,8 +49,8 @@ export const connectWalletAndInitLucid = async (walletName: string) => {
     console.log(`${walletName} wallet connected successfully`);
 
     const networkId = await walletApi.getNetworkId();
-    if (networkId !== TESTNET_NETWORK_ID) {
-      throw new Error("Gigsy runs on the Cardano Preprod testnet. Switch your wallet to Preprod and try again.");
+    if (networkId !== NETWORK_ID) {
+      throw new Error(WRONG_NETWORK_MESSAGE);
     }
     
     // Initialize Lucid - with retry mechanism
