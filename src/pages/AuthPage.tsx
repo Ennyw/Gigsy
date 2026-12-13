@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Button,
   Container,
   Divider,
+  Flex,
   Heading,
   HStack,
   Image,
@@ -17,6 +18,8 @@ import { FaDiscord } from 'react-icons/fa';
 import { Link as RouterLink, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
+import PinCard, { LedgerItem } from '../components/listing/PinCard';
+import { tokens } from '../theme/enhanced-theme';
 
 const WALLET_LINKS = [
   { name: 'Lace', href: 'https://www.lace.io' },
@@ -28,12 +31,34 @@ const WALLET_LINKS = [
  * Sign-in and sign-up are the same action: the first sign-in creates the
  * account. `mode` only changes the wording.
  */
+/** Which social providers are switched on in Supabase, so we never offer a dead button. */
+const useSocialProviders = () => {
+  const [enabled, setEnabled] = useState<{ google: boolean; discord: boolean } | null>(null);
+  useEffect(() => {
+    const url = process.env.REACT_APP_SUPABASE_URL;
+    const key = process.env.REACT_APP_SUPABASE_ANON_KEY;
+    if (!url || !key) { setEnabled({ google: false, discord: false }); return; }
+    fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
+      .then((r) => r.json())
+      .then((d) => setEnabled({ google: !!d?.external?.google, discord: !!d?.external?.discord }))
+      .catch(() => setEnabled({ google: false, discord: false }));
+  }, []);
+  return enabled;
+};
+
+const PEEK: LedgerItem[] = [
+  { id: 'peek-1', href: '/bounties', title: 'Property tests for a Plutus V3 validator', subtitle: 'A DeFi team', when: '', amount: '250 ₳', searchText: '' },
+  { id: 'peek-2', href: '/bounties', title: 'Design a wallet onboarding flow', subtitle: 'A wallet team', when: '', amount: '400 ₳', searchText: '' },
+  { id: 'peek-3', href: '/bounties', title: 'Indexer for CIP-68 metadata', subtitle: 'An infra team', when: '', amount: '600 ₳', searchText: '' },
+];
+
 const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
   const { signInWithGoogle, signInWithDiscord, signInWithCardanoWallet, currentUser } = useAuth();
   const { installedWallets } = useWallet();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
+  const social = useSocialProviders();
   if (currentUser) return <Navigate to="/profile" />;
 
   const run = async (key: string, label: string, fn: () => Promise<{ error?: unknown } | any>) => {
@@ -56,10 +81,13 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
   const signup = mode === 'signup';
 
   return (
-    <Container maxW="30rem" px={{ base: 4, md: 6 }} py={{ base: 12, md: 20 }}>
+    <Container maxW="1100px" px={{ base: 4, md: 8 }} py={{ base: 8, md: 16 }}>
+      <Flex gap={{ base: 0, lg: 16 }} align="center" justify="center">
+      <Box position="relative" w="100%" maxW="30rem" bg="white" borderRadius="3xl" boxShadow="card" p={{ base: 6, md: 10 }}>
+      <Box position="absolute" top="-12px" left="50%" w="80px" h="24px" bg="sun" opacity={0.85} transform="translateX(-50%) rotate(-3deg)" />
       <Stack spacing={8}>
         <Stack spacing={2}>
-          <Heading as="h1" fontSize={{ base: '3xl', md: '4xl' }} sx={{ fontStretch: '125%' }}>
+          <Heading as="h1" fontSize={{ base: '3xl', md: '4xl' }} letterSpacing="-0.04em">
             {signup ? 'Create your account' : 'Sign in'}
           </Heading>
           <Text color="muted">
@@ -88,7 +116,7 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
               </Button>
             ))
           ) : (
-            <Box p={4} bg="white" border="1px solid" borderColor="line" borderRadius="md">
+            <Box p={4} bg="board" borderRadius="xl">
               <Text fontSize="sm">
                 No Cardano wallet found in this browser. Install{' '}
                 {WALLET_LINKS.map((l, i) => (
@@ -106,6 +134,7 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
           </Text>
         </Stack>
 
+        {social && (social.google || social.discord) && (<>
         <HStack>
           <Divider borderColor="line" />
           <Text fontSize="sm" color="muted" whiteSpace="nowrap" px={2}>or</Text>
@@ -113,7 +142,7 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
         </HStack>
 
         <Stack spacing={3}>
-          <Button
+          {social.google && <Button
             size="lg"
             variant="outline"
             bg="white"
@@ -123,8 +152,8 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
             onClick={() => run('google', 'Google', signInWithGoogle)}
           >
             Continue with Google
-          </Button>
-          <Button
+          </Button>}
+          {social.discord && <Button
             size="lg"
             variant="outline"
             bg="white"
@@ -134,8 +163,9 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
             onClick={() => run('discord', 'Discord', signInWithDiscord)}
           >
             Continue with Discord
-          </Button>
+          </Button>}
         </Stack>
+        </>)}
 
         <Text fontSize="sm">
           {signup ? 'Already have an account? ' : 'New to Gigsy? '}
@@ -144,6 +174,16 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
           </Link>
         </Text>
       </Stack>
+      </Box>
+      {/* A peek at the board, wide screens only */}
+      <Stack display={{ base: 'none', lg: 'flex' }} w="300px" spacing={-6} aria-hidden>
+        {PEEK.map((item, i) => (
+          <Box key={item.id} transform={`rotate(${[-6, 4, -3][i]}deg) translateX(${[0, 40, 10][i]}px)`} sx={{ '& > a': { bg: [tokens.sun, tokens.sky, tokens.mint][i], pointerEvents: 'none' } }}>
+            <PinCard item={item} example />
+          </Box>
+        ))}
+      </Stack>
+      </Flex>
     </Container>
   );
 };

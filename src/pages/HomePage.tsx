@@ -136,43 +136,71 @@ const Tape = ({ tilt }: { tilt: number }) => (
   />
 );
 
-const CoinSticker = () => (
-  <Box
-    w="108px"
-    h="108px"
-    borderRadius="full"
-    bg="cardano"
-    color="sun"
-    display="grid"
-    placeItems="center"
-    boxShadow="0 18px 40px -20px rgba(11,27,77,0.55), inset 0 0 0 6px rgba(255,255,255,0.18)"
-    fontFamily="heading"
-    fontWeight={900}
-    fontSize="5xl"
-    lineHeight="1"
-  >
-    ₳
-  </Box>
-);
+/** "bounty" sits on a swipe of highlighter that paints in on load. */
+const Highlight = ({ children }: { children: React.ReactNode }) => {
+  const reduce = useReducedMotion();
+  return (
+    <Box as="span" position="relative" display="inline-block" whiteSpace="nowrap">
+      <MotionBox
+        as="span"
+        aria-hidden
+        position="absolute"
+        left="-0.08em"
+        right="-0.12em"
+        top="52%"
+        h="0.42em"
+        bg="sun"
+        borderRadius="0.12em 0.3em 0.18em 0.35em"
+        style={{ originX: 0, rotate: -2 }}
+        initial={reduce ? false : { scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ delay: 0.75, duration: 0.5, ease: [0.65, 0, 0.35, 1] }}
+        zIndex={-1}
+      />
+      {children}
+    </Box>
+  );
+};
 
-const StarSticker = () => (
-  <Box
-    w="132px"
-    h="132px"
-    bg="sun"
-    color="navy"
-    display="grid"
-    placeItems="center"
-    textAlign="center"
-    fontFamily="heading"
-    fontWeight={700}
-    fontSize="sm"
-    lineHeight="1.15"
-    filter="drop-shadow(0 12px 16px rgba(11,27,77,0.3))"
-    sx={{ clipPath: 'polygon(50% 0%, 61% 13%, 77% 6%, 80% 22%, 96% 25%, 90% 41%, 100% 54%, 86% 63%, 89% 80%, 72% 80%, 64% 95%, 50% 86%, 36% 95%, 28% 80%, 11% 80%, 14% 63%, 0% 54%, 10% 41%, 4% 25%, 20% 22%, 23% 6%, 39% 13%)' }}
-  >
-    In<br />escrow
-  </Box>
+/** "ADA" gets a quick hand-drawn loop around it, drawn just after the highlight. */
+const Circled = ({ children }: { children: React.ReactNode }) => {
+  const reduce = useReducedMotion();
+  return (
+    <Box as="span" position="relative" display="inline-block" whiteSpace="nowrap">
+      {children}
+      <Box
+        as="svg"
+        aria-hidden
+        viewBox="0 0 200 80"
+        preserveAspectRatio="none"
+        position="absolute"
+        left="-14%"
+        top="-12%"
+        w="128%"
+        h="128%"
+        overflow="visible"
+        pointerEvents="none"
+      >
+        <motion.path
+          d="M24 46 C16 18 118 4 178 22 C206 31 198 66 122 73 C62 79 6 68 12 42 C16 26 64 12 116 11"
+          fill="none"
+          stroke={tokens.navy}
+          strokeWidth={3.2}
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          initial={reduce ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ delay: 1.2, duration: 0.7, ease: 'easeInOut' }}
+        />
+      </Box>
+    </Box>
+  );
+};
+
+const HeadlineText = ({ stacked }: { stacked?: boolean }) => (
+  <>
+    Pick a <Highlight>bounty.</Highlight>{stacked ? <br /> : ' '}Get paid in <Circled>ADA.</Circled>
+  </>
 );
 
 const statsSentence = (s: PlatformStats) => {
@@ -234,9 +262,9 @@ const HomePage = () => {
           letterSpacing="-0.045em"
           pointerEvents="none"
           zIndex={30}
-          textShadow="0 0 18px #EEF1FB, 0 0 4px #EEF1FB"
+          sx={{ isolation: 'isolate' }}
         >
-          Pick a bounty.<br />Get paid in ADA.
+          <HeadlineText stacked />
         </Heading>
         {bounties !== null && boardItems.map((item, i) => {
           const sl = slots[i];
@@ -249,16 +277,6 @@ const HomePage = () => {
             </Pinned>
           );
         })}
-        {bounties !== null && (
-          <>
-            <Pinned left="27%" top="21%" rotate={-12} width="108px" index={12} boardRef={boardRef} label="ADA coin sticker">
-              <CoinSticker />
-            </Pinned>
-            <Pinned left="calc(73% - 132px)" top="57%" rotate={10} width="132px" index={13} boardRef={boardRef} label="In escrow sticker">
-              <StarSticker />
-            </Pinned>
-          </>
-        )}
         <Stack position="absolute" left="50%" bottom="24px" transform="translateX(-50%)" align="center" spacing={5} zIndex={30} w="min(560px, 90%)" textAlign="center">
           <Text fontSize="lg" color="muted">
             Every reward is locked on-chain before the bounty goes up, so the money is there when you finish.
@@ -274,7 +292,7 @@ const HomePage = () => {
       <>
       {/* Hero: mobile */}
       <Stack spacing={6} px={4} pt={{ base: 8, md: 14 }} pb={4} textAlign="center" maxW="44rem" mx="auto">
-        <Heading as="h1" fontSize={{ base: '5xl', md: '7xl' }} lineHeight="0.95" letterSpacing="-0.045em">Pick a bounty. Get paid in ADA.</Heading>
+        <Heading as="h1" fontSize={{ base: '2.6rem', sm: '5xl', md: '7xl' }} lineHeight="0.95" letterSpacing="-0.045em" sx={{ isolation: 'isolate' }}><HeadlineText stacked /></Heading>
         <Text fontSize="md" color="muted">Every reward is locked on-chain before the bounty goes up, so the money is there when you finish.</Text>
         {ctas}
       </Stack>

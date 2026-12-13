@@ -532,7 +532,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               borderColor={borderColor}
               bg={inputBg}
               color={textColor}
-              borderRadius="12px"
+              borderRadius="xl"
               border="1px solid"
               focusBorderColor={activeBorderColor}
               _hover={{ borderColor: activeBorderColor, bg: 'white' }}
@@ -582,7 +582,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               borderColor={borderColor}
               bg={inputBg}
               color={textColor}
-              borderRadius="12px"
+              borderRadius="xl"
               border="1px solid"
               focusBorderColor={activeBorderColor}
               _hover={{ borderColor: activeBorderColor, bg: 'white' }}
@@ -622,7 +622,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
           <FormControl key={field.id} mb={6}>
             <Box 
               p={4} 
-              borderRadius="12px" 
+              borderRadius="xl" 
               bg={formData[field.id] ? 'brand.50' : inputBg}
               border="2px solid" 
               borderColor={formData[field.id] ? 'brand.200' : borderColor}
@@ -731,7 +731,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 bg={inputBg}
                 color={textColor}
                 borderColor={borderColor}
-                borderRadius="12px"
+                borderRadius="xl"
                 border="1px solid"
                 h="48px"
                 fontSize="15px"
@@ -802,7 +802,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 bg={inputBg} 
                 color={highlightColor}
                 borderColor={borderColor}
-                borderRadius="12px 0 0 12px"
+                borderRadius="xl"
                 h="48px"
               />
               <Input
@@ -814,7 +814,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                borderRadius="0 12px 12px 0"
+                borderRadius="xl"
                 h="48px"
                 fontSize="15px"
                 _hover={{ borderColor: activeBorderColor, bg: 'white' }}
@@ -867,7 +867,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                borderRadius="12px"
+                borderRadius="xl"
                 h="48px"
                 fontSize="15px"
                 _hover={{ borderColor: activeBorderColor, bg: 'white' }}
@@ -921,7 +921,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 borderColor={borderColor}
                 bg={inputBg}
                 color={textColor}
-                borderRadius="12px"
+                borderRadius="xl"
                 h="48px"
                 fontSize="15px"
                 _hover={{ borderColor: activeBorderColor, bg: 'white' }}
@@ -952,116 +952,60 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
 
 
   return (
-    <Box py={12} bg={pageBg} width="100%" minH="100vh">
-      <Container maxW="container.lg">
-        <MotionBox
-          variants={fadeIn}
-          initial="hidden"
-          animate="visible"
-          mb={12} 
-          textAlign="center"
-        >
-          <Heading 
-            as="h1" 
-            size="2xl" 
-            mb={4} 
-            color={textColor}
-            fontWeight="700"
-            letterSpacing="-0.025em"
-          >
+    <Box py={{ base: 8, md: 12 }} width="100%" minH="100vh">
+      <Container maxW="960px" px={{ base: 4, md: 8 }}>
+        <MotionBox variants={fadeIn} initial="hidden" animate="visible" mb={8}>
+          <Heading as="h1" fontSize={{ base: '4xl', md: '6xl' }} letterSpacing="-0.045em" lineHeight="1" mb={4}>
             {title}
           </Heading>
-          <Text fontSize="lg" color={secondaryTextColor} fontWeight="400">
-            {subtitle}
-          </Text>
+          <Text fontSize="lg" color="muted" maxW="60ch">{subtitle}</Text>
         </MotionBox>
 
-        {/* iOS-style Progress Stepper */}
-        <MotionBox
-          variants={slideIn}
-          initial="hidden"
-          animate="visible"
-          mb={10}
-          px={{ base: 4, md: 0 }}
-        >
-          <Box 
-            bg="white" 
-            borderRadius="16px" 
-            p={6} 
-            boxShadow={shadowColor}
-            border="1px solid"
-            borderColor={borderColor}
-          >
-            <HStack spacing={0} justify="space-between">
-            {steps.map((step, index) => (
-                <React.Fragment key={index}>
-                  <VStack spacing={3} flex={1} align="center">
-                    <Box
-                      w="40px"
-                      h="40px"
-                      borderRadius="full"
-                  bg={index <= activeStep ? stepBgActive : stepBg}
-                  color={index <= activeStep ? stepColorActive : stepColor}
-                      display="flex"
-                      alignItems="center"
-                      justifyContent="center"
-                      fontWeight="600"
-                      fontSize="sm"
-                      transition="all 0.3s ease"
-                      cursor={index < activeStep ? 'pointer' : 'default'}
-                      onClick={() => index < activeStep && setActiveStep(index)}
-                      _hover={index < activeStep ? { transform: 'scale(1.05)' } : {}}
-                    >
-                      {index < activeStep ? <FiCheck /> : index + 1}
+        {/* Progress: done steps can be revisited, later ones open after validation */}
+        <Box as="ol" listStyleType="none" display="flex" flexWrap="wrap" gap={2} mb={6}>
+          {steps.map((step, index) => {
+            const done = index < activeStep;
+            const current = index === activeStep;
+            return (
+              <Box
+                as="li"
+                key={step.title}
+                display="flex"
+                alignItems="center"
+                gap={2}
+                pl={1.5}
+                pr={4}
+                py={1.5}
+                borderRadius="full"
+                bg={current ? 'navy' : done ? 'mint' : 'white'}
+                color={current ? 'white' : 'navy'}
+                fontWeight={600}
+                fontSize="sm"
+                cursor={done ? 'pointer' : 'default'}
+                onClick={() => { if (done) { setActiveStep(index); setActiveTab(index); } }}
+                aria-current={current ? 'step' : undefined}
+              >
+                <Box
+                  w="26px"
+                  h="26px"
+                  borderRadius="full"
+                  display="grid"
+                  placeItems="center"
+                  bg={current ? 'sun' : done ? 'white' : 'board'}
+                  color="navy"
+                  fontSize="xs"
+                  fontWeight={700}
+                >
+                  {done ? <FiCheck /> : index + 1}
                 </Box>
-                    <VStack spacing={1} align="center">
-                      <Text 
-                        fontSize="sm" 
-                        fontWeight="600" 
-                        color={index <= activeStep ? textColor : secondaryTextColor}
-                      >
-                        {step.title}
-                      </Text>
-                      <Text 
-                        fontSize="xs" 
-                        color={secondaryTextColor}
-                        textAlign="center"
-                      >
-                        {step.description}
-                      </Text>
-                    </VStack>
-                  </VStack>
-                  {index < steps.length - 1 && (
-                    <Box
-                      flex="0 0 auto"
-                      w="40px"
-                      h="2px"
-                      bg={index < activeStep ? stepBgActive : stepBg}
-                      mx={2}
-                      borderRadius="full"
-                      transition="all 0.3s ease"
-                    />
-                  )}
-                </React.Fragment>
-              ))}
-            </HStack>
+                {step.title}
+              </Box>
+            );
+          })}
         </Box>
-        </MotionBox>
 
-        <MotionBox
-          variants={fadeIn}
-          initial="hidden"
-          animate="visible"
-        >
-        <Card 
-          bg={cardBg} 
-            boxShadow={shadowColorHover} 
-            borderRadius="20px" 
-          borderWidth="1px" 
-          borderColor={borderColor}
-          overflow="hidden"
-          transition="all 0.3s ease"
-        >
+        <MotionBox variants={fadeIn} initial="hidden" animate="visible">
+        <Card bg="white" boxShadow="card" borderRadius="3xl" overflow="hidden">
           <CardBody p={0}>
             <form onSubmit={handleSubmit}>
               <Tabs 
@@ -1072,94 +1016,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                   setActiveStep(index);
                 }}
               >
-                <TabList 
-                    bg={inputBg} 
-                    borderBottomWidth="1px" 
-                  borderBottomColor={borderColor}
-                    p={2}
-                    gap={1}
-                >
-                  <Tab 
-                      fontWeight="500"
-                      color={secondaryTextColor}
-                      fontSize="sm"
-                      borderRadius="12px"
-                      px={4}
-                      py={2}
-                    transition="all 0.2s ease"
-                    _selected={{ 
-                      color: highlightColor, 
-                        bg: 'white',
-                        boxShadow: shadowColor
-                    }}
-                    _hover={{
-                        color: textColor,
-                        bg: 'white'
-                    }}
-                  >
-                      Basic
-                  </Tab>
-                  <Tab 
-                      fontWeight="500"
-                      color={secondaryTextColor}
-                      fontSize="sm"
-                      borderRadius="12px"
-                      px={4}
-                      py={2}
-                    transition="all 0.2s ease"
-                    _selected={{ 
-                      color: highlightColor, 
-                        bg: 'white',
-                        boxShadow: shadowColor
-                    }}
-                    _hover={{
-                        color: textColor,
-                        bg: 'white'
-                    }}
-                  >
-                    Details
-                  </Tab>
-                  <Tab 
-                      fontWeight="500"
-                      color={secondaryTextColor}
-                      fontSize="sm"
-                      borderRadius="12px"
-                      px={4}
-                      py={2}
-                    transition="all 0.2s ease"
-                    _selected={{ 
-                      color: highlightColor, 
-                        bg: 'white',
-                        boxShadow: shadowColor
-                    }}
-                    _hover={{
-                        color: textColor,
-                        bg: 'white'
-                    }}
-                  >
-                      Content
-                  </Tab>
-                  <Tab 
-                      fontWeight="500"
-                      color={secondaryTextColor}
-                      fontSize="sm"
-                      borderRadius="12px"
-                      px={4}
-                      py={2}
-                    transition="all 0.2s ease"
-                    _selected={{ 
-                      color: highlightColor, 
-                        bg: 'white',
-                        boxShadow: shadowColor
-                    }}
-                    _hover={{
-                        color: textColor,
-                        bg: 'white'
-                    }}
-                  >
-                      Review
-                  </Tab>
-                </TabList>
+
                 
                 <TabPanels>
                   {/* Tab 1: Basic Information */}
@@ -1174,25 +1031,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                           {fields.basic.map(renderField)}
                         </SimpleGrid>
                         <Box display="flex" justifyContent="flex-end" pt={4}>
-                          <Button 
-                            bg={highlightColor}
-                            color="white"
-                            onClick={nextTab}
-                            size="lg"
-                            borderRadius="12px"
-                            px={8}
-                            py={6}
-                            fontSize="15px"
-                            fontWeight="600"
-                            rightIcon={<Icon as={FiChevronRight} />}
-                            _hover={{ 
-                              bg: highlightColor, 
-                              opacity: 0.9,
-                              transform: "translateY(-1px)",
-                              boxShadow: shadowColorHover
-                            }}
-                            transition="all 0.2s ease"
-                          >
+                          <Button onClick={nextTab} size="lg" rightIcon={<Icon as={FiChevronRight} />}>
                             Continue
                           </Button>
                         </Box>
@@ -1212,48 +1051,10 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                           {fields.details.map(renderField)}
                         </SimpleGrid>
                         <HStack justify="space-between" pt={4}>
-                          <Button 
-                            variant="outline"
-                            onClick={prevTab}
-                            size="lg"
-                            borderColor={borderColor}
-                            color={secondaryTextColor}
-                            borderRadius="12px"
-                            px={8}
-                            py={6}
-                            fontSize="15px"
-                            fontWeight="500"
-                            leftIcon={<Icon as={FiChevronLeft} />}
-                            transition="all 0.2s ease"
-                            _hover={{
-                              bg: inputBg,
-                              borderColor: activeBorderColor,
-                              color: textColor,
-                              transform: "translateY(-1px)",
-                              boxShadow: shadowColor
-                            }}
-                          >
+                          <Button variant="outline" onClick={prevTab} size="lg" leftIcon={<Icon as={FiChevronLeft} />}>
                             Back
                           </Button>
-                          <Button 
-                            bg={highlightColor}
-                            color="white"
-                            onClick={nextTab}
-                            size="lg"
-                            borderRadius="12px"
-                            px={8}
-                            py={6}
-                            fontSize="15px"
-                            fontWeight="600"
-                            rightIcon={<Icon as={FiChevronRight} />}
-                            _hover={{ 
-                              bg: highlightColor, 
-                              opacity: 0.9,
-                              transform: "translateY(-1px)",
-                              boxShadow: shadowColorHover
-                            }}
-                            transition="all 0.2s ease"
-                          >
+                          <Button onClick={nextTab} size="lg" rightIcon={<Icon as={FiChevronRight} />}>
                             Continue
                           </Button>
                         </HStack>
@@ -1287,34 +1088,10 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                         )}
                         
                         <Box display="flex" justifyContent="space-between">
-                          <Button 
-                            variant="outline"
-                            onClick={prevTab}
-                            size="lg"
-                            borderColor="black"
-                            transition="all 0.2s ease"
-                            _hover={{
-                              bg: "gray.50",
-                              transform: "translateY(-1px)",
-                              boxShadow: "sm"
-                            }}
-                          >
+                          <Button variant="outline" onClick={prevTab} size="lg">
                             Back
                           </Button>
-                          <Button 
-                            bg="black"
-                            color="white"
-                            onClick={nextTab}
-                            size="lg"
-                            rightIcon={<Icon as={FiCheckSquare} />}
-                            _hover={{ 
-                              bg: "black", 
-                              opacity: 0.9,
-                              transform: "translateY(-1px)",
-                              boxShadow: "md"
-                            }}
-                            transition="all 0.2s ease"
-                          >
+                          <Button onClick={nextTab} size="lg" rightIcon={<Icon as={FiCheckSquare} />}>
                             Review & Submit
                           </Button>
                         </Box>
@@ -1333,7 +1110,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                         <Box 
                           bg={inputBg} 
                           p={6} 
-                          borderRadius="16px" 
+                          borderRadius="2xl" 
                           borderWidth="1px"
                           borderColor={borderColor}
                           boxShadow={shadowColor}
@@ -1459,39 +1236,10 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                         </FormControl>
                         
                         <Box display="flex" justifyContent="space-between">
-                          <Button 
-                            variant="outline"
-                            onClick={prevTab}
-                            size="lg"
-                            leftIcon={<Icon as={FiAlertCircle} />}
-                            borderColor="black"
-                            color={textColor}
-                            transition="all 0.2s ease"
-                            _hover={{
-                              bg: "gray.50",
-                              transform: "translateY(-1px)",
-                              boxShadow: "sm"
-                            }}
-                          >
+                          <Button variant="outline" onClick={prevTab} size="lg" leftIcon={<Icon as={FiChevronLeft} />}>
                             Go Back to Edit
                           </Button>
-                          <Button
-                            bg="black"
-                            color="white"
-                            size="lg"
-                            width={{ base: "full", md: "200px" }}
-                            type="submit"
-                            isLoading={isSubmitting}
-                            loadingText="Submitting..."
-                            leftIcon={<Icon as={FiCheckCircle} />}
-                            _hover={{ 
-                              bg: "black", 
-                              opacity: 0.9,
-                              transform: "translateY(-1px)",
-                              boxShadow: "md"
-                            }}
-                            transition="all 0.2s ease"
-                          >
+                          <Button size="lg" width={{ base: "full", md: "200px" }} type="submit" isLoading={isSubmitting} loadingText="Submitting..." leftIcon={<Icon as={FiCheckCircle} />}>
                             Post {contentType.charAt(0).toUpperCase() + contentType.slice(1)}
                           </Button>
                         </Box>
