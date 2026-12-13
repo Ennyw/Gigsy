@@ -1,65 +1,27 @@
-# bounty
+# Gigsy bounty escrow
 
-Write validators in the `validators` folder, and supporting functions in the `lib` folder using `.ak` as a file extension.
+One Plutus V3 validator, `validators/escrow.ak`. **Preprod only.**
 
-```aiken
-validator my_first_validator {
-  spend(_datum: Option<Data>, _redeemer: Data, _output_reference: Data, _context: Data) {
-    True
-  }
-}
-```
+| Action | Who signs | Other conditions |
+| --- | --- | --- |
+| Fund | creator | Pay ADA to the script with an inline `BountyDatum { creator, deadline }`. |
+| Award | creator | Redeemer names the winner address; an output pays it at least the locked lovelace; the winner is not the creator's own key. |
+| Refund | creator | Validity range starts strictly after `deadline` (POSIX ms). |
 
-## Building
+Every spend must consume exactly one UTxO from this script, which blocks
+paying two bounties with one output (double satisfaction).
 
-```sh
-aiken build
-```
+The off-chain side is `src/utils/escrow.ts`. It reads the compiled script from
+`src/bounty-contract/plutus.json`, so copy `plutus.json` there after a build.
 
-## Configuring
+**Known limitation:** the creator chooses the winner. Nothing on-chain stops
+a creator from awarding a second wallet they own. An arbiter co-signature
+would fix that if it matters.
 
-**aiken.toml**
-```toml
-[config.default]
-network_id = 41
-```
-
-Or, alternatively, write conditional environment modules under `env`.
-
-## Testing
-
-You can write tests in any module using the `test` keyword. For example:
-
-```aiken
-use config
-
-test foo() {
-  config.network_id + 1 == 42
-}
-```
-
-To run all tests, simply do:
+## Build and test
 
 ```sh
-aiken check
+aiken check        # runs the tests in validators/escrow.ak
+aiken build        # writes plutus.json
+cp plutus.json ../../src/bounty-contract/plutus.json
 ```
-
-To run only tests matching the string `foo`, do:
-
-```sh
-aiken check -m foo
-```
-
-## Documentation
-
-If you're writing a library, you might want to generate an HTML documentation for it.
-
-Use:
-
-```sh
-aiken docs
-```
-
-## Resources
-
-Find more on the [Aiken's user manual](https://aiken-lang.org).
