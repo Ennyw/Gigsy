@@ -120,30 +120,6 @@ export interface Hackathon {
   };
 }
 
-// Initialize content tables
-export const createContentTables = async () => {
-  // Check if the bounties table already exists
-  const { data, error } = await supabase
-    .from('bounties')
-    .select('id')
-    .limit(1);
-  
-  if (!error) {
-    console.log('Content tables already exist');
-    return;
-  }
-
-  // Create the content tables
-  const { error: createError } = await supabase.rpc('create_content_tables');
-  
-  if (createError) {
-    console.error('Error creating content tables:', createError);
-    throw createError;
-  }
-  
-  console.log('Content tables created successfully');
-};
-
 // Bounty Functions
 export const createBounty = async (bounty: Omit<Bounty, 'id' | 'created_at' | 'updated_at'>): Promise<Bounty | null> => {
   console.log('Creating bounty with data:', bounty);

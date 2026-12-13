@@ -5,31 +5,6 @@ const PROFILE_BUCKET = 'profile-images';
 const BANNER_BUCKET = 'banner-images';
 const CV_BUCKET = 'cv-files';
 
-// Just log bucket info without attempting to create them
-export const createBuckets = async () => {
-  try {
-    console.log(`Using existing storage buckets: ${PROFILE_BUCKET}, ${BANNER_BUCKET}, ${CV_BUCKET}`);
-    console.log('Note: Bucket creation is skipped as they are already configured in Supabase dashboard');
-    
-    // Try to check storage access
-    try {
-      const { data: buckets, error: listError } = await supabase.storage.listBuckets();
-      
-      if (listError) {
-        console.error('Error accessing storage buckets:', listError);
-        console.log('This is likely due to RLS policies. Make sure the buckets are public in the Supabase dashboard.');
-      } else {
-        console.log('Successfully connected to storage:', buckets?.map(bucket => bucket.name) || []);
-      }
-    } catch (accessError) {
-      console.error('Error checking storage access:', accessError);
-    }
-  } catch (error) {
-    console.error('Error initializing storage:', error);
-  }
-};
-
-// Upload profile image
 export const uploadProfileImage = async (userId: string, file: File): Promise<string | null> => {
   try {
     const fileExt = file.name.split('.').pop();

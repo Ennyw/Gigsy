@@ -4,11 +4,6 @@ import { ChakraProvider } from '@chakra-ui/react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { WalletProvider } from './contexts/WalletContext';
-import { createBuckets } from './supabase/storage';
-import { createProfilesTable } from './supabase/profiles';
-import { createContentTables } from './supabase/content';
-import { createSqlFunctions, createAddColumnFunction, createGetColumnInfoFunction } from './supabase/sqlFunctions';
-import supabase from './supabase/supabaseConfig';
 import enhancedTheme from './theme/enhanced-theme';
 import { preloadAdaPrice } from './utils/adaPrice';
 
@@ -40,44 +35,8 @@ import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 
 function App() {
-  // Initialize Supabase storage buckets and database schema
   useEffect(() => {
-    const initializeSupabase = async () => {
-      try {
-        // Create SQL functions first
-        await createAddColumnFunction();
-        await createGetColumnInfoFunction();
-        await createSqlFunctions();
-        console.log('SQL functions initialized');
-        
-        // Create storage buckets
-        await createBuckets();
-        console.log('Storage buckets initialized');
-        
-        // Create profiles table and functions
-        await createProfilesTable();
-        console.log('Profiles table initialized');
-        
-        // Create content tables
-        await createContentTables();
-        console.log('Content tables initialized');
-        
-        // Test storage connection
-        const { data, error } = await supabase.storage.listBuckets();
-        if (error) {
-          console.error('Error listing buckets:', error);
-        } else {
-          console.log('Available buckets:', data.map(bucket => bucket.name));
-        }
-        
-        // Preload ADA price for immediate display
-        await preloadAdaPrice();
-      } catch (error) {
-        console.error('Error initializing Supabase:', error);
-      }
-    };
-
-    initializeSupabase();
+    preloadAdaPrice().catch((error) => console.error('Error preloading ADA price:', error));
   }, []);
 
   return (
