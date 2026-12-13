@@ -1,14 +1,13 @@
-import { Lucid, Blockfrost } from "@lucid-evolution/lucid";
+import { Lucid, Koios } from "@lucid-evolution/lucid";
 
 // Gigsy runs on Preprod only. Mainnet is deliberately not supported here.
 export const NETWORK = "Preprod" as const;
 // CIP-30 getNetworkId(): 0 = any testnet, 1 = mainnet.
 const TESTNET_NETWORK_ID = 0;
 
-// Chain queries go through the blockfrost-proxy Edge Function, which holds the
-// Preprod Blockfrost key server-side. Lucid's provider requires a project id
-// string; the proxy ignores it.
-const BLOCKFROST_PROXY_URL = `${process.env.REACT_APP_SUPABASE_URL}/functions/v1/blockfrost-proxy`;
+// Chain queries use Koios, a free community-run API that needs no key and
+// allows browser calls. Its public tier is rate-limited per visitor IP.
+const KOIOS_PREPROD_URL = "https://preprod.koios.rest/api/v1";
 
 // Define the wallets we support
 export const SUPPORTED_WALLETS = [
@@ -18,10 +17,10 @@ export const SUPPORTED_WALLETS = [
   { name: "vespr", displayName: "Vespr", icon: "/vespr.png" },
 ];
 
-// Initialize Lucid with the Blockfrost proxy as provider
+// Initialize Lucid with Koios as provider
 export const initLucid = async (): Promise<any> => {
   try {
-    return await Lucid(new Blockfrost(BLOCKFROST_PROXY_URL, "via-proxy"), NETWORK);
+    return await Lucid(new Koios(KOIOS_PREPROD_URL), NETWORK);
   } catch (error: any) {
     console.error("Error initializing Lucid:", error);
     return null;

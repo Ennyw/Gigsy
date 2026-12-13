@@ -23,7 +23,6 @@ Cardano Create is a modern web application built with React that connects Cardan
 - **npm** (v6 or higher)
 - **Aiken** (for smart contract development)
 - **Supabase account**
-- **Blockfrost API key**
 - **Google Gemini API key** (for CV parsing)
 
 ### Installation
@@ -59,8 +58,8 @@ Cardano Create is a modern web application built with React that connects Cardan
    REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key_here
    ```
 
-   Gemini and Blockfrost keys are **not** frontend variables any more. They are
-   Edge Function secrets; see [supabase/functions/README.md](supabase/functions/README.md).
+   The Gemini key is **not** a frontend variable: it is an Edge Function secret,
+   and chain data comes from the keyless Koios API; see [supabase/functions/README.md](supabase/functions/README.md).
 
 5. **Set up Supabase (database, storage, Edge Functions):**
 
@@ -122,7 +121,7 @@ aiken check
 ### Blockchain
 - [Lucid Evolution](https://github.com/Anastasia-Labs/lucid-evolution) - Cardano transaction library
 - [Aiken](https://aiken-lang.org/) - Smart contract language
-- [Blockfrost](https://blockfrost.io/) - Cardano API provider
+- [Koios](https://koios.rest/) - free Cardano API (Preprod), no key needed
 
 ### Backend & AI
 - [Supabase](https://supabase.com/) - Backend as a Service
@@ -157,21 +156,16 @@ cardano-create/
 
 ## 🔑 API Keys Setup
 
-### 1. Blockfrost API Key
-1. Go to [Blockfrost.io](https://blockfrost.io/)
-2. Create an account and project
-3. Copy your API key to `.env.local`
-
-### 2. Supabase Setup
+### 1. Supabase Setup
 1. Go to [Supabase.com](https://supabase.com/)
 2. Create a new project
 3. Go to Settings → API
 4. Copy URL and anon key to `.env.local`
 
-### 3. Gemini AI Key (Optional)
+### 2. Gemini AI Key (Optional)
 1. Go to [Google AI Studio](https://ai.google.dev/)
 2. Create an API key
-3. Add to `.env.local` for CV parsing features
+3. Set it as the `GEMINI_API_KEY` Edge Function secret (see supabase/functions/README.md)
 
 ## 🎯 Key Features Walkthrough
 

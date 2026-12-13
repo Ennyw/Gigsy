@@ -51,8 +51,8 @@ REACT_APP_SUPABASE_URL=https://your-project.supabase.co
 REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key_here
 ```
 
-Gemini and Blockfrost keys are **not** frontend variables any more. They are
-Edge Function secrets; see [supabase/functions/README.md](supabase/functions/README.md).
+The Gemini key is **not** a frontend variable: it is an Edge Function secret,
+and chain data comes from the keyless Koios API; see [supabase/functions/README.md](supabase/functions/README.md).
 
 #### 🗄️ Supabase Setup
 1. Create a project at [Supabase.com](https://supabase.com/)

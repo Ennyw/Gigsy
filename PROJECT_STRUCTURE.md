@@ -82,7 +82,7 @@ bounty/
 ```
 supabase/
 ├── 📁 migrations/      # Schema, RLS, storage buckets (run in order)
-├── 📁 functions/       # Edge Functions: parse-cv, blockfrost-proxy, wallet-auth
+├── 📁 functions/       # Edge Functions: parse-cv, wallet-auth
 ├── 📄 config.toml      # Per-function verify_jwt settings
 └── 📄 RESTORE.md       # Rebuilding the backend from scratch
 ```
