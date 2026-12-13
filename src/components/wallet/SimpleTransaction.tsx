@@ -340,7 +340,7 @@ const SimpleTransaction: React.FC<SimpleTransactionProps> = ({
                   <Button 
                     size="sm" 
                     as="a" 
-                    href={`https://cexplorer.io/tx/${result.txHash}`} 
+                    href={`https://preprod.cexplorer.io/tx/${result.txHash}`} 
                     target="_blank"
                     variant="outline"
                   >
