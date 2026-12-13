@@ -88,7 +88,6 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import WalletConnect from '../WalletConnect';
 import { useWallet } from '../../contexts/WalletContext';
-import SimpleTransaction from '../wallet/SimpleTransaction';
 import AdaPrice from '../AdaPrice';
 
 // Define the shared form field interface
@@ -162,9 +161,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   const { activeStep, setActiveStep } = useSteps({ index: 0, count: steps.length });
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [walletRequired, setWalletRequired] = useState(false);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [transactionComplete, setTransactionComplete] = useState(false);
-  const [transactionHash, setTransactionHash] = useState<string | null>(null);
   
   // iOS-inspired minimalist color scheme
   const pageBg = '#fafafa';
@@ -338,33 +334,11 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
     }
   };
 
-  // Handle transaction success
-  const handlePaymentSuccess = (txHash: string) => {
-    console.log(`Payment transaction successful with hash: ${txHash}`);
-    setTransactionHash(txHash);
-    setTransactionComplete(true);
-    
-    // Show success message
-    toast({
-      title: 'Payment successful!',
-      description: 'Your content will now be featured.',
-      status: 'success',
-      duration: 5000,
-      isClosable: true,
-      position: 'top',
-    });
-    
-    // Close modal and continue with form submission
-    setShowPaymentModal(false);
-    processFormSubmission(txHash);
-  };
-
   // Process actual submission to database
-  const processFormSubmission = async (txHash?: string) => {
+  const processFormSubmission = async () => {
     try {
       console.log(`Submitting ${contentType} with user ID: ${currentUser?.id}`);
       console.log('Submission data:', formData);
-      console.log('Transaction hash (if featured):', txHash);
       
       // Verify user is authenticated before submission
       if (!currentUser) {
@@ -376,18 +350,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
       const submissionData: Record<string, any> = {
         ...formData,
         user_id: currentUser.id,
-        cardano_address: formData.featured ? walletAddress : undefined
       };
-      
-      // Add transaction hash for featured content
-      if (formData.featured && txHash) {
-        console.log('Adding featured content metadata with transaction hash:', txHash);
-        submissionData.featured_tx_hash = txHash;
-        submissionData.featured_at = new Date().toISOString();
-        submissionData.featured_until = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 days
-      } else if (formData.featured && !txHash) {
-        console.warn('Featured content selected but no transaction hash provided!');
-      }
       
       // Submit the data
       console.log('Final submission data:', submissionData);
@@ -480,18 +443,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
       return;
     }
     
-    // Check if wallet is connected when featured is selected
-    if (formData.featured && !wallet) {
-      toast({
-        title: 'Wallet Required',
-        description: 'You must connect a Cardano wallet to use premium features',
-        status: 'warning',
-        duration: 5000,
-        isClosable: true,
-      });
-      return;
-    }
-    
     if (!formData.termsAgreed) {
       toast({
         title: 'Terms agreement required',
@@ -511,16 +462,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
     
     setIsSubmitting(true);
     
-    // If featured is enabled, process the payment transaction first
-    if (formData.featured && wallet) {
-      console.log('Featured content selected, initiating payment flow');
-      // Open payment modal instead of processing immediately
-      setShowPaymentModal(true);
-    } else {
-      // For normal posts without featuring, submit directly
-      console.log('Standard content (no featuring), submitting directly');
-      processFormSubmission();
-    }
+    processFormSubmission();
   };
 
   // Get appropriate icon for a field
@@ -1008,72 +950,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
     }
   };
 
-  // Payment modal for featured content
-  const renderPaymentModal = () => (
-    <Modal 
-      isOpen={showPaymentModal} 
-      onClose={() => {
-        // Only allow closing if not submitting
-        if (!isSubmitting) {
-          setShowPaymentModal(false);
-          setIsSubmitting(false);
-        }
-      }}
-      closeOnOverlayClick={!isSubmitting}
-      closeOnEsc={!isSubmitting}
-    >
-      <ModalOverlay />
-      <ModalContent bg="white">
-        <ModalHeader color="black">Feature Your {contentType.charAt(0).toUpperCase() + contentType.slice(1)}</ModalHeader>
-        {!isSubmitting && <ModalCloseButton />}
-        <ModalBody pb={6}>
-          <VStack spacing={3} align="start" mb={4}>
-            <Text color="black">
-            To feature your {contentType}, a payment of 150 ADA is required. This payment ensures your content gets premium placement.
-          </Text>
-            <Box p={3} bg="blue.50" borderRadius="8px" border="1px solid" borderColor="blue.200">
-              <HStack spacing={2}>
-                <Icon as={FiDollarSign} color="blue.500" />
-                <Text fontSize="sm" color="blue.700" fontWeight="500">
-                  USD Equivalent:
-                </Text>
-                <AdaPrice 
-                  amount={150} 
-                  showUsdOnly={true}
-                  size="sm"
-                  color="blue.700"
-                  fontWeight="600"
-                />
-              </HStack>
-            </Box>
-          </VStack>
-          
-          <SimpleTransaction 
-            mode="feature" 
-            onSuccess={handlePaymentSuccess}
-            featurePrice={150}
-            featureDestination="addr1qxpk2qvs9xzg2sjfpt95hke9e9lr5g4fr7g634s8fw4c2lmp4409cjte87rhdcxmdj3upua0n04lqagkpg58qh9mh67srey0pa"
-            postId={`${contentType}_${Date.now()}`}
-            postTitle={formData.title || `New ${contentType}`}
-          />
-          
-          {!isSubmitting && (
-            <Button 
-              mt={4} 
-              size="sm" 
-              onClick={() => {
-                setShowPaymentModal(false);
-                setIsSubmitting(false);
-              }}
-              colorScheme="gray"
-            >
-              Cancel
-            </Button>
-          )}
-        </ModalBody>
-      </ModalContent>
-    </Modal>
-  );
 
   return (
     <Box py={12} bg={pageBg} width="100%" minH="100vh">
@@ -1630,7 +1506,6 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
         </MotionBox>
 
         {/* Add the payment modal renderer */}
-        {renderPaymentModal()}
       </Container>
     </Box>
   );

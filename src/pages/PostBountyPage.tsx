@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { createBounty, Bounty } from '../supabase/content';
 import ContentPostForm from '../components/forms/ContentPostForm';
@@ -17,17 +17,12 @@ import {
   FiStar,
   FiShield
 } from 'react-icons/fi';
-import {
-  useToast
-} from '@chakra-ui/react';
-import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../contexts/WalletContext';
 
 // Import universal contract utilities
 import { 
   processFormDataWithContract,
   extractPaymentAmount,
-  shouldUseSmartContract
 } from '../utils/universalContract';
 
 // Define categories and bounty types
@@ -168,33 +163,17 @@ const additionalFields: FormField[] = [
     placeholder: 'e.g. Solidity, React, TypeScript (comma separated)',
     helperText: 'Enter skills separated by commas',
     icon: <FiTag />
-  },
-  {
-    id: 'featured',
-    label: 'Feature this Bounty (Premium)',
-    type: 'switch',
-    helperText: 'Featured bounties appear at the top of listings and get more visibility (150 ADA fee)',
-    defaultValue: false,
-    icon: <FiStar color="black" />
   }
 ];
 
 const PostBountyPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { walletAddress, lucid } = useWallet();
-  const toast = useToast();
-  const navigate = useNavigate();
-  
-  // State for smart contract integration
 
-
-
-
-  // Initial form submission handler
+  // ContentPostForm shows the success/error toast and redirects; errors must propagate.
   const handleSubmit = async (formData: any): Promise<void> => {
     if (!currentUser) throw new Error('Not authenticated');
-    
-    // Prepare base data for submission
+
     const bountyData: Omit<Bounty, 'id' | 'created_at' | 'updated_at'> = {
       user_id: currentUser.id,
       title: formData.title,
@@ -213,98 +192,23 @@ const PostBountyPage: React.FC = () => {
       status: 'open',
       contact_email: formData.contact_email,
       website: formData.website || undefined,
-      featured: formData.featured || false,
+      featured: false, // featuring is not self-serve
     };
-    
-    // Check if we should use smart contract based on payment amount
+
+    // A bounty with an ADA reward locks it in the escrow contract first.
+    // TODO(step 3): the contract and this ordering are being reviewed.
+    let data = bountyData;
     const paymentAmount = extractPaymentAmount(formData);
-    console.log('Payment amount detected:', paymentAmount);
-    
     if (paymentAmount && paymentAmount > 0) {
       if (!walletAddress || !lucid) {
-        toast({
-          title: 'Wallet Connection Required',
-          description: `Please connect your Cardano wallet to lock ${paymentAmount} ADA in a smart contract`,
-          status: 'warning',
-          duration: 5000,
-          isClosable: true,
-        });
-        throw new Error('Wallet connection required for smart contract');
+        throw new Error(`Connect your Cardano wallet to lock ${paymentAmount} ADA in escrow`);
       }
-      
-      console.log(`🔄 Processing ${paymentAmount} ADA smart contract for bounty...`);
-      
-      try {
-        // Process form data with automatic contract integration
-        const enhancedData = await processFormDataWithContract(
-          bountyData,
-          lucid,
-          walletAddress,
-          'bounty'
-        );
-        
-        toast({
-          title: 'Smart Contract Secured!',
-          description: `${paymentAmount} ADA locked in smart contract for security`,
-          status: 'success',
-          duration: 5000,
-          isClosable: true,
-        });
-        
-        // Submit enhanced data with contract info
-        await submitToSupabase(enhancedData);
-      } catch (error) {
-        console.error('Error with smart contract:', error);
-        toast({
-          title: 'Smart Contract Error',
-          description: error instanceof Error ? error.message : 'Failed to lock funds in contract',
-          status: 'error',
-          duration: 5000,
-          isClosable: true,
-        });
-        throw error;
-      }
-    } else {
-      // No payment amount, submit directly without contract
-      console.log('No payment amount detected, submitting without contract');
-      await submitToSupabase(bountyData);
+      data = await processFormDataWithContract(bountyData, lucid, walletAddress, 'bounty');
     }
+
+    const result = await createBounty(data);
+    if (!result) throw new Error('Could not save the bounty');
   };
-
-
-
-  // Final submission to Supabase
-  const submitToSupabase = async (data: Omit<Bounty, 'id' | 'created_at' | 'updated_at'>) => {
-    try {
-      const result = await createBounty(data);
-    
-    if (!result) {
-      throw new Error('Failed to create bounty');
-    }
-      
-      toast({
-        title: 'Bounty created successfully!',
-        description: data.is_contract_backed ? 'Funds have been locked in the smart contract for security.' : 'Your bounty is now live.',
-        status: 'success',
-        duration: 5000,
-        isClosable: true,
-      });
-      
-      // Navigate to bounties page
-      navigate('/bounties');
-    } catch (error) {
-      console.error('Error submitting bounty:', error);
-      toast({
-        title: 'Error creating bounty',
-        description: error instanceof Error ? error.message : 'An unknown error occurred',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
-    }
-  };
-
-
 
   return (
     <ContentPostForm
@@ -319,9 +223,9 @@ const PostBountyPage: React.FC = () => {
       }}
       submitHandler={handleSubmit}
       colorScheme="black"
-      redirectPath="/bounties"
+      redirectPath="/"
     />
   );
 };
 
-export default PostBountyPage; 
+export default PostBountyPage;
