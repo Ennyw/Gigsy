@@ -61,5 +61,7 @@ make sure something hits the API regularly.
 - The old SQL created an `exec_sql` function that the browser can call and that
   runs any SQL. A restored backup will still have it. The fresh schema leaves it
   out, and the app no longer calls it. Drop it from any restored backup.
-- Wallet sign-in derives each account's password from the public wallet
-  address, so it needs a server-side signature check before real use.
+- Wallet sign-in is verified server-side by the `wallet-auth` Edge Function
+  (CIP-30 `signData` over a one-time challenge). It needs migration
+  `20261213010000_wallet_auth.sql` and the function deployed; see
+  `supabase/functions/README.md`.

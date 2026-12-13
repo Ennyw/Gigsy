@@ -9,3 +9,7 @@ verify_jwt = true
 [functions.blockfrost-proxy]
 # Lucid's Blockfrost provider cannot send a Supabase JWT; see the function header.
 verify_jwt = false
+
+[functions.wallet-auth]
+# Signed-out callers may only have a publishable key; "link" checks the session itself.
+verify_jwt = false
