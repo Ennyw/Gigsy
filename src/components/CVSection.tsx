@@ -515,7 +515,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                         )}
                         {/* Show warning if file seems too small */}
                         {profile.cv_file_url && (
-                          <Text fontSize="xs" color="orange.500" fontStyle="italic">
+                          <Text fontSize="xs" color="brand.500" fontStyle="italic">
                             {profile.cv_file_name?.toLowerCase().endsWith('.docx') && 
                              'If AI parsing fails, the file may need to be re-uploaded'}
                           </Text>
@@ -958,7 +958,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                             <Text fontSize="sm" color="gray.600">ID: {cert.credentialId}</Text>
                           )}
                           {cert.url && (
-                            <Link href={cert.url} isExternal color="blue.500" fontSize="sm">
+                            <Link href={cert.url} isExternal color="brand.500" fontSize="sm">
                               View Credential <FiExternalLink style={{ display: 'inline' }} />
                             </Link>
                           )}
@@ -1097,7 +1097,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                             <Text fontSize="sm" color="gray.600">ID: {cert.credentialId}</Text>
                           )}
                           {cert.url && (
-                            <Link href={cert.url} isExternal color="blue.500" fontSize="sm">
+                            <Link href={cert.url} isExternal color="brand.500" fontSize="sm">
                               View Credential <FiExternalLink style={{ display: 'inline' }} />
                             </Link>
                           )}

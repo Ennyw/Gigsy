@@ -11,8 +11,7 @@ import { preloadAdaPrice } from './utils/adaPrice';
 import HomePage from './pages/HomePage';
 import BountiesPage from './pages/BountiesPage';
 import NotFoundPage from './pages/NotFoundPage';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
+import AuthPage from './pages/AuthPage';
 import ProfilePage from './pages/ProfilePage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import ProjectsPage from './pages/ProjectsPage';
@@ -44,8 +43,8 @@ function App() {
             <Header />
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/auth/login" element={<LoginPage />} />
-              <Route path="/auth/signup" element={<SignupPage />} />
+              <Route path="/auth/login" element={<AuthPage mode="signin" />} />
+              <Route path="/auth/signup" element={<AuthPage mode="signup" />} />
               <Route path="/auth/callback" element={<AuthCallbackPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/projects" element={<ProjectsPage />} />

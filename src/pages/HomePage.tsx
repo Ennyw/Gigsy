@@ -16,7 +16,8 @@ import {
 } from '@chakra-ui/react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { getBounties, getPlatformStats, Bounty, PlatformStats } from '../supabase/content';
-import { BountyLedger, bountyReward, formatAdaAmount } from '../components/bounty/BountyRow';
+import { bountyReward, bountyToItem, formatAdaAmount } from '../components/bounty/bountyItem';
+import { Ledger } from '../components/listing/ListingPage';
 import WorkOrderSlip, { SlipBounty } from '../components/bounty/WorkOrderSlip';
 
 const EXAMPLE: SlipBounty = {
@@ -126,7 +127,7 @@ const HomePage = () => {
               <Button as={RouterLink} to="/post-bounty">Post a bounty</Button>
             </Stack>
           ) : (
-            <BountyLedger bounties={bounties} />
+            <Ledger items={bounties.map(bountyToItem)} />
           )}
         </Container>
       </Box>

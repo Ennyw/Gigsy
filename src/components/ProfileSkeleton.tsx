@@ -165,8 +165,8 @@ const ProfileSkeleton: React.FC<ProfileSkeletonProps> = ({ message, isCached = f
             <Box position="relative">
               <SkeletonCircle 
                 size="120px" 
-                startColor="purple.100" 
-                endColor="blue.300"
+                startColor="brand.100" 
+                endColor="brand.300"
                 border="4px solid white"
                 boxShadow="md"
               />

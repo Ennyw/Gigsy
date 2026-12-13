@@ -231,7 +231,7 @@ const HackathonDetailPage: React.FC = () => {
                     >
                       {hackathon.featured && (
                         <Badge 
-                          colorScheme="blue" 
+                          colorScheme="brand" 
                           variant="solid" 
                           mb={2}
                           fontSize="md"
@@ -250,7 +250,7 @@ const HackathonDetailPage: React.FC = () => {
                 {/* Header */}
                 <Box 
                   p={8} 
-                  bg={hackathon.cover_image ? 'white' : 'blue.50'} 
+                  bg={hackathon.cover_image ? 'white' : 'brand.50'} 
                   borderBottom="1px" 
                   borderColor="gray.200"
                   position="relative"
@@ -262,7 +262,7 @@ const HackathonDetailPage: React.FC = () => {
                       left={0} 
                       right={0} 
                       height="6px" 
-                      bgGradient="linear(to-r, blue.400, blue.600)" 
+                      bg="ink" 
                     />
                   )}
                   <Flex direction={{ base: 'column', md: 'row' }} align={{ base: 'flex-start', md: 'center' }} gap={6}>
@@ -326,7 +326,7 @@ const HackathonDetailPage: React.FC = () => {
                       <Flex wrap="wrap" gap={3}>
                         <Tag 
                           size="lg" 
-                          colorScheme="blue"
+                          colorScheme="brand"
                           borderRadius="full"
                           px={4}
                           py={2}
@@ -337,7 +337,7 @@ const HackathonDetailPage: React.FC = () => {
                         </Tag>
                         <Tag 
                           size="lg" 
-                          colorScheme="blue"
+                          colorScheme="brand"
                           borderRadius="full"
                           px={4}
                           py={2}
@@ -380,7 +380,7 @@ const HackathonDetailPage: React.FC = () => {
                     <VStack spacing={3} align="stretch">
                       {hackathon.registration_url && (
                         <Button
-                          colorScheme="blue"
+                          colorScheme="brand"
                           size="lg"
                           as="a"
                           href={hackathon.registration_url}
@@ -404,12 +404,12 @@ const HackathonDetailPage: React.FC = () => {
                           bg="white"
                           borderRadius="lg"
                           border="1px"
-                          borderColor="blue.200"
+                          borderColor="brand.200"
                           shadow="md"
                           transition="all 0.3s"
                           _hover={{
                             shadow: "lg",
-                            borderColor: "blue.300",
+                            borderColor: "brand.300",
                             transform: "translateY(-2px)"
                           }}
                         >
@@ -447,7 +447,7 @@ const HackathonDetailPage: React.FC = () => {
                           width: '60px',
                           height: '4px',
                           borderRadius: 'full',
-                          bg: 'blue.500',
+                          bg: 'brand.500',
                         }}
                       >
                         <Icon as={FiInfo} mr={3} color="black" />
@@ -485,7 +485,7 @@ const HackathonDetailPage: React.FC = () => {
                               width: '60px',
                               height: '4px',
                               borderRadius: 'full',
-                              bg: 'blue.500',
+                              bg: 'brand.500',
                             }}
                           >
                             <Icon as={FiActivity} mr={3} color="black" />
@@ -496,7 +496,7 @@ const HackathonDetailPage: React.FC = () => {
                               <Tag 
                                 key={index} 
                                 size="lg" 
-                                colorScheme="blue" 
+                                colorScheme="brand" 
                                 variant="subtle"
                                 borderRadius="full"
                                 py={2}
@@ -536,7 +536,7 @@ const HackathonDetailPage: React.FC = () => {
                           width: '60px',
                           height: '4px',
                           borderRadius: 'full',
-                          bg: 'blue.500',
+                          bg: 'brand.500',
                         }}
                       >
                         <Icon as={FiCalendar} mr={3} color="black" />
@@ -546,15 +546,15 @@ const HackathonDetailPage: React.FC = () => {
                         <Box 
                           p={5} 
                           borderRadius="lg" 
-                          bg="blue.50"
+                          bg="brand.50"
                           border="1px"
-                          borderColor="blue.100"
+                          borderColor="brand.100"
                           shadow="md"
                           transition="all 0.2s"
                           _hover={{
                             transform: "translateY(-3px)",
                             shadow: "lg",
-                            borderColor: "blue.200"
+                            borderColor: "brand.200"
                           }}
                         >
                           <Text fontWeight="bold" color="black" mb={2} fontSize="lg">Registration Deadline</Text>
@@ -570,15 +570,15 @@ const HackathonDetailPage: React.FC = () => {
                         <Box 
                           p={5} 
                           borderRadius="lg" 
-                          bg="blue.50"
+                          bg="brand.50"
                           border="1px"
-                          borderColor="blue.100"
+                          borderColor="brand.100"
                           shadow="md"
                           transition="all 0.2s"
                           _hover={{
                             transform: "translateY(-3px)",
                             shadow: "lg",
-                            borderColor: "blue.200"
+                            borderColor: "brand.200"
                           }}
                         >
                           <Text fontWeight="bold" color="black" mb={2} fontSize="lg">Start Date</Text>
@@ -590,15 +590,15 @@ const HackathonDetailPage: React.FC = () => {
                         <Box 
                           p={5} 
                           borderRadius="lg" 
-                          bg="blue.50"
+                          bg="brand.50"
                           border="1px"
-                          borderColor="blue.100"
+                          borderColor="brand.100"
                           shadow="md"
                           transition="all 0.2s"
                           _hover={{
                             transform: "translateY(-3px)",
                             shadow: "lg",
-                            borderColor: "blue.200"
+                            borderColor: "brand.200"
                           }}
                         >
                           <Text fontWeight="bold" color="black" mb={2} fontSize="lg">End Date</Text>
@@ -645,7 +645,7 @@ const HackathonDetailPage: React.FC = () => {
                     </Heading>
                     <VStack spacing={4} align="stretch">
                       <Button
-                        colorScheme="blue"
+                        colorScheme="brand"
                         size="lg"
                         as="a"
                         href={hackathon.registration_url}

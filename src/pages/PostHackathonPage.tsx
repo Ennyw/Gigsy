@@ -233,7 +233,7 @@ const PostHackathonPage: React.FC = () => {
         additional: additionalFields
       }}
       submitHandler={handleSubmit}
-      colorScheme="black"
+      colorScheme="brand"
       redirectPath="/hackathons"
     />
   );

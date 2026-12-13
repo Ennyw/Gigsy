@@ -163,23 +163,23 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
   const [walletRequired, setWalletRequired] = useState(false);
   
   // iOS-inspired minimalist color scheme
-  const pageBg = '#fafafa';
+  const pageBg = '#F4F5F7';
   const cardBg = 'white';
-  const inputBg = '#f8f9fa';
-  const borderColor = '#e1e5e9';
-  const activeBorderColor = '#007AFF';
-  const highlightColor = '#007AFF';
-  const textColor = '#1a1a1a';
-  const secondaryTextColor = '#6b7280';
-  const labelColor = '#374151';
+  const inputBg = '#FFFFFF';
+  const borderColor = '#D9DCE3';
+  const activeBorderColor = '#1D2B6F';
+  const highlightColor = '#1D2B6F';
+  const textColor = '#2E323C';
+  const secondaryTextColor = '#5B6070';
+  const labelColor = '#1D2B6F';
   const placeholderColor = '#9ca3af';
-  const stepBgActive = '#007AFF';
+  const stepBgActive = '#1D2B6F';
   const stepColorActive = 'white';
-  const stepColor = '#6b7280';
-  const stepBg = '#f3f4f6';
-  const dividerColor = '#e5e7eb';
-  const shadowColor = '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)';
-  const shadowColorHover = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
+  const stepColor = '#5B6070';
+  const stepBg = '#EEF0F8';
+  const dividerColor = '#D9DCE3';
+  const shadowColor = 'none';
+  const shadowColorHover = 'none';
   
   // Initialize form data from fields
   const initialFormData: Record<string, any> = { termsAgreed: false };
@@ -540,7 +540,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               boxShadow={shadowColor}
               transition="all 0.2s ease"
               _focus={{
-                boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
                 borderColor: activeBorderColor,
                 bg: 'white'
               }}
@@ -589,7 +589,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
               boxShadow={shadowColor}
               transition="all 0.2s ease"
               _focus={{
-                boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
                 borderColor: activeBorderColor,
                 bg: 'white'
               }}
@@ -623,16 +623,16 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
             <Box 
               p={4} 
               borderRadius="12px" 
-              bg={formData[field.id] ? 'blue.50' : inputBg}
+              bg={formData[field.id] ? 'brand.50' : inputBg}
               border="2px solid" 
-              borderColor={formData[field.id] ? 'blue.200' : borderColor}
-              boxShadow={formData[field.id] ? '0 4px 12px rgba(0, 122, 255, 0.15)' : shadowColor}
+              borderColor={formData[field.id] ? 'brand.200' : borderColor}
+              boxShadow={formData[field.id] ? '0 4px 12px rgba(29, 43, 111, 0.15)' : shadowColor}
               transition="all 0.2s ease"
               _hover={{ 
-                borderColor: formData[field.id] ? 'blue.300' : activeBorderColor, 
-                bg: formData[field.id] ? 'blue.100' : 'white',
+                borderColor: formData[field.id] ? 'brand.300' : activeBorderColor, 
+                bg: formData[field.id] ? 'brand.100' : 'white',
                 transform: 'translateY(-1px)',
-                boxShadow: formData[field.id] ? '0 6px 20px rgba(0, 122, 255, 0.2)' : '0 4px 12px rgba(0, 0, 0, 0.1)'
+                boxShadow: formData[field.id] ? '0 6px 20px rgba(29, 43, 111, 0.2)' : '0 4px 12px rgba(0, 0, 0, 0.1)'
               }}
             >
               <HStack justify="space-between" align="center" mb={isPremiumFeature && formData[field.id] ? 3 : 0}>
@@ -647,7 +647,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                     >
                       {field.label}
             </FormLabel>
-                    {isPremiumFeature && <Badge colorScheme="blue" fontSize="xs" borderRadius="full">Premium</Badge>}
+                    {isPremiumFeature && <Badge colorScheme="brand" fontSize="xs" borderRadius="full">Premium</Badge>}
                   </HStack>
                   {field.helperText && (
                     <FormHelperText color={secondaryTextColor} fontSize="xs" mt={0}>
@@ -659,16 +659,16 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                   <Box
                     p={2}
                     borderRadius="8px"
-                    bg={formData[field.id] ? 'blue.100' : 'gray.100'}
+                    bg={formData[field.id] ? 'brand.100' : 'gray.100'}
                     border="1px solid"
-                    borderColor={formData[field.id] ? 'blue.300' : 'gray.300'}
+                    borderColor={formData[field.id] ? 'brand.300' : 'gray.300'}
                     transition="all 0.2s ease"
                   >
               <Switch
                       size="lg"
                 isChecked={formData[field.id]}
                 onChange={(e) => handleSwitchChange(field.id, e.target.checked)}
-                      colorScheme="blue"
+                      colorScheme="brand"
               />
                   </Box>
               {isPremiumFeature && formData[field.id] && !wallet && (
@@ -740,7 +740,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 transition="all 0.2s ease"
                 boxShadow={shadowColor}
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -753,17 +753,17 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
             
             {/* Show USD conversion for payment fields */}
             {isPaymentField && paymentAmount > 0 && (
-              <Box mt={2} p={2} bg="blue.50" borderRadius="8px" border="1px solid" borderColor="blue.200">
+              <Box mt={2} p={2} bg="brand.50" borderRadius="8px" border="1px solid" borderColor="brand.200">
                 <HStack spacing={2}>
-                  <Icon as={FiDollarSign} color="blue.500" />
-                  <Text fontSize="sm" color="blue.700" fontWeight="500">
+                  <Icon as={FiDollarSign} color="brand.500" />
+                  <Text fontSize="sm" color="brand.700" fontWeight="500">
                     USD Equivalent:
                   </Text>
                   <AdaPrice 
                     amount={paymentAmount} 
                     showUsdOnly={true}
                     size="sm"
-                    color="blue.700"
+                    color="brand.700"
                     fontWeight="600"
                   />
                 </HStack>
@@ -822,7 +822,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -874,7 +874,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}
@@ -929,7 +929,7 @@ const ContentPostForm: React.FC<ContentPostFormProps> = ({
                 boxShadow={shadowColor}
                 transition="all 0.2s ease"
                 _focus={{
-                  boxShadow: `0 0 0 3px rgba(0, 122, 255, 0.1), ${shadowColor}`,
+                  boxShadow: `0 0 0 3px rgba(29, 43, 111, 0.1), ${shadowColor}`,
                   borderColor: activeBorderColor,
                   bg: 'white'
                 }}

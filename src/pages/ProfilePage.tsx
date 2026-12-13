@@ -202,7 +202,7 @@ const ContentCard: React.FC<ContentCardProps> = ({
       _hover={{
         transform: "translateY(-2px)",
         boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-        borderColor: "blue.200",
+        borderColor: "brand.200",
       }}
       as={RouterLink}
       to={getDetailPath()}
@@ -1137,12 +1137,12 @@ const ProfilePage: React.FC = () => {
                       px={4}
                       py={2}
                               borderRadius="full"
-                      bg="blue.50"
-                      color="blue.700"
+                      bg="brand.50"
+                      color="brand.700"
                       fontWeight="medium"
                       fontSize="sm"
                       border="1px solid"
-                      borderColor="blue.200"
+                      borderColor="brand.200"
                             >
                               {skill}
                             </Badge>
@@ -1158,29 +1158,29 @@ const ProfilePage: React.FC = () => {
                     icon={FiBriefcase} 
                     label="Bounties" 
                     value={userContent?.bounties.length || 0}
-              color="blue.600"
-              bgGradient="linear(135deg, blue.50, blue.100)"
+              color="brand.600"
+              bgGradient="white"
                   />
             <StatCard
                     icon={FiLayers} 
                     label="Projects" 
                     value={userContent?.projects.length || 0}
               color="green.600"
-              bgGradient="linear(135deg, green.50, green.100)"
+              bgGradient="white"
                   />
             <StatCard
                     icon={FiGift} 
                     label="Grants" 
                     value={userContent?.grants.length || 0}
-              color="purple.600"
-              bgGradient="linear(135deg, purple.50, purple.100)"
+              color="brand.600"
+              bgGradient="white"
                   />
             <StatCard
                     icon={FiCalendar} 
                     label="Hackathons" 
                     value={userContent?.hackathons.length || 0}
-              color="orange.600"
-              bgGradient="linear(135deg, orange.50, orange.100)"
+              color="brand.600"
+              bgGradient="white"
                   />
                 </SimpleGrid>
 
@@ -1201,7 +1201,7 @@ const ProfilePage: React.FC = () => {
                     fontWeight="medium"
                     _selected={{
                       bg: "white",
-                      color: "blue.600",
+                      color: "brand.600",
                       boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                     }}
                     _hover={{ bg: "white" }}
@@ -1215,7 +1215,7 @@ const ProfilePage: React.FC = () => {
                     fontWeight="medium"
                     _selected={{
                       bg: "white",
-                      color: "blue.600",
+                      color: "brand.600",
                       boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                     }}
                     _hover={{ bg: "white" }}
@@ -1229,7 +1229,7 @@ const ProfilePage: React.FC = () => {
                     fontWeight="medium"
                     _selected={{
                       bg: "white",
-                      color: "blue.600",
+                      color: "brand.600",
                       boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                     }}
                     _hover={{ bg: "white" }}
@@ -1238,7 +1238,7 @@ const ProfilePage: React.FC = () => {
                     <Icon as={FiBriefcase} mr={2} />
                       Bounties
                       {userContent && userContent.bounties.length > 0 && (
-                      <Badge ml={2} bg="blue.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="brand.500" color="white" borderRadius="full" fontSize="xs">
                           {userContent.bounties.length}
                         </Badge>
                       )}
@@ -1248,7 +1248,7 @@ const ProfilePage: React.FC = () => {
                     fontWeight="medium"
                     _selected={{
                       bg: "white",
-                      color: "blue.600",
+                      color: "brand.600",
                       boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                     }}
                     _hover={{ bg: "white" }}
@@ -1267,7 +1267,7 @@ const ProfilePage: React.FC = () => {
                     fontWeight="medium"
                     _selected={{
                       bg: "white",
-                      color: "blue.600",
+                      color: "brand.600",
                       boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                     }}
                     _hover={{ bg: "white" }}
@@ -1276,7 +1276,7 @@ const ProfilePage: React.FC = () => {
                     <Icon as={FiGift} mr={2} />
                       Grants
                       {userContent && userContent.grants.length > 0 && (
-                      <Badge ml={2} bg="purple.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="brand.500" color="white" borderRadius="full" fontSize="xs">
                           {userContent.grants.length}
                         </Badge>
                       )}
@@ -1286,7 +1286,7 @@ const ProfilePage: React.FC = () => {
                     fontWeight="medium"
                     _selected={{
                       bg: "white",
-                      color: "blue.600",
+                      color: "brand.600",
                       boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                     }}
                     _hover={{ bg: "white" }}
@@ -1295,7 +1295,7 @@ const ProfilePage: React.FC = () => {
                     <Icon as={FiCalendar} mr={2} />
                       Hackathons
                       {userContent && userContent.hackathons.length > 0 && (
-                      <Badge ml={2} bg="orange.500" color="white" borderRadius="full" fontSize="xs">
+                      <Badge ml={2} bg="brand.500" color="white" borderRadius="full" fontSize="xs">
                           {userContent.hackathons.length}
                         </Badge>
                       )}
@@ -1361,7 +1361,7 @@ const ProfilePage: React.FC = () => {
                             </Text>
                             <HStack spacing={4} flexWrap="wrap">
                               <HStack spacing={1}>
-                                <Icon as={FiStar} boxSize={3} color="orange.500" />
+                                <Icon as={FiStar} boxSize={3} color="brand.500" />
                                 <Text fontSize="xs" color="gray.600">Premium features</Text>
                               </HStack>
                               <HStack spacing={1}>
@@ -1442,7 +1442,7 @@ const ProfilePage: React.FC = () => {
                             as={RouterLink} 
                             to="/post-bounty" 
                         size="lg"
-                        colorScheme="blue"
+                        colorScheme="brand"
                         borderRadius="xl"
                         leftIcon={<FiPlus />}
                           >
@@ -1543,7 +1543,7 @@ const ProfilePage: React.FC = () => {
                             as={RouterLink} 
                             to="/grants/create" 
                         size="lg"
-                        colorScheme="purple"
+                        colorScheme="brand"
                         borderRadius="xl"
                         leftIcon={<FiPlus />}
                           >
@@ -1594,7 +1594,7 @@ const ProfilePage: React.FC = () => {
                             as={RouterLink} 
                             to="/hackathons/create" 
                         size="lg"
-                        colorScheme="orange"
+                        colorScheme="brand"
                         borderRadius="xl"
                         leftIcon={<FiPlus />}
                           >
@@ -1640,7 +1640,7 @@ const ProfilePage: React.FC = () => {
                     borderColor="gray.300"
                     cursor="pointer"
                     onClick={() => bannerInputRef.current?.click()}
-                    _hover={{ borderColor: "blue.400" }}
+                    _hover={{ borderColor: "brand.400" }}
                     {...getBannerBackground()}
                   >
                     <Center h="full">
@@ -1692,7 +1692,7 @@ const ProfilePage: React.FC = () => {
                         color="black"
                         borderColor="gray.300"
                         _placeholder={{ color: "gray.500" }}
-                        _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "ink", boxShadow: "0 0 0 1px #1D2B6F" }}
                       />
                     </FormControl>
                     
@@ -1723,7 +1723,7 @@ const ProfilePage: React.FC = () => {
                     color="black"
                     borderColor="gray.300"
                     _placeholder={{ color: "gray.500" }}
-                    _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                    _focus={{ borderColor: "ink", boxShadow: "0 0 0 1px #1D2B6F" }}
                   />
                 </FormControl>
 
@@ -1741,7 +1741,7 @@ const ProfilePage: React.FC = () => {
                         color="black"
                         borderColor="gray.300"
                         _placeholder={{ color: "gray.500" }}
-                        _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "ink", boxShadow: "0 0 0 1px #1D2B6F" }}
                         onKeyPress={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
@@ -1770,8 +1770,8 @@ const ProfilePage: React.FC = () => {
                               px={3}
                               py={1}
                               borderRadius="full"
-                              bg="blue.100"
-                              color="blue.800"
+                              bg="brand.100"
+                              color="brand.800"
                               cursor="pointer"
                               onClick={() => handleRemoveSkill(skill)}
                               _hover={{ bg: "red.100", color: "red.800" }}
@@ -1818,12 +1818,12 @@ const ProfilePage: React.FC = () => {
                   </Button>
                   <Button
                     flex={1}
-                    colorScheme="blue"
+                    colorScheme="brand"
                     onClick={handleUpdateProfile}
                     borderRadius="xl"
-                    bg="blue.500"
+                    bg="brand.500"
                     color="white"
-                    _hover={{ bg: "blue.600" }}
+                    _hover={{ bg: "brand.600" }}
                   >
                     Save Changes
                   </Button>

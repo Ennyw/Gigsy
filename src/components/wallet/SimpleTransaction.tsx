@@ -240,12 +240,12 @@ const SimpleTransaction: React.FC<SimpleTransactionProps> = ({
           <Heading size="md" color="black">
             {mode === 'feature' ? 'Feature Your Post' : 'Send ADA Payment'}
             {mode === 'feature' && (
-              <Badge ml={2} colorScheme="purple">Premium</Badge>
+              <Badge ml={2} colorScheme="brand">Premium</Badge>
             )}
           </Heading>
           
           {mode === 'feature' && (
-            <Box width="100%" bg="purple.50" p={3} borderRadius="md">
+            <Box width="100%" bg="brand.50" p={3} borderRadius="md">
               <Text fontSize="sm" color="black">
                 Feature your post to increase visibility and engagement. Featured posts appear at the top of listings and receive special highlighting.
               </Text>
@@ -254,7 +254,7 @@ const SimpleTransaction: React.FC<SimpleTransactionProps> = ({
                 <Switch 
                   isChecked={isFeatureEnabled} 
                   onChange={handleFeatureToggle}
-                  colorScheme="purple"
+                  colorScheme="brand"
                   mr={3}
                 />
                 <Text fontWeight="bold" color="black">

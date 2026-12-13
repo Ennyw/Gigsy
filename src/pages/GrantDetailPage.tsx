@@ -182,18 +182,18 @@ const GrantDetailPage: React.FC = () => {
                 transition="all 0.3s"
                 _hover={{
                   shadow: "2xl",
-                  borderColor: "teal.100"
+                  borderColor: "brand.100"
                 }}
               >
                 {/* Header */}
-                <Box p={8} bg="teal.50" borderBottom="1px" borderColor="gray.200" position="relative">
+                <Box p={8} bg="brand.50" borderBottom="1px" borderColor="gray.200" position="relative">
                   <Box 
                     position="absolute" 
                     top={0} 
                     left={0} 
                     right={0} 
                     height="6px" 
-                    bgGradient="linear(to-r, teal.400, teal.600)" 
+                    bg="ink" 
                   />
                   <Flex direction={{ base: 'column', md: 'row' }} align={{ base: 'flex-start', md: 'center' }} gap={6}>
                     <Avatar 
@@ -256,7 +256,7 @@ const GrantDetailPage: React.FC = () => {
                       <Flex wrap="wrap" gap={3}>
                         <Tag 
                           size="lg" 
-                          colorScheme="teal"
+                          colorScheme="brand"
                           borderRadius="full"
                           px={4}
                           py={2}
@@ -267,7 +267,7 @@ const GrantDetailPage: React.FC = () => {
                         </Tag>
                         <Tag 
                           size="lg" 
-                          colorScheme="blue"
+                          colorScheme="brand"
                           borderRadius="full"
                           px={4}
                           py={2}
@@ -296,7 +296,7 @@ const GrantDetailPage: React.FC = () => {
                     <VStack spacing={3} align="stretch">
                       {grant.website && (
                         <Button
-                          colorScheme="teal"
+                          colorScheme="brand"
                           size="lg"
                           as="a"
                           href={grant.website}
@@ -360,7 +360,7 @@ const GrantDetailPage: React.FC = () => {
                           width: '60px',
                           height: '4px',
                           borderRadius: 'full',
-                          bg: 'teal.500',
+                          bg: 'brand.500',
                         }}
                       >
                         <Icon as={FiFileText} mr={3} color="black" />
@@ -398,7 +398,7 @@ const GrantDetailPage: React.FC = () => {
                               width: '60px',
                               height: '4px',
                               borderRadius: 'full',
-                              bg: 'teal.500',
+                              bg: 'brand.500',
                             }}
                           >
                             <Icon as={FiTag} mr={3} color="black" />
@@ -409,7 +409,7 @@ const GrantDetailPage: React.FC = () => {
                               <Tag 
                                 key={index} 
                                 size="lg" 
-                                colorScheme="teal" 
+                                colorScheme="brand" 
                                 variant="subtle"
                                 borderRadius="full"
                                 py={2}
@@ -451,7 +451,7 @@ const GrantDetailPage: React.FC = () => {
                               width: '60px',
                               height: '4px',
                               borderRadius: 'full',
-                              bg: 'teal.500',
+                              bg: 'brand.500',
                             }}
                           >
                             <Icon as={FiArchive} mr={3} color="black" />
@@ -460,15 +460,15 @@ const GrantDetailPage: React.FC = () => {
                           <Box 
                             p={5} 
                             borderRadius="lg" 
-                            bg="teal.50" 
+                            bg="brand.50" 
                             mt={4}
                             borderLeft="4px solid"
-                            borderColor="teal.400"
+                            borderColor="brand.400"
                           >
                             <HStack mb={3}>
                               <Text fontWeight="bold" color="black">Application Type:</Text>
                               <Badge 
-                                colorScheme="teal" 
+                                colorScheme="brand" 
                                 fontSize="md" 
                                 py={1} 
                                 px={3}
@@ -509,7 +509,7 @@ const GrantDetailPage: React.FC = () => {
                     transition="all 0.3s"
                     _hover={{
                       shadow: "xl",
-                      borderColor: "teal.100"
+                      borderColor: "brand.100"
                     }}
                   >
                     <Heading 
@@ -525,7 +525,7 @@ const GrantDetailPage: React.FC = () => {
                     </Heading>
                     <VStack spacing={4} align="stretch">
                       <Button
-                        colorScheme="teal"
+                        colorScheme="brand"
                         size="lg"
                         as="a"
                         href={grant.website}
@@ -567,7 +567,7 @@ const GrantDetailPage: React.FC = () => {
                   transition="all 0.3s"
                   _hover={{
                     shadow: "xl",
-                    borderColor: "teal.100"
+                    borderColor: "brand.100"
                   }}
                 >
                   <Heading 
@@ -641,7 +641,7 @@ const GrantDetailPage: React.FC = () => {
                   transition="all 0.3s"
                   _hover={{
                     shadow: "xl",
-                    borderColor: "teal.100"
+                    borderColor: "brand.100"
                   }}
                 >
                   <Heading 
