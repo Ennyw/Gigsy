@@ -1462,7 +1462,7 @@ const ProfilePage: React.FC = () => {
                       </VStack>
                           <Button 
                             as={RouterLink} 
-                            to="/bounties/create" 
+                            to="/post-bounty" 
                         size="lg"
                         colorScheme="blue"
                         borderRadius="xl"

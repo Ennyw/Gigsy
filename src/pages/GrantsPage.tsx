@@ -742,7 +742,7 @@ const GrantsPage: React.FC = () => {
           </Text>
           <Button
             as={RouterLink}
-            to="/submit-project"
+            to="/post-project"
             size="lg"
             colorScheme="teal"
             px={8}

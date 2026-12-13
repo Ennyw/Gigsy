@@ -9,8 +9,6 @@ import { preloadAdaPrice } from './utils/adaPrice';
 
 // Pages
 import HomePage from './pages/HomePage';
-import JobDetailPage from './pages/JobDetailPage';
-import PostJobPage from './pages/PostJobPage';
 import NotFoundPage from './pages/NotFoundPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
@@ -23,7 +21,6 @@ import PostBountyPage from './pages/PostBountyPage';
 import PostProjectPage from './pages/PostProjectPage';
 import PostGrantPage from './pages/PostGrantPage';
 import PostHackathonPage from './pages/PostHackathonPage';
-import PostFormPage from './pages/PostFormPage';
 import ProjectDetailPage from './pages/ProjectDetailPage';
 import BountyDetailPage from './pages/BountyDetailPage';
 import GrantDetailPage from './pages/GrantDetailPage';
@@ -47,8 +44,6 @@ function App() {
             <Header />
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/jobs/:id" element={<JobDetailPage />} />
-              <Route path="/post-job" element={<PostJobPage />} />
               <Route path="/auth/login" element={<LoginPage />} />
               <Route path="/auth/signup" element={<SignupPage />} />
               <Route path="/auth/callback" element={<AuthCallbackPage />} />
@@ -64,7 +59,6 @@ function App() {
               <Route path="/post-project" element={<PostProjectPage />} />
               <Route path="/post-grant" element={<PostGrantPage />} />
               <Route path="/post-hackathon" element={<PostHackathonPage />} />
-              <Route path="/post" element={<PostFormPage />} />
               <Route path="/bounty-contract-test" element={<BountyContractTestPage />} />
               <Route path="/bounty-contract" element={<BountyContractTestPage />} />
               <Route path="*" element={<NotFoundPage />} />

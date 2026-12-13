@@ -694,7 +694,7 @@ const Header = () => {
                     <MenuItem 
                       icon={<FiBriefcase />} 
                       as={RouterLink} 
-                      to="/my-jobs"
+                      to="/profile"
                       color="black"
                       bg="white"
                       fontWeight="500"
@@ -704,7 +704,7 @@ const Header = () => {
                       _hover={{ bg: 'rgba(0, 0, 0, 0.04)' }}
                       transition="all 0.2s ease"
                     >
-                      My Jobs
+                      My Posts
                     </MenuItem>
                     <MenuDivider my={2} />
                     <MenuItem 

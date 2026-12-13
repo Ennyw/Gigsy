@@ -975,3 +975,31 @@ export const getUserContent = async (userId: string): Promise<{
     hackathons
   };
 }; 
+// Live numbers for the home page hero. Counts use HEAD requests (no rows sent).
+export interface PlatformStats {
+  openBounties: number;
+  escrowedAda: number;
+  builders: number;
+  hackathons: number;
+}
+
+export const getPlatformStats = async (): Promise<PlatformStats> => {
+  const count = async (table: string, filter?: (q: any) => any): Promise<number> => {
+    let q = supabase.from(table).select('*', { count: 'exact', head: true });
+    if (filter) q = filter(q);
+    const { count: n, error } = await q;
+    if (error) throw error;
+    return n ?? 0;
+  };
+
+  const [openBounties, builders, hackathons, escrow] = await Promise.all([
+    count('bounties', (q) => q.eq('status', 'open')),
+    count('profiles'),
+    count('hackathons', (q) => q.in('status', ['upcoming', 'active'])),
+    supabase.from('bounties').select('contract_amount').eq('status', 'open').eq('is_contract_backed', true),
+  ]);
+  if (escrow.error) throw escrow.error;
+  const escrowedAda = (escrow.data ?? []).reduce((sum, b: any) => sum + Number(b.contract_amount ?? 0), 0);
+
+  return { openBounties, escrowedAda, builders, hackathons };
+};

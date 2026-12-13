@@ -43,7 +43,7 @@ const NotFoundPage = () => {
             </Button>
             <Button
               as={RouterLink}
-              to="/jobs"
+              to="/"
               variant="outline"
               leftIcon={<FiArrowLeft />}
               size="lg"

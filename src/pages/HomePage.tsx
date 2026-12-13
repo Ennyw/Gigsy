@@ -61,7 +61,7 @@ import {
   FiChevronLeft,
   FiChevronRight,
 } from 'react-icons/fi';
-import { getBounties, Bounty as DBBounty } from '../supabase/content';
+import { getBounties, getPlatformStats, PlatformStats, Bounty as DBBounty } from '../supabase/content';
 import { getHackathons, Hackathon as DBHackathon } from '../supabase/content';
 import AdaPrice from '../components/AdaPrice';
 
@@ -199,6 +199,11 @@ const HomePage = () => {
   const slideshowInterval = useRef<NodeJS.Timeout | null>(null);
   const [dbBounties, setDbBounties] = useState<Bounty[]>([]);
   const [dbHackathons, setDbHackathons] = useState<Hackathon[]>([]);
+  const [stats, setStats] = useState<PlatformStats | null>(null);
+
+  useEffect(() => {
+    getPlatformStats().then(setStats).catch((error) => console.error('Error loading stats:', error));
+  }, []);
   
   // Hero images
   const heroImages = ['/Hero.png', '/Hero-2.png'];
@@ -470,7 +475,7 @@ const HomePage = () => {
                   }}
                   transition="all 0.2s"
                   as={RouterLink}
-                  to="/signup"
+                  to="/auth/signup"
                   fontWeight="600"
                   px={6}
                   borderRadius="lg"
@@ -535,37 +540,37 @@ const HomePage = () => {
               <SimpleGrid columns={2} spacing={4}>
                 <Box textAlign="center">
                   <Heading size="lg" color="white" fontWeight="700" mb={1}>
-                    543
+                    {stats ? stats.openBounties : '–'}
                   </Heading>
                   <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
-                    Active Bounties
+                    Open Bounties
                   </Text>
                 </Box>
                 
                 <Box textAlign="center">
                   <Heading size="lg" color="white" fontWeight="700" mb={1}>
-                    $2.4M
+                    {stats ? `${stats.escrowedAda.toLocaleString()} ₳` : '–'}
                   </Heading>
                   <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
-                    Total Value
+                    In Escrow
                   </Text>
                 </Box>
                 
                 <Box textAlign="center">
                   <Heading size="lg" color="white" fontWeight="700" mb={1}>
-                    12.5k
+                    {stats ? stats.builders : '–'}
                   </Heading>
                   <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
-                    Developers
+                    Builders
                   </Text>
                 </Box>
                 
                 <Box textAlign="center">
                   <Heading size="lg" color="white" fontWeight="700" mb={1}>
-                    98%
+                    {stats ? stats.hackathons : '–'}
                   </Heading>
                   <Text color="rgba(255, 255, 255, 0.7)" fontSize="xs" fontWeight="500">
-                    Success Rate
+                    Hackathons
                   </Text>
                 </Box>
               </SimpleGrid>
@@ -699,23 +704,6 @@ const HomePage = () => {
                         Featured Bounties
                       </Heading>
                     </HStack>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      colorScheme="gray" 
-                      fontWeight="600"
-                      fontSize="sm"
-                      px={3}
-                      h="32px"
-                      rightIcon={<FiExternalLink size={14} />}
-                      as={RouterLink}
-                      to="/featured"
-                      _hover={{
-                        bg: 'gray.50'
-                      }}
-                    >
-                      View all
-                    </Button>
                   </Flex>
                   
                   {/* Scrollable container */}
@@ -1419,7 +1407,7 @@ const HomePage = () => {
                 </Text>
                 <Button 
                   as={RouterLink} 
-                  to="/developer-signup" 
+                  to="/auth/signup" 
                   bg="black"
                   color="white"
                   _hover={{ 
@@ -1488,7 +1476,7 @@ const HomePage = () => {
                 </Text>
                 <Button 
                   as={RouterLink} 
-                  to="/post-job" 
+                  to="/post-project" 
                   bg="accent.500"
                   color="white"
                   _hover={{ 
