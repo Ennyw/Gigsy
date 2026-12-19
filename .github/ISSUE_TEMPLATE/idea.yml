@@ -1,0 +1,11 @@
+name: An idea
+description: Something Gigsy could do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would make Gigsy better?
+      description: Who it helps (posters, builders, or both) and what you'd like to happen.
+    validations:
+      required: true

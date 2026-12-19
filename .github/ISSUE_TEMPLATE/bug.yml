@@ -1,0 +1,34 @@
+name: Something went wrong
+description: Gigsy did something unexpected, or didn't do something it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Never paste a seed phrase, private key or `.env.local` file.
+        Security problems go in a private advisory, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what Gigsy did instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Browsing the board, Posting a bounty, Applying, Escrow (lock, award or refund), Wallet sign-in, Profiles and CVs, Running it locally, Something else]
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Wallet and browser
+      placeholder: Lace on Chrome, Preprod
+  - type: textarea
+    id: output
+    attributes:
+      label: Error text or transaction id
+      description: Anything shown on screen or in the browser console. Preprod transaction ids are fine to share.
+      render: text

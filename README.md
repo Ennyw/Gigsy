@@ -15,7 +15,7 @@ It runs on the Cardano **Preprod testnet** by default, so you can try every flow
 
 ## Status
 
-Gigsy is a working prototype shared so others can learn from it and build on it. It is not actively maintained as a product. The escrow contract is tested but **has not been audited**, so use it on testnet, and get an audit before anyone locks real ADA with it. See [SECURITY.md](SECURITY.md).
+Gigsy is a working prototype, and contributions are welcome: see [Contributing](#contributing) and the [issues labelled good first issue](https://github.com/Ennyw/Gigsy/labels/good%20first%20issue). The escrow contract is tested but **has not been audited**, so use it on testnet, and get an audit before anyone locks real ADA with it. See [SECURITY.md](SECURITY.md).
 
 ## What it does
 
@@ -113,7 +113,7 @@ Issues and pull requests are welcome. Some good places to start:
 - Notifications when someone applies or is chosen.
 - Moving the build from Create React App to Vite.
 
-Please keep pull requests small, and run the checks above before opening one. Changes to the escrow contract need matching tests in both `escrow.ak` and `scripts/test-escrow.mjs`.
+Please keep pull requests small, and run the checks above before opening one. [CONTRIBUTING.md](CONTRIBUTING.md) has the details, and [Discussions](https://github.com/Ennyw/Gigsy/discussions) is the place for questions and ideas. Changes to the escrow contract need matching tests in both `escrow.ak` and `scripts/test-escrow.mjs`.
 
 ## Building on Gigsy
 
