@@ -124,6 +124,24 @@ await rejects('award: two escrows in one tx are rejected', async () => {
   ok('check: rejects an unknown transaction', !check.isLocked(lockWith(dueMs), 'tx2', 10, due, now));
 }
 
+// --- "Try to break it": every combination the page offers ----------------------
+{
+  const { openLab, everyAttempt, expected } = await import('../src/utils/escrowLab.ts');
+  const lab = await openLab();
+  const all = everyAttempt();
+  const opened = [], wrong = [];
+  for (const a of all) {
+    const v = await lab.attempt(a);
+    if (v.opened) opened.push(a);
+    if (v.opened !== expected(a)) wrong.push(JSON.stringify(a));
+  }
+  ok(`lab: the contract and the page's rules agree on all ${all.length} attempts`, all.length === 324 && new Set(all.map((a) => JSON.stringify(a))).size === 324 && !wrong.length);
+  if (wrong.length) console.log('      disagree:', wrong.slice(0, 3).join('\n                '));
+  ok(`lab: the ${opened.length} that opened it were all signed by the poster, and paid in full or past the deadline`,
+    opened.length === 15 && opened.every((a) => a.signer === 'poster' && (a.move === 'refund' ? a.time === 'after' : a.paidTo === a.winner && a.amount === 'all')));
+  ok('lab: one payout cannot settle two bounties', !(await lab.twoForOne()).opened);
+}
+
 // The UI reads locks from fixed addresses; they must match the compiled validator.
 {
   const { validatorToAddress } = await import('@lucid-evolution/lucid');

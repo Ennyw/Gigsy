@@ -22,6 +22,7 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 - **Bounties, projects, grants and hackathons** on one board.
 - **Apply on the site.** Applicants send a pitch and a link. Posters shortlist, decline, or choose a winner.
 - **Escrowed rewards.** A poster locks ADA in a Plutus V3 contract when posting. The contract only lets it go to the winner the poster names, or back to the poster after the deadline.
+- **Try to break it.** A page (`/try-to-break-it`) where you play the thief against the real compiled contract, on a practice chain in your browser. Sign with the wrong key, underpay, refund early, or run all 324 combinations and see what gets through. No wallet needed.
 - **"In escrow" is checked on-chain.** The tag shows only if the lock is really at the contract, holds the full reward, and cannot be refunded before the bounty's due date. Database flags alone are never trusted.
 - **Wallet sign-in** (CIP-30 `signData`, verified server-side), plus email, Google and Discord through Supabase Auth.
 - **Profiles with CVs**, including optional AI parsing of an uploaded CV.
@@ -43,7 +44,7 @@ The main limitation is that the poster chooses the winner. Nothing on-chain stop
 ### How it is tested
 
 - **14 contract unit tests** in `escrow.ak` (`aiken check`).
-- **28 end-to-end checks** in [`scripts/test-escrow.mjs`](scripts/test-escrow.mjs). They run the real compiled contract and the app's own transaction code in Lucid's emulator. Covered: locking; awarding; refunding; underpaying, self-award, missing signature, early refund and double satisfaction, all rejected; and the board's "In escrow" check against real lock data.
+- **31 end-to-end checks** in [`scripts/test-escrow.mjs`](scripts/test-escrow.mjs). They run the real compiled contract and the app's own transaction code in Lucid's emulator. Covered: locking; awarding; refunding; underpaying, self-award, missing signature, early refund and double satisfaction, all rejected; the board's "In escrow" check against real lock data; and every combination on the "Try to break it" page.
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) rebuilds the contract and fails if the copy the app uses (`src/bounty-contract/plutus.json`) differs. It then runs the type check, both test suites and a production build.
 
 ## Run it locally
