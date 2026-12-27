@@ -6,6 +6,8 @@ const REPO = 'https://github.com/Ennyw/Gigsy/blob/main';
 export const empty = () => ({ v: 2, seen: 0, since: null, breaks: [], checked: [], over: null, told: [] });
 export const read = (body) => {
   const m = /<!-- gigsy-scores (\{.*\}) -->/.exec(body ?? '');
+  // Scores that are there but can't be read must stop the bot. Starting again would wipe them.
+  if (!m && /<!-- gigsy-scores /.test(body ?? '')) throw new Error('The saved scores are damaged. Fix the end of the thread by hand.');
   if (!m) return empty();
   const { seen, since, breaks, checked, over, told } = { ...empty(), ...JSON.parse(m[1]) };
   return { v: 2, seen, since, breaks, checked, over, told };

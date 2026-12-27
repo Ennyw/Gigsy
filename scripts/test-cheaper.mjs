@@ -58,4 +58,6 @@ ok('five a day, and one polite no', read(issue.body).players.eve.n === 5 && comm
 ok('a contract split over lines is put back together', findHex(`/cheaper\n${'ab'.repeat(60)}\n${'cd'.repeat(60)}`)?.length === 240);
 const h = read(issue.body).history;
 ok('every good entry is kept for the chart, in order, and records are marked', h[0].login === 'ann' && h[0].record && h[1].login === 'bob' && !h[1].record && h.every((e) => e.award < CHEAPER.today) && h.filter((e) => e.record).length === read(issue.body).records.length, h);
+const throws = (f) => { try { f(); return false; } catch { return true; } };
+ok('damaged scores stop the bot, and are never wiped', throws(() => read('<!-- gigsy-cheaper {"v":1} `` -->')) && throws(() => read('<!-- gigsy-cheaper {"v":1, -->')) && read('').seen === 0);
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);

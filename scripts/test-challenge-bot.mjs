@@ -125,4 +125,6 @@ const { ATTEMPTS, NEAR_MISS } = await import('./challenge/our-attempts.mjs');
 for (const [name, attack] of ATTEMPTS) { const r = await runAttack(attack); ok(`refused: ${name}`, r.refused === true, r); }
 const near = await runAttack(NEAR_MISS[1]); ok("the near miss opens, and isn't counted as a break", near.opened && !near.broke, near);
 comment('/check $(x)'); pulls = [pr(54, 'nobody', ['write-ups/n.mjs'], words)]; await go(); await go(); ok('what it told someone is remembered, even in a busy run', said[54].length === 1);
+const throws = (f) => { try { f(); return false; } catch { return true; } };
+ok('damaged scores stop the bot, and are never wiped', throws(() => read('<!-- gigsy-scores {"v":1} `` -->')) && throws(() => read('<!-- gigsy-scores {"v":1, -->')) && read('').seen === 0);
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);

@@ -6,6 +6,8 @@ const REPO = 'https://github.com/Ennyw/Gigsy/blob/main';
 export const empty = () => ({ v: 1, seen: 0, since: null, players: {}, records: [], used: [], history: [] });
 export const read = (body) => {
   const m = /<!-- gigsy-cheaper (\{.*\}) -->/.exec(body ?? '');
+  // Scores that are there but can't be read must stop the bot. Starting again would wipe them.
+  if (!m && /<!-- gigsy-cheaper /.test(body ?? '')) throw new Error('The saved scores are damaged. Fix the end of the thread by hand.');
   return m ? { ...empty(), ...JSON.parse(m[1]) } : empty();
 };
 export const ranked = (s) => Object.entries(s.players).filter(([, p]) => p.best)
