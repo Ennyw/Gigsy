@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { BreakBoard } from '../components/challenge/boards';
+import { RoundBar, NextRound } from '../components/challenge/Round';
 import { BreakStage } from '../components/challenge/BreakStage';
 import { wantsStill } from '../components/challenge/stage';
 import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
@@ -61,10 +62,10 @@ const BreakOurEscrowPage = () => {
   const staged = !wantsStill();
   return (
     <Box pb={24} overflowX="clip">
+      <RoundBar />
       {staged && (
         <BreakStage
           breaks={breaks ?? NONE} known={!!breaks} amount={locked && !lock ? 0 : Math.round(Number(lock?.lovelace ?? CHALLENGE.ada * 1e6) / 1e6)} contract={CONTRACT} thread={`${REPO_URL}/issues/${CHALLENGE.thread}`}
-          until={lock?.deadline ? new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : undefined}
         />
       )}
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
@@ -82,7 +83,7 @@ const BreakOurEscrowPage = () => {
                 <Skeleton isLoaded={locked !== undefined} startColor="whiteAlpha.200" endColor="whiteAlpha.400" borderRadius="lg">
                   <Text fontFamily="heading" fontWeight={900} fontSize={{ base: '5xl', md: '8xl' }} lineHeight="1" letterSpacing="-0.03em">{status}</Text>
                 </Skeleton>
-                {lock?.deadline && <Text opacity={0.8} mt={4}>Test ADA, not real money. Open until {new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</Text>}
+                {lock?.deadline && <Text opacity={0.8} mt={4}>Test ADA, not real money.</Text>}
               </Box>
               <Flex gap={3} flexWrap="wrap">
                 <Button as="a" href="#start" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>Start</Button>
@@ -92,6 +93,7 @@ const BreakOurEscrowPage = () => {
           </>
         )}
 
+        <NextRound />
         <Steps steps={[
           { title: 'Find a way', body: 'The contract is one short file. Look for something it forgot to check.' },
           { title: 'Try it', body: 'Write your attack in code, and run it against the same contract on your own computer.' },

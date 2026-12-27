@@ -3,6 +3,7 @@ import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Stack, T
 import { Link as RouterLink } from 'react-router-dom';
 import { CheaperBoard } from '../components/challenge/boards';
 import { PriceChart, TakeIt } from '../components/challenge/PriceChart';
+import { RoundBar, NextRound } from '../components/challenge/Round';
 import { RaceStage } from '../components/challenge/RaceStage';
 import { wantsStill } from '../components/challenge/stage';
 import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
@@ -63,6 +64,7 @@ const MakeItCheaperPage = () => {
   useEffect(() => { if (racing && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [racing]);
   return (
     <Box pb={24} overflowX="clip">
+      <RoundBar />
       {racing ? <RaceStage efforts={board!.efforts} thread={thread} /> : null}
       {!board && (
         <Flex bg="navy" color="white" minH={{ base: '70vh', md: 'calc(100vh - 113px)' }} direction="column" px={{ base: 4, md: 14 }} py={{ base: 7, md: 9 }}>
@@ -99,6 +101,7 @@ const MakeItCheaperPage = () => {
           </>
         )}
 
+        <NextRound />
         <Steps steps={[
           { title: 'Change it', body: 'Copy the contract and rewrite it to be smaller or quicker. Use Aiken, or anything that compiles to Plutus V3.' },
           { title: 'Check it', body: 'One command on your own computer tells you whether it is still safe, and what it costs.' },

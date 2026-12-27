@@ -12,12 +12,13 @@ export const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2
 /** People who ask their device for less motion get a plain version of the page instead. */
 export const wantsStill = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** The size of the stage, and how far down it sticks: just under the site's header. */
+/** The size of the stage, and how far down it sticks: just under the site's header and the countdown. */
 export const useStageSize = (stage: RefObject<HTMLDivElement>) => {
   const [size, setSize] = useState({ w: 0, h: 0, top: 0 });
   useEffect(() => {
     const measure = () => {
-      const top = document.querySelector('header')?.getBoundingClientRect().height ?? 0, w = stage.current?.clientWidth ?? 0, h = stage.current?.clientHeight ?? 0;
+      const tall = (s: string) => document.querySelector(s)?.getBoundingClientRect().height ?? 0;
+      const top = tall('header') + tall('[data-round]'), w = stage.current?.clientWidth ?? 0, h = stage.current?.clientHeight ?? 0;
       setSize((s) => (s.w === w && s.h === h && s.top === top ? s : { w, h, top }));
     };
     measure();

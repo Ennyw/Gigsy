@@ -20,6 +20,9 @@ export const CHEAPER = {
   today: 63486,
 };
 
+/** Both challenges run in rounds. What people find goes into a better contract, and the next round is about that one. */
+export const ROUND = { n: 1, ends: '2026-12-28T20:00:00Z' };
+
 /** Whose challenges these are. Their entries count, and are marked as ours. */
 export const OWNER = 'Ennyw';
 export const REPO_URL = 'https://github.com/Ennyw/Gigsy';

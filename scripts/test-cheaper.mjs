@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { findHex, judgeApart } from './cheaper/entry.mjs';
 import { read } from './cheaper/board.mjs';
 import { DAILY, run } from './cheaper/bot.mjs';
-const { CHEAPER } = await import('../src/config/challenge.ts');
+const { CHEAPER, ROUND } = await import('../src/config/challenge.ts');
 const { escrowValidator } = await import('../src/utils/escrow.ts');
 const { default: faulty } = await import('./faulty.json');
 // `lean` does the same job for less. Each `sneaky` one is cheaper to get wrong: see its name.
@@ -31,11 +31,11 @@ ok('a judge that takes too long is stopped', /too long/.test((await judgeApart(r
 const issue = { body: '' }, comments = []; let id = 1, verdict;
 const gh = async (method, path, body) => {
   if (method === 'GET') return path.includes('/comments') ? (/page=1\b/.test(path.split('&')[1]) ? [...comments] : []) : { ...issue };
-  if (method === 'PATCH') issue.body = body.body; else comments.push({ id: ++id, user: { login: 'bot', type: 'Bot' }, body: body.body, created_at: '2027-01-01T00:00:00Z' });
+  if (method === 'PATCH') issue.body = body.body; else comments.push({ id: ++id, user: { login: 'bot', type: 'Bot' }, body: body.body, created_at: '2026-12-26T10:00:00Z' });
   return {};
 };
 let salt = 0;
-const enter = async (login, award, { text, at = '2027-01-01T00:00:00Z', v } = {}) => {
+const enter = async (login, award, { text, at = '2026-12-26T10:00:00Z', v } = {}) => {
   verdict = v ?? { ok: true, bytes: 1000, award, refund: 5, mem: 1, cpu: 1, checks: 257 };
   comments.push({ id: ++id, user: { login, type: 'User' }, created_at: at, html_url: `https://github.com/x#${id}`, body: text ?? `/cheaper\n\`\`\`\n${(++salt).toString(16).padStart(120, 'a')}\n\`\`\`` });
   await run({ gh, number: 1, judge: async () => verdict });
@@ -53,8 +53,9 @@ ok("our own test contract can't be entered", /our own test/.test(await enter('ca
 ok("the host's entry counts, and is marked", /New record/.test(await enter('Ennyw', 58000)) && /Ennyw\) \(host\)/.test(issue.body));
 ok('an entry with no contract is explained', /couldn't find/.test(await enter('dan', 1, { text: '/cheaper\nhello $(rm -rf /)' })) && !/rm/.test(comments.at(-1).body));
 const n = comments.length; await enter('dan', 1, { text: 'Just chatting' }); ok('chat is left alone', comments.length === n + 1);
-for (let i = 0; i < DAILY + 3; i++) await enter('eve', 62000 - i, { at: '2027-01-02T00:00:00Z' });
+for (let i = 0; i < DAILY + 3; i++) await enter('eve', 62000 - i, { at: '2026-12-27T10:00:00Z' });
 ok('plenty a day, then one polite no', DAILY >= 50 && read(issue.body).players.eve.n === DAILY && comments.filter((c) => /the limit/.test(c.body)).length === 1);
+ok('nothing scores once the round is over', /has finished/.test(await enter('zoe', 100, { at: ROUND.ends })) && !read(issue.body).players.zoe);
 ok('a contract split over lines is put back together', findHex(`/cheaper\n${'ab'.repeat(60)}\n${'cd'.repeat(60)}`)?.length === 240);
 const h = read(issue.body).history;
 ok('every good entry is kept for the chart, in order, and records are marked', h[0].login === 'ann' && h[0].record && h[1].login === 'bob' && !h[1].record && h.every((e) => e.award < CHEAPER.today) && h.filter((e) => e.record).length === read(issue.body).records.length, h);

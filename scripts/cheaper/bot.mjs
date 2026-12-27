@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { github, serve } from '../challenge/thread.mjs';
 import { ranked, read, write } from './board.mjs';
 import { ada, COMMAND, findHex, judgeApart } from './entry.mjs';
-const { CHEAPER } = await import('../../src/config/challenge.ts');
+const { CHEAPER, ROUND } = await import('../../src/config/challenge.ts');
 
 // Only there to stop spam. Nobody playing properly should ever meet it.
 export const DAILY = 50;
@@ -17,6 +17,7 @@ const OURS = Object.values(JSON.parse(fs.readFileSync(new URL('./examples.json',
 
 export const answerWith = (judge) => async (state, c) => {
   if (!COMMAND.test(c.body)) return null;
+  if (Date.parse(c.created_at) >= Date.parse(ROUND.ends)) return `**${c.user.login}**, Round ${ROUND.n} has finished, so this one can't score. Round ${ROUND.n + 1} is coming, with a better contract. Please bring that idea along.`;
   const login = c.user.login, today = c.created_at.slice(0, 10);
   const hex = findHex(c.body)?.toLowerCase();
   if (!hex) return `**${login}**, I couldn't find a compiled contract in that. Paste the \`compiledCode\` from your \`plutus.json\` on the line after \`/cheaper\`. It didn't use up one of your entries.`;
