@@ -27,3 +27,13 @@ export const useStageSize = (stage: RefObject<HTMLDivElement>) => {
   }, [stage]);
   return size;
 };
+
+/** The gold coin. The ADA sign is drawn, because few fonts have it. */
+export const drawCoin = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+  ctx.fillStyle = '#E0A92E'; ctx.beginPath(); ctx.arc(x, y + r * 0.08, r, 0, 7); ctx.fill();
+  ctx.fillStyle = SUN; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.lineWidth = r * 0.06; ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0, 7); ctx.stroke();
+  ctx.strokeStyle = NAVY; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = r * 0.13;
+  ctx.beginPath(); ctx.moveTo(x - r * 0.34, y + r * 0.42); ctx.lineTo(x, y - r * 0.46); ctx.lineTo(x + r * 0.34, y + r * 0.42); ctx.stroke();
+  ctx.lineWidth = r * 0.085; for (const d of [0.02, 0.2]) { ctx.beginPath(); ctx.moveTo(x - r * 0.46, y + r * d); ctx.lineTo(x + r * 0.46, y + r * d); ctx.stroke(); }
+};
