@@ -81,7 +81,7 @@ const BreakOurEscrowPage = () => {
         <Steps steps={[
           { title: 'Find a way', body: 'The contract is one short file. Look for something it forgot to check.' },
           { title: 'Try it', body: 'Write your attack in code, and run it against the same contract on your own computer.' },
-          { title: 'Take it', body: 'Send it for real on Preprod. A bot watches the chain, so there is nothing to fill in.' },
+          { title: 'Take it', body: 'Send it for real on Preprod. A bot watches the chain. Then show everyone how you did it.' },
         ]} />
 
         <StartHere prompt={PROMPT} commands={COMMANDS} needs="Needs git and Node 24. Works on Windows, Mac and Linux. No wallet needed to practise." guide="CHALLENGE.md" />
@@ -103,6 +103,7 @@ const BreakOurEscrowPage = () => {
               <li><b>You win</b> by getting ADA out without the poster's signature, or by getting past any other rule the contract promises to keep.</li>
               <li><b>Need a crooked poster?</b> Lock some test ADA of your own and break that. It goes on the wall too.</li>
               <li><b>Say who you are</b> by putting <Code>github:your-name</Code> in the transaction's message.</li>
+              <li><b>Show how you did it</b> in a <Link href={`${REPO_URL}/blob/main/write-ups/README.md`} isExternal textDecoration="underline">pull request</Link>. It gets linked next to your name.</li>
               <li><b>Only the contract is fair game.</b> Leave the website, the database, other people's bounties, and anyone's accounts and keys alone.</li>
               <li><b>A poster paying a second wallet of their own</b> doesn't count, and nor does paying a winner with their own ADA. We know about those two.</li>
               <li><b>Want to tell us privately?</b> <Link as={RouterLink} to={CHALLENGE.bounty} textDecoration="underline">Apply to the challenge bounty</Link>. Only we can read it.</li>

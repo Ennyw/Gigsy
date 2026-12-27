@@ -9,7 +9,8 @@ export const serve = async ({ gh, number, read, write, answer, after = async () 
   const thread = `issues/${number}`;
   const issue = await gh('GET', thread);
   const state = read(issue.body);
-  const save = () => gh('PATCH', thread, { body: write(state) });
+  let saved = issue.body;
+  const save = () => { saved = write(state); return gh('PATCH', thread, { body: saved }); };
   let handled = 0;
   for (let page = 1, more = true; more; page++) {
     const list = await gh('GET', `${thread}/comments?per_page=100&page=${page}${state.since ? `&since=${state.since}` : ''}`);
@@ -27,8 +28,8 @@ export const serve = async ({ gh, number, read, write, answer, after = async () 
   }
   const news = await after(state);
   if (news) await gh('POST', `${thread}/comments`, { body: news });
-  // Also save when only the wording has changed, so the thread keeps up with the code.
-  if (news || (!handled && plain(issue.body) !== plain(write(state)))) await save();
+  // Also save when only the notes or the wording have changed, so the thread keeps up with the code.
+  if (plain(saved) !== plain(write(state))) await save();
   console.log(`${handled} answered${news ? ', and there was news' : ''}`);
 };
 

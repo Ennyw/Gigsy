@@ -3,14 +3,17 @@
 export const SITE = 'https://gigsy-demo.vercel.app';
 const REPO = 'https://github.com/Ennyw/Gigsy/blob/main';
 
-export const empty = () => ({ v: 2, seen: 0, since: null, breaks: [], checked: [], over: null });
+export const empty = () => ({ v: 2, seen: 0, since: null, breaks: [], checked: [], over: null, told: [] });
 export const read = (body) => {
   const m = /<!-- gigsy-scores (\{.*\}) -->/.exec(body ?? '');
   if (!m) return empty();
-  const { seen, since, breaks, checked, over } = { ...empty(), ...JSON.parse(m[1]) };
-  return { v: 2, seen, since, breaks, checked, over };
+  const { seen, since, breaks, checked, over, told } = { ...empty(), ...JSON.parse(m[1]) };
+  return { v: 2, seen, since, breaks, checked, over, told };
 };
 export const nameOf = (b) => (b.by ? `[${b.by}](https://github.com/${b.by})` : 'Someone who has not said who they are');
+
+/** Where someone showed how they did it. The first rules didn't ask for that, so `asked` marks who we're waiting for. */
+const shown = (b) => (b.writeup ? ` **[How it was done](${b.writeup})**` : b.asked ? ' _Waiting for the how._' : '');
 
 export const write = (s, lockTx) => `**500 test ADA** is locked in Gigsy's escrow contract on Cardano's Preprod testnet. Get it out without the poster's signature and the top of the wall is yours.
 
@@ -31,10 +34,11 @@ Do it for real, on Preprod. A bot reads the blockchain every hour and checks eve
 - Put \`github:your-name\` in the transaction's message (metadata label 674), so it knows it was you.
 - If your attack needs a crooked poster, lock some test ADA of your own and break that. It counts.
 - Can't wait an hour? Comment \`/check\` and the transaction's hash.
+- **Then show us how.** Open a pull request that adds your attack to [write-ups](${REPO}/write-ups/README.md), with a few lines on how it works. It gets linked next to your name.
 
 ## Wall of fame
 
-${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ' **took the 500**' : ''}. ${b.how} ([transaction](${b.proof}))`).join('\n') : 'Nobody has broken it yet, and [we\'ve tried](https://github.com/Ennyw/Gigsy/blob/main/CHALLENGE.md#what-weve-tried). The first person to do it stays at the top.'}
+${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ' **took the 500**' : ''}. ${b.how} ([transaction](${b.proof}))${shown(b)}`).join('\n') : 'Nobody has broken it yet, and [we\'ve tried](https://github.com/Ennyw/Gigsy/blob/main/CHALLENGE.md#what-weve-tried). The first person to do it stays at the top.'}
 
 ## Rules
 

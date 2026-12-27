@@ -3,7 +3,7 @@ import { ada } from './entry.mjs';
 
 const SITE = 'https://gigsy-demo.vercel.app/make-it-cheaper';
 const REPO = 'https://github.com/Ennyw/Gigsy/blob/main';
-export const empty = () => ({ v: 1, seen: 0, since: null, players: {}, records: [], used: [] });
+export const empty = () => ({ v: 1, seen: 0, since: null, players: {}, records: [], used: [], history: [] });
 export const read = (body) => {
   const m = /<!-- gigsy-cheaper (\{.*\}) -->/.exec(body ?? '');
   return m ? { ...empty(), ...JSON.parse(m[1]) } : empty();

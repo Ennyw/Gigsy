@@ -13,6 +13,29 @@ const CONTRACT = ESCROW_ADDRESSES.Preprod, SCRIPT = paymentCredentialOf(CONTRACT
 const LOGIN = /github:\s*@?([a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)(?![\w-])/i;
 const link = (hash) => `https://preprod.cexplorer.io/tx/${hash}`;
 
+const SHOW = 'Now show us how: open a pull request that adds your attack to [write-ups](https://github.com/Ennyw/Gigsy/blob/main/write-ups/README.md), with a few lines on how it works. It gets linked on the wall.';
+const FOLDER = 'write-ups/', same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
+
+/** Links each pull request that shows how someone did it, then closes it. Only its names and description are read, and nothing in it is run. */
+export const collect = async (state, gh) => {
+  let changed = false;
+  for (const pr of await gh('GET', 'pulls?state=open&per_page=50')) {
+    if (pr.user.type === 'Bot') continue;
+    const files = await gh('GET', `pulls/${pr.number}/files?per_page=100`), ours = files.filter((f) => f.filename.startsWith(FOLDER));
+    if (!ours.length) continue;
+    const say = (body) => gh('POST', `issues/${pr.number}/comments`, { body });
+    const tell = async (why) => { if (!state.told.includes(pr.number)) { state.told.push(pr.number); changed = true; await say(why); } };
+    const mine = state.breaks.filter((b) => same(b.by, pr.user.login));
+    if (!mine.length) { await tell("Thanks! I can't match this to a break by you yet. Comment `/check` and your transaction's hash on the challenge thread (#16), with `github:your-name` in the transaction's message. I'll link this once it's there."); continue; }
+    if ((pr.body ?? '').replace(/\s+/g, ' ').trim().length < 60 && !ours.some((f) => f.filename.endsWith('.md'))) { await tell('Thanks! Could you add a few lines to the description: what the contract missed, and how you used it? I\'ll link it on the wall after that.'); continue; }
+    for (const b of mine) if (!b.writeup) { b.writeup = pr.html_url; changed = true; }
+    if (ours.length < files.length) { await tell("Thanks, this is linked next to your name on the wall. It changes other files too, so I've left it open for a person to look at."); continue; }
+    await say("Thanks for showing how it's done. This is linked next to your name on the wall of fame. I'm closing it because write-ups stay as pull requests, where anyone can read them.");
+    await gh('PATCH', `pulls/${pr.number}`, { state: 'closed' });
+  }
+  return changed;
+};
+
 /** What one transaction did to the contract: null if it took nothing out of it. */
 export const inspect = async (tx, koios) => {
   const locks = (tx.inputs ?? []).filter((i) => i.payment_addr?.cred === SCRIPT);
@@ -37,9 +60,9 @@ const record = (state, hash, v, date) => {
   state.checked.push(hash);
   if (!v) return null;
   if (v.how) {
-    const entry = { by: v.by, how: v.how, prize: v.prize, proof: v.proof, date };
+    const entry = { by: v.by, how: v.how, prize: v.prize, proof: v.proof, date, asked: true };
     if (v.prize) { state.over = 'Someone got it out!'; state.breaks.unshift(entry); } else state.breaks.push(entry);
-    return `# ${v.prize ? 'THE SAFE IS EMPTY' : 'BROKEN'}\n\n${v.how} ${v.proof}\n\n${v.by ? `${nameOf(v)}, you're on the wall of fame.` : "The transaction doesn't say who did it. If it was you, tell us how."}\n\n@Ennyw, the contract is broken. Nobody should use it until it's fixed.`;
+    return `# ${v.prize ? 'THE SAFE IS EMPTY' : 'BROKEN'}\n\n${v.how} ${v.proof}\n\n${v.by ? `${nameOf(v)}, you're on the wall of fame.` : "The transaction doesn't say who did it. If it was you, tell us how."}\n\n${SHOW}\n\n@Ennyw, the contract is broken. Nobody should use it until it's fixed.`;
   }
   if (!v.prize) return null;
   state.over = 'The challenge is over: the poster took the ADA back or awarded it.';
@@ -59,6 +82,13 @@ export const watch = async (state, koios, date = new Date().toISOString().slice(
 };
 
 export const answerWith = (koios) => async (state, c) => {
+  // Prefer to explain it in a comment? That's fine too.
+  if (/^\/how\b\s*\S/im.test(c.body)) {
+    const mine = state.breaks.filter((b) => same(b.by, c.user.login));
+    if (!mine.length) return `**${c.user.login}**, I can't see a break by you yet. Comment \`/check\` and your transaction's hash first.`;
+    for (const b of mine) b.writeup = c.html_url;
+    return `Thanks, **${c.user.login}**. That's linked next to your name on the wall.`;
+  }
   const m = /^\/check\b\s*(\S*)/im.exec(c.body);
   if (!m) return null;
   const hash = /[0-9a-f]{64}/i.exec(m[1])?.[0].toLowerCase(), who = `**${c.user.login}**`;
@@ -83,6 +113,7 @@ export const run = ({ gh, koios, number }) => serve({
   write: (state) => write(state, CHALLENGE.lockTx),
   // The chain API being down is not worth an email: the next run tries again.
   after: async (state) => {
+    try { await collect(state, gh); } catch (e) { console.log(`::warning::Could not read the write-ups: ${String(e?.message ?? e).slice(0, 200)}`); }
     try { return (await watch(state, koios)).news; } catch (e) { console.log(`::warning::Could not check the chain: ${String(e?.message ?? e).slice(0, 200)}`); return null; }
   },
 });

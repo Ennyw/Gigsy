@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Container, Flex, Heading, SimpleGrid, Skeleton, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { BreakBoard, CheaperBoard } from '../components/challenge/boards';
+import { PriceChart, TakeIt } from '../components/challenge/PriceChart';
 import { NoRealMoney, Panel, useChallengePage } from '../components/challenge/parts';
 import { CHALLENGE, CHEAPER, REPO_URL } from '../config/challenge';
 import { useBreaks } from '../utils/challengeBoard';
@@ -50,6 +51,9 @@ const ChallengesPage = () => {
 
         <Box as="section" id="leaderboard" scrollMarginTop="110px" mt={{ base: 14, md: 20 }}>
           <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={6}>Leaderboard</Heading>
+          {!!board?.efforts.length && (
+            <Box mb={{ base: 5, md: 6 }}><PriceChart efforts={board.efforts} start={<TakeIt as={RouterLink} to="/make-it-cheaper#start">Take the crown</TakeIt>} /></Box>
+          )}
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} alignItems="stretch">
             <Panel title="Break our escrow"><BreakBoard breaks={breaks} /></Panel>
             <Panel title="Make it cheaper"><CheaperBoard board={board} /></Panel>

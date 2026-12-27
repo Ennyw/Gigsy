@@ -51,6 +51,12 @@ Do it for real, on Preprod. A bot reads the blockchain every hour and checks eve
 - If your attack needs a crooked poster, lock some test ADA of your own and break that. It counts. Test ADA is free from the [Cardano faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
 - Can't wait an hour? Comment `/check` and the transaction's hash on [the thread](https://github.com/Ennyw/Gigsy/issues/16).
 
+## Show how you did it
+
+Once the bot has announced it, open a pull request that adds your attack to [`write-ups`](write-ups/README.md), with a few lines on how it works. The bot links it next to your name and closes it. Until then the wall says it's waiting for the how.
+
+Rather just explain it? Comment `/how` and your explanation on the thread.
+
 ## Rules
 
 - The contract is fair game. Gigsy's website and database, other people's bounties, and anyone's accounts, wallets or keys are not.

@@ -42,6 +42,8 @@ The judge compares it with the real contract on more than 250 transactions. One 
 
 Comment on [the thread](https://github.com/Ennyw/Gigsy/issues/20) with `/cheaper` and your `compiledCode`. Each person gets five entries a day. A new record has to be at least 1% cheaper than the last.
 
+Please add your source code to the same comment, or link to it, so everyone can learn from it.
+
 ## Rules
 
 - Play it straight. An entry that only works because the judge missed something will be taken off, and the gap added to the judge. If you find one, tell us: that's worth credit too.
