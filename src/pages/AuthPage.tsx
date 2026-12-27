@@ -14,7 +14,8 @@ import {
   useToast,
 } from '@chakra-ui/react';
 import { FcGoogle } from 'react-icons/fc';
-import { FaDiscord } from 'react-icons/fa';
+import { FaDiscord, FaGithub } from 'react-icons/fa';
+import { useSocialProviders } from '../utils/socialProviders';
 import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
 import { rememberNext, takeNext } from '../utils/afterSignIn';
 import { IS_MAINNET } from '../config/network';
@@ -33,21 +34,6 @@ const WALLET_LINKS = [
  * Sign-in and sign-up are the same action: the first sign-in creates the
  * account. `mode` only changes the wording.
  */
-/** Which social providers are switched on in Supabase, so we never offer a dead button. */
-const useSocialProviders = () => {
-  const [enabled, setEnabled] = useState<{ google: boolean; discord: boolean } | null>(null);
-  useEffect(() => {
-    const url = process.env.REACT_APP_SUPABASE_URL;
-    const key = process.env.REACT_APP_SUPABASE_ANON_KEY;
-    if (!url || !key) { setEnabled({ google: false, discord: false }); return; }
-    fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
-      .then((r) => r.json())
-      .then((d) => setEnabled({ google: !!d?.external?.google, discord: !!d?.external?.discord }))
-      .catch(() => setEnabled({ google: false, discord: false }));
-  }, []);
-  return enabled;
-};
-
 const PEEK: LedgerItem[] = [
   { id: 'peek-1', href: '/bounties', title: 'Property tests for a Plutus V3 validator', subtitle: 'A DeFi team', when: '', amount: '250 ₳', searchText: '' },
   { id: 'peek-2', href: '/bounties', title: 'Design a wallet onboarding flow', subtitle: 'A wallet team', when: '', amount: '400 ₳', searchText: '' },
@@ -55,7 +41,7 @@ const PEEK: LedgerItem[] = [
 ];
 
 const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
-  const { signInWithGoogle, signInWithDiscord, signInWithCardanoWallet, currentUser } = useAuth();
+  const { signInWithGoogle, signInWithDiscord, signInWithGitHub, signInWithCardanoWallet, currentUser } = useAuth();
   const { installedWallets } = useWallet();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -138,7 +124,7 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
           </Text>
         </Stack>
 
-        {social && (social.google || social.discord) && (<>
+        {social && (social.google || social.discord || social.github) && (<>
         <HStack>
           <Divider borderColor="line" />
           <Text fontSize="sm" color="muted" whiteSpace="nowrap" px={2}>or</Text>
@@ -156,6 +142,17 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
             onClick={() => run('google', 'Google', signInWithGoogle)}
           >
             Continue with Google
+          </Button>}
+          {social.github && <Button
+            size="lg"
+            variant="outline"
+            bg="white"
+            leftIcon={<FaGithub size={20} />}
+            isLoading={busy === 'github'}
+            isDisabled={busy !== null && busy !== 'github'}
+            onClick={() => run('github', 'GitHub', signInWithGitHub)}
+          >
+            Continue with GitHub
           </Button>}
           {social.discord && <Button
             size="lg"

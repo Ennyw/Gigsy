@@ -91,6 +91,7 @@ import {
 import { uploadProfileImage, uploadBannerImage, dataURLtoFile } from '../supabase/storage';
 import ProfileSkeleton from '../components/ProfileSkeleton';
 import { getProfileFromCache } from '../supabase/profiles';
+import GitHubLink from '../components/profile/GitHubLink';
 import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateBounty } from '../supabase/content';
 import ContractBadge from '../components/ContractBadge';
 import CVSection from '../components/CVSection';
@@ -864,7 +865,7 @@ const ProfilePage: React.FC = () => {
           {/* Hero Section with Banner */}
               <Box 
                 position="relative" 
-            h={{ base: '260px', md: '300px' }}
+            h={{ base: '330px', md: '300px' }}
             borderRadius="3xl"
                 overflow="hidden"
             bg="cardano"
@@ -885,10 +886,10 @@ const ProfilePage: React.FC = () => {
               bottom="0"
               left="0"
               right="0"
-              p={8}
+              p={{ base: 5, md: 8 }}
               color="white"
                     >
-              <HStack spacing={6} align="end">
+              <Flex gap={{ base: 4, md: 6 }} align="flex-end" flexWrap={{ base: 'wrap', md: 'nowrap' }}>
                     <Avatar 
                       size="2xl" 
                       name={displayName || "User"} 
@@ -898,7 +899,7 @@ const ProfilePage: React.FC = () => {
                       color="navy"
                     />
                     
-                <VStack align="start" spacing={2} flex={1}>
+                <VStack align="start" spacing={2} flex={1} minW={0} sx={{ overflowWrap: 'anywhere' }}>
                   <Heading color="white" fontSize={{ base: '3xl', md: '5xl' }} letterSpacing="-0.04em" lineHeight="1">
                         {displayName || "User"}
                       </Heading>
@@ -914,6 +915,8 @@ const ProfilePage: React.FC = () => {
                   )}
                     </VStack>
                     
+                    <Flex gap={3} flexWrap="wrap" w={{ base: '100%', md: 'auto' }}>
+                    <GitHubLink />
                     <Button 
                       leftIcon={<FiEdit2 />}
                   onClick={onEditModalOpen}
@@ -924,7 +927,8 @@ const ProfilePage: React.FC = () => {
                     >
                       Edit Profile
                     </Button>
-              </HStack>
+                    </Flex>
+              </Flex>
                         </Box>
           </Box>
                     
