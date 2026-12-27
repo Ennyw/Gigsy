@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Flex, Heading, Link, Text } from '@chakra-ui/react';
 import { TakeIt } from './PriceChart';
 import { Face } from './parts';
-import { GREY, NAVY, SUN, clamp, mix, nudge, rise, smooth, useStageSize } from './stage';
+import { GREY, NAVY, SUN, clamp, drawCoin, mix, nudge, rise, smooth, useStageSize } from './stage';
 import type { Break } from '../../utils/challengeBoard';
 
 // The attacks in scripts/challenge/our-attempts.mjs, which anyone can run. The shield stopped every one.
@@ -86,13 +86,7 @@ export const BreakStage = ({ breaks: all, amount, until, contract, thread }: { b
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 1.9, 0, 7); ctx.fill();
       const coin = R * 0.44 * (1 + Math.sin(time * 0.0016) * 0.02);
       if (amount) {
-        ctx.fillStyle = '#E0A92E'; ctx.beginPath(); ctx.arc(cx, cy + coin * 0.08, coin, 0, 7); ctx.fill();
-        ctx.fillStyle = SUN; ctx.beginPath(); ctx.arc(cx, cy, coin, 0, 7); ctx.fill();
-        ctx.lineWidth = coin * 0.06; ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.beginPath(); ctx.arc(cx, cy, coin * 0.8, 0, 7); ctx.stroke();
-        // The ADA sign, drawn, because few fonts have it
-        ctx.strokeStyle = NAVY; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = coin * 0.13;
-        ctx.beginPath(); ctx.moveTo(cx - coin * 0.34, cy + coin * 0.42); ctx.lineTo(cx, cy - coin * 0.46); ctx.lineTo(cx + coin * 0.34, cy + coin * 0.42); ctx.stroke();
-        ctx.lineWidth = coin * 0.085; for (const y of [0.02, 0.2]) { ctx.beginPath(); ctx.moveTo(cx - coin * 0.46, cy + coin * y); ctx.lineTo(cx + coin * 0.46, cy + coin * y); ctx.stroke(); }
+        drawCoin(ctx, cx, cy, coin);
       } else { ctx.setLineDash([4, 10]); ctx.lineWidth = 3; ctx.strokeStyle = SUN; ctx.beginPath(); ctx.arc(cx, cy, coin, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
 
       // The shield: rings of plates. Plates near a break are blown out and stay out.
