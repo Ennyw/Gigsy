@@ -40,6 +40,7 @@ const Footer = () => (
         </Wrap>
         <Text fontSize="sm" color="muted" whiteSpace="nowrap">{IS_MAINNET ? 'Cardano mainnet' : 'Preprod testnet'}, © {new Date().getFullYear()}</Text>
       </Flex>
+      <Text fontSize="sm" color="muted" pb={6} lineHeight="1.6" maxW="80ch">Gigsy is an open source project made for fun, not a business. It comes with no guarantees, so use it at your own risk.</Text>
     </Container>
   </Box>
 );

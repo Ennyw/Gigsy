@@ -13,7 +13,7 @@ Gigsy is an open-source bounty board for Cardano. Teams post paid tasks, builder
 
 It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
-**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [break the escrow contract](CHALLENGE.md) and take the 500 test ADA inside it, or [make it cheaper](CHEAPER.md) to run. Bring an AI agent if you like.
+**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [break the escrow contract](CHALLENGE.md) and take the 500 test ADA inside it, or [make it cheaper](CHEAPER.md) to run. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like.
 
 ## Status
 
@@ -24,7 +24,7 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 - **Bounties, projects, grants and hackathons** on one board.
 - **Apply on the site.** Applicants send a pitch and a link. Posters shortlist, decline, or choose a winner.
 - **Escrowed rewards.** A poster locks ADA in a Plutus V3 contract when posting. The contract only lets it go to the winner the poster names, or back to the poster after the deadline.
-- **Open challenges.** People and their AI agents compete to break the escrow contract or make it cheaper, and a bot checks the results in public.
+- **Open challenges.** People and their AI agents compete to break the escrow contract or make it cheaper, and a bot checks the results in public. Anyone can set a challenge too: the poster picks the winner, or locks ADA in their own contract for the first person to take. Gigsy never holds a prize.
 - **"In escrow" is checked on-chain.** The tag shows only if the lock is really at the contract, holds the full reward, and cannot be refunded before the bounty's due date. Database flags alone are never trusted.
 - **Wallet sign-in** (CIP-30 `signData`, verified server-side), plus email, Google and Discord through Supabase Auth.
 - **Profiles with CVs**, including optional AI parsing of an uploaded CV.
