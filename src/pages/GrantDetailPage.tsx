@@ -1,4 +1,5 @@
 import React from 'react';
+import { isSample } from '../components/bounty/bountyItem';
 import { getGrantById } from '../supabase/content';
 import DetailLayout, { DetailStatus, useDetail } from '../components/listing/DetailLayout';
 import { formatDate } from '../components/listing/ListingPage';
@@ -18,7 +19,7 @@ const GrantDetailPage = () => {
       title={g.title}
       by={g.organization || g.profiles?.full_name || 'Anonymous'}
       avatar={g.profiles?.avatar_url || g.logo}
-      chips={[g.category, g.application_type]}
+      chips={[isSample(g.organization) ? 'Sample' : undefined, g.category, g.application_type]}
       sections={[
         { title: 'About the grant', body: g.description },
         { title: 'Topics', chips: g.tags },

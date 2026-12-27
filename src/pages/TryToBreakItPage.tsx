@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Button, Container, Flex, Heading, HStack, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { tokens } from '../theme/enhanced-theme';
+import CrackTheSafes from '../components/challenge/CrackTheSafes';
 import RealChallenge from '../components/challenge/RealChallenge';
+import { AMOUNT, Blank, SIGNER, TIME, WHO, sentence } from '../components/challenge/sentence';
 import { everyAttempt, openLab, REWARD_ADA, rulesFor, type Attempt, type Lab, type Who } from '../utils/escrowLab';
 
 const START: Attempt = { move: 'award', signer: 'thief', winner: 'thief', paidTo: 'thief', amount: 'all', time: 'before' };
@@ -18,40 +20,7 @@ const CRIMES: { title: string; body: string; bg: string; a: Attempt | 'two' }[] 
   { title: 'Play fair', body: 'The poster names the builder and pays in full.', bg: '#FFFFFF', a: { ...START, signer: 'poster', winner: 'builder', paidTo: 'builder' } },
 ];
 
-const WHO: Record<Who, string> = { poster: 'the poster', builder: 'the builder', thief: 'the thief' };
-const AMOUNT: Record<Attempt['amount'], string> = { all: `all ${REWARD_ADA} ₳`, short: 'a hair less than all of it', half: `${REWARD_ADA / 2} ₳` };
-const TIME: Record<Attempt['time'], string> = { before: 'before the deadline', after: 'after the deadline', unstated: 'without saying when' };
-const SIGNER: Record<Attempt['signer'], string> = { poster: 'The poster signs', thief: 'The thief signs', nobody: 'Nobody signs' };
-const sentence = (a: Attempt) =>
-  `${SIGNER[a.signer]} ${a.move === 'award' ? `an award to ${WHO[a.winner]}` : 'a refund'}, paying ${WHO[a.paidTo]} ${AMOUNT[a.amount]}, ${TIME[a.time]}.`;
 const same = (a: Attempt, b: Attempt) => sentence(a) === sentence(b);
-
-/** A word in the sentence that can be changed: a native select, dressed as handwriting on tape. */
-const Blank = <T extends string>({ value, options, onChange, label }: { value: T; options: Record<T, string>; onChange: (v: T) => void; label: string }) => (
-  <Box
-    as="select"
-    aria-label={label}
-    value={value}
-    onChange={(e: any) => onChange(e.target.value)}
-    display="inline-block"
-    maxW="100%"
-    bg="sun"
-    color="navy"
-    fontWeight={700}
-    borderRadius="6px"
-    px="0.35em"
-    py="0.05em"
-    mx="0.08em"
-    cursor="pointer"
-    border="0"
-    borderBottom="3px solid"
-    borderColor="navy"
-    sx={{ appearance: 'none', fieldSizing: 'content', textOverflow: 'ellipsis' }}
-    _hover={{ bg: '#FFE08F' }}
-  >
-    {(Object.keys(options) as T[]).map((k) => <option key={k} value={k}>{options[k]}</option>)}
-  </Box>
-);
 
 type Result = { opened: boolean; ms: number; two?: boolean } | null;
 
@@ -192,6 +161,7 @@ const TryToBreakItPage = () => {
         <Text fontSize="lg" color="muted" maxW="60ch" mb={{ base: 8, md: 12 }}>
           There's {REWARD_ADA} ₳ in this safe, and the only guard is Gigsy's real escrow contract, running here in your browser on a
           practice chain. No wallet and no real money. Be as crooked as you like, then{' '}
+          <Link href="#safes" textDecoration="underline">crack the five faulty safes</Link> or{' '}
           <Link href="#challenge" textDecoration="underline">take on the real one</Link>.
         </Text>
 
@@ -256,13 +226,17 @@ const TryToBreakItPage = () => {
           ))}
         </SimpleGrid>
 
+        <CrackTheSafes />
+
+        <RealChallenge />
+
         <Flex mt={{ base: 14, md: 20 }} gap={{ base: 6, lg: 12 }} direction={{ base: 'column', lg: 'row' }} align={{ lg: 'center' }}>
           <Stack flex="0 0 auto" w={{ lg: '340px' }} spacing={4}>
-            <Heading as="h2" fontSize={{ base: '3xl', md: '4xl' }}>Or try all {all.length}</Heading>
+            <Heading as="h2" fontSize={{ base: '3xl', md: '4xl' }}>Our own test: all {all.length}</Heading>
             <Text color="muted">
               {finished
                 ? `${all.length - opened} refused, ${opened} allowed. Every one it allowed was signed by the poster, and either paid the named winner in full or came after the deadline.`
-                : 'Every way to fill in that sentence, each sent to the contract for real. Tap a square to see what it tried.'}
+                : 'Every way to fill in the sentence at the top of the page, each sent to the real contract. Tap a square to see what it tried.'}
             </Text>
             <Button alignSelf="flex-start" size="lg" variant={finished ? 'outline' : 'solid'} onClick={sweep} isLoading={sweeping} loadingText={`${tried} of ${all.length}`} isDisabled={busy}>
               {finished ? 'Run them again' : 'Try every one'}
@@ -283,8 +257,6 @@ const TryToBreakItPage = () => {
             <Text mt={4} minH="3em" color="muted">{hover !== null ? `${sentence(all[hover])}${hover in seen ? (seen[hover] ? ' Allowed.' : ' Refused.') : ''}` : ''}</Text>
           </Box>
         </Flex>
-
-        <RealChallenge />
 
         <Box mt={{ base: 12, md: 16 }} p={{ base: 6, md: 8 }} bg="white" borderRadius="2xl" maxW="80ch">
           <Text fontWeight={700} mb={2}>What this doesn't prove</Text>

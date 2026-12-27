@@ -5,6 +5,10 @@ import { isLocked, type LockedEscrows } from '../../utils/escrowCheck';
 export const formatAdaAmount = (ada: number) =>
   `${ada.toLocaleString(undefined, { maximumFractionDigits: 2 })} ₳`;
 
+/** The made-up teams from scripts/seed.mjs. Their posts are labelled, so nobody takes them for real work. */
+const SAMPLE_TEAMS = ['Lumen Labs', 'Tidepool Wallet', 'Kestrel Stake Pool', 'Basalt Infra', 'Harbor DAO'];
+export const isSample = (company?: string | null) => SAMPLE_TEAMS.includes(company ?? '');
+
 /**
  * What a bounty pays, and whether that amount is locked in escrow. "Escrowed"
  * needs the lock to be found on-chain (`locked`), not just the poster's flag.
@@ -35,7 +39,7 @@ export const bountyToItem = (b: Bounty, locked: LockedEscrows | null): LedgerIte
     subtitle: [b.company, b.category].filter(Boolean).join(', '),
     when: formatDue(b.deadline),
     amount: reward.label,
-    tag: reward.escrowed ? 'In escrow' : undefined,
+    tag: reward.escrowed ? 'In escrow' : isSample(b.company) ? 'Sample' : undefined,
     category: b.category,
     searchText: [b.title, b.company, b.description, ...(b.skills ?? [])].join(' ').toLowerCase(),
   };

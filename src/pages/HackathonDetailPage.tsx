@@ -1,4 +1,5 @@
 import React from 'react';
+import { isSample } from '../components/bounty/bountyItem';
 import { getHackathonById } from '../supabase/content';
 import DetailLayout, { DetailStatus, useDetail } from '../components/listing/DetailLayout';
 import { formatDate } from '../components/listing/ListingPage';
@@ -24,7 +25,7 @@ const HackathonDetailPage = () => {
       by={h.organizer || h.profiles?.full_name || 'Anonymous'}
       avatar={h.profiles?.avatar_url || h.logo}
       cover={h.cover_image}
-      chips={[h.format, h.location]}
+      chips={[isSample(h.organizer) ? 'Sample' : undefined, h.format, h.location]}
       sections={[
         { title: 'About the hackathon', body: h.description },
         { title: 'Tracks', chips: h.tracks },

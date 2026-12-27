@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { getGrants } from '../supabase/content';
 import ListingPage, { formatDate } from '../components/listing/ListingPage';
+import { isSample } from '../components/bounty/bountyItem';
 
 const GrantsPage = () => {
   const load = useCallback(async () =>
@@ -11,6 +12,7 @@ const GrantsPage = () => {
       subtitle: [g.organization, g.category].filter(Boolean).join(', '),
       when: g.deadline ? `Apply by ${formatDate(g.deadline)}` : 'Rolling',
       amount: g.funding_amount || 'Amount not stated',
+      tag: isSample(g.organization) ? 'Sample' : undefined,
       category: g.category,
       searchText: [g.title, g.organization, g.description, ...(g.tags ?? [])].join(' ').toLowerCase(),
     })), []);
