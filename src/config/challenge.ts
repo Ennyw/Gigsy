@@ -11,4 +11,11 @@ export const CHALLENGE = {
   thread: 16,
 };
 
+/** "Make it cheaper". `thread` is its GitHub issue: 0 until it opens, and nothing links to it before then. */
+export const CHEAPER = {
+  thread: 0,
+  /** What today's contract adds to the fee of an award, in lovelace (scripts/cheaper/judge.mjs). */
+  today: 63486,
+};
+
 export const REPO_URL = 'https://github.com/Ennyw/Gigsy';

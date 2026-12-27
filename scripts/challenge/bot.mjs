@@ -3,7 +3,8 @@
 // nothing is lost if several arrive together.
 import { CML } from '@lucid-evolution/lucid';
 import { BadAttack, GAPS, judge, parseAttack } from './judge.mjs';
-import { ranked, read, SITE, write } from './board.mjs';
+import { ranked, read, write } from './board.mjs';
+import { call, github, serve } from './thread.mjs';
 const { CHALLENGE } = await import('../../src/config/challenge.ts');
 const { ESCROW_ADDRESSES } = await import('../../src/config/network.ts');
 
@@ -87,47 +88,17 @@ export const watch = async (state, koios) => {
   return null;
 };
 
-export const run = async ({ gh, koios, number }) => {
-  const thread = `issues/${number}`;
-  const issue = await gh('GET', thread);
-  const state = read(issue.body);
-  const save = () => gh('PATCH', thread, { body: write(state, CHALLENGE.lockTx) });
-  let handled = 0;
-  for (let page = 1, more = true; more; page++) {
-    const list = await gh('GET', `${thread}/comments?per_page=100&page=${page}${state.since ? `&since=${state.since}` : ''}`);
-    more = list.length === 100;
-    for (const c of list) {
-      if (c.id <= state.seen || c.user.type === 'Bot') continue;
-      const reply = await answer(state, c);
-      state.seen = c.id;
-      if (!reply) continue;
-      await gh('POST', `${thread}/comments`, { body: reply });
-      await save();
-      handled++;
-    }
-    if (page === 1 && list.length && !more) state.since = list[list.length - 1].created_at;
-  }
+export const run = ({ gh, koios, number }) => serve({
+  gh, number, read, answer,
+  write: (state) => write(state, CHALLENGE.lockTx),
   // The chain API being down is not worth an email: the next run tries again.
-  const news = await watch(state, koios).catch((e) => { console.log(`::warning::Could not check the chain: ${String(e?.message ?? e).slice(0, 200)}`); return null; });
-  if (news) await gh('POST', `${thread}/comments`, { body: news });
-  // Also save when only the wording in board.mjs has changed, so the thread keeps up with it.
-  const plain = (t) => String(t ?? '').replace(/\r/g, '').trim();
-  if (news || (!handled && plain(issue.body) !== plain(write(state, CHALLENGE.lockTx)))) await save();
-  console.log(`${handled} answered${news ? ', and the lock has been spent' : ''}. Play in the browser: ${SITE}`);
-};
+  after: (state) => watch(state, koios).catch((e) => { console.log(`::warning::Could not check the chain: ${String(e?.message ?? e).slice(0, 200)}`); return null; }),
+});
 
 if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
-  const call = async (url, init) => {
-    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
-    if (!r.ok) throw new Error(`${init.method} ${new URL(url).pathname} said ${r.status}`);
-    return r.json();
-  };
   await run({
     number: CHALLENGE.thread,
-    gh: (method, path, body) => call(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/${path}`, {
-      method, body: body && JSON.stringify(body),
-      headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-    }),
+    gh: github(process.env.GITHUB_REPOSITORY, process.env.GITHUB_TOKEN),
     koios: (path, body) => call(`https://preprod.koios.rest/api/v1/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
   });
 }

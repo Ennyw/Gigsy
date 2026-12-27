@@ -30,6 +30,7 @@ import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 
 // Loaded only when someone opens it: it brings its own practice chain.
+const MakeItCheaperPage = lazy(() => import('./pages/MakeItCheaperPage'));
 const TryToBreakItPage = lazy(() => import('./pages/TryToBreakItPage'));
 
 function App() {
@@ -58,6 +59,7 @@ function App() {
               <Route path="/post-grant" element={<PostGrantPage />} />
               <Route path="/post-hackathon" element={<PostHackathonPage />} />
               <Route path="/try-to-break-it" element={<Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading the contract" /></Center>}><TryToBreakItPage /></Suspense>} />
+              <Route path="/make-it-cheaper" element={<Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading the challenge" /></Center>}><MakeItCheaperPage /></Suspense>} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <Footer />

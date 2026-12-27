@@ -1,6 +1,7 @@
 import React from 'react';
-import { Box, Button, Flex, Heading, SimpleGrid, Skeleton, Text } from '@chakra-ui/react';
-import { CHALLENGE } from '../../config/challenge';
+import { Box, Button, Flex, Heading, Link, SimpleGrid, Skeleton, Text } from '@chakra-ui/react';
+import { Link as RouterLink } from 'react-router-dom';
+import { CHALLENGE, CHEAPER } from '../../config/challenge';
 import { useBoard } from '../../utils/challengeBoard';
 import { useLockedEscrows } from '../../utils/escrowCheck';
 import { formatAdaAmount } from '../bounty/bountyItem';
@@ -56,6 +57,7 @@ const WaysIn = () => {
           </Flex>
         ))}
       </SimpleGrid>
+      {!!CHEAPER.thread && <Text mt={5} color="muted">Rather build than break? <Link as={RouterLink} to="/make-it-cheaper" fontWeight={600} textDecoration="underline">Make our escrow cheaper</Link>.</Text>}
     </>
   );
 };
