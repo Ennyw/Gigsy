@@ -3,13 +3,14 @@
 //
 //   POST {action: "challenge"}
 //     → {nonce, message}. The client asks the wallet to signData(message).
-//   POST {action: "verify", nonce, addressHex, signature, key, walletName}
+//   POST {action: "verify", nonce, addressHex, signature, key, walletName, payAddressHex}
 //     → {token_hash}. The client calls supabase.auth.verifyOtp({type: "magiclink", token_hash}).
 //   POST {action: "link", ...same fields} with the user's session JWT
 //     → {linked: true}. Attaches the wallet to an existing (e.g. Google) account.
 //
 // A nonce is single-use and expires after 5 minutes. The signature must cover
-// the exact message we issued, come from a key that owns the address, and be
+// the exact message we issued, come from the key that identifies the account
+// (the stake key, for any wallet that has one: sign with the stake address), and be
 // on an address of the configured network (Preprod unless CARDANO_NETWORK=Mainnet).
 //
 // Deploy with verify_jwt = false: signed-out callers may only have a
@@ -21,14 +22,15 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { blake2b } from 'npm:@noble/hashes@1.8.0/blake2b';
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { verifyCip8, hexToBytes, bytesToHex } from '../_shared/cip8.ts';
-import { addressToBech32, walletIdentity } from '../_shared/bech32.ts';
+import { payoutAddress, walletIdentity } from '../_shared/bech32.ts';
 
 const NONCE_TTL_MS = 5 * 60 * 1000;
 // Preprod unless the CARDANO_NETWORK secret is set to Mainnet.
 const MAINNET = Deno.env.get('CARDANO_NETWORK') === 'Mainnet';
 const EMAIL_DOMAIN = Deno.env.get('WALLET_EMAIL_DOMAIN') ?? 'wallet.gigsy.invalid';
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
@@ -52,8 +54,15 @@ function buildMessage(origin: string, nonce: string, issued: Date, expires: Date
   ].join('\n');
 }
 
+/**
+ * The placeholder email of a new wallet account. Keyed with a secret, because
+ * identities are public: if this could be worked out, someone could register it
+ * first and be waiting inside the account when its owner arrives.
+ */
 async function syntheticEmail(identity: string): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity)));
+  const enc = new TextEncoder();
+  const secret = await crypto.subtle.importKey('raw', enc.encode(SERVICE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const digest = new Uint8Array(await crypto.subtle.sign('HMAC', secret, enc.encode(`gigsy-wallet:${identity}`)));
   return `w_${bytesToHex(digest).slice(0, 32)}@${EMAIL_DOMAIN}`;
 }
 
@@ -83,6 +92,7 @@ interface SignedBody {
   signature?: unknown;
   key?: unknown;
   walletName?: unknown;
+  payAddressHex?: unknown;
 }
 
 /** Burns the nonce and checks the signature. Returns the verified address bytes. */
@@ -123,12 +133,32 @@ function walletNameOf(body: SignedBody): string | null {
   return typeof body.walletName === 'string' && /^[a-z0-9_-]{1,32}$/i.test(body.walletName) ? body.walletName : null;
 }
 
+/** Where to pay this wallet, if we can tell. Never fails a sign-in. */
+function payoutOf(address: Uint8Array, body: SignedBody): string | null {
+  let pay: Uint8Array | null = null;
+  try {
+    if (typeof body.payAddressHex === 'string' && body.payAddressHex.length <= 256) pay = hexToBytes(body.payAddressHex);
+  } catch {
+    // not hex: go without
+  }
+  return payoutAddress(address, pay);
+}
+
+/** Links a verified wallet to a profile. The payout address is a nicety: if another profile already lists it, link without it. */
+async function saveWallet(userId: string, identity: string, address: Uint8Array, body: SignedBody) {
+  const wallet = { wallet_identity: identity, cardano_wallet: walletNameOf(body) };
+  const pay = payoutOf(address, body);
+  const save = (row: Record<string, unknown>) => admin.from('profiles').update(row).eq('user_id', userId);
+  const { error } = await save(pay ? { ...wallet, cardano_address: pay } : wallet);
+  if (error?.code === '23505' && pay && /cardano_address/.test(error.message)) return (await save(wallet)).error;
+  return error;
+}
+
 async function verify(req: Request, body: SignedBody): Promise<Response> {
   const verified = await verifySigned(body);
   if ('error' in verified) return json(req, { error: verified.error }, 401);
 
   const identity = walletIdentity(verified.address);
-  const addressBech32 = addressToBech32(verified.address);
 
   // Existing wallet user?
   const { data: existing } = await admin
@@ -164,10 +194,7 @@ async function verify(req: Request, body: SignedBody): Promise<Response> {
   }
 
   if (!existing) {
-    const { error: profileError } = await admin
-      .from('profiles')
-      .update({ wallet_identity: identity, cardano_address: addressBech32, cardano_wallet: walletNameOf(body) })
-      .eq('user_id', link.user.id);
+    const profileError = await saveWallet(link.user.id, identity, verified.address, body);
     if (profileError) {
       console.error('profile link failed', profileError);
       return json(req, { error: 'Could not link wallet to profile' }, 500);
@@ -196,14 +223,7 @@ async function linkWallet(req: Request, body: SignedBody): Promise<Response> {
     return json(req, { error: 'This wallet is already linked to another Gigsy account' }, 409);
   }
 
-  const { error } = await admin
-    .from('profiles')
-    .update({
-      wallet_identity: identity,
-      cardano_address: addressToBech32(verified.address),
-      cardano_wallet: walletNameOf(body),
-    })
-    .eq('user_id', user.id);
+  const error = await saveWallet(user.id, identity, verified.address, body);
   if (error) {
     console.error('link update failed', error);
     return json(req, { error: 'Could not link wallet' }, 500);

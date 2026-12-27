@@ -9,7 +9,7 @@
 //   2. The payload is not hashed and equals the exact message we issued.
 //   3. The Ed25519 signature over Sig_structure verifies with that key.
 //   4. The protected header's address is the address the client claimed, and
-//      its payment (or stake) credential is blake2b-224 of that public key.
+//      the credential that identifies the account is blake2b-224 of that key.
 //   5. The address is on the expected network (testnet by default).
 
 export type Blake2b224 = (data: Uint8Array) => Uint8Array;
@@ -176,14 +176,18 @@ function equal(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /**
- * The key-hash credentials in a Shelley address that a signing key could own.
+ * The key-hash credential a signer must own for this address to identify them.
+ *
+ * It must be the same part of the address walletIdentity() builds the login
+ * from. A base address is two independent halves, and anyone can join their
+ * own payment key to somebody else's stake key. The login is the stake half,
+ * so only the stake key proves it; a payment-key signature proves nothing.
  * Returns [] for script credentials or address types we don't accept.
  */
 function keyCredentials(addr: Uint8Array): Uint8Array[] {
   const type = addr[0] >> 4;
   switch (type) {
     case 0: // base: key payment, key stake
-      return addr.length === 57 ? [addr.slice(1, 29), addr.slice(29, 57)] : [];
     case 1: // base: script payment, key stake
       return addr.length === 57 ? [addr.slice(29, 57)] : [];
     case 2: // base: key payment, script stake
@@ -244,7 +248,7 @@ export async function verifyCip8(input: VerifyInput): Promise<VerifyResult> {
     }
     const keyHash = input.blake2b224(publicKey);
     if (!keyCredentials(claimedAddress).some((cred) => equal(cred, keyHash))) {
-      return { ok: false, reason: 'Key does not own this address' };
+      return { ok: false, reason: 'Key does not own this account' };
     }
 
     // Signature
