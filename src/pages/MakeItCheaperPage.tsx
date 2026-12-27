@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { CheaperBoard } from '../components/challenge/boards';
+import { PriceChart } from '../components/challenge/PriceChart';
 import { Face, NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHEAPER, REPO_URL } from '../config/challenge';
 import { ada, cheaperBy, useCheaper } from '../utils/cheaperBoard';
@@ -66,10 +67,21 @@ const MakeItCheaperPage = () => {
         <NoRealMoney mb={{ base: 8, md: 10 }} />
 
         <Stack spacing={6} bg="white" borderRadius="2xl" p={{ base: 5, md: 8 }} mb={{ base: 4, md: 6 }}>
-          <Bar label="Today's contract" value={TODAY} parts={[{ n: SIZE, bg: 'cardano', says: 'Size' }, { n: TODAY - SIZE, bg: 'sky', says: 'Time' }]} />
-          {record ? (
-            <Bar label={<Flex as="span" align="center" gap={3}><Face login={record.login} size={32} /><Link href={record.url} isExternal>♛ {record.login}</Link></Flex>} value={record.award} parts={[{ n: record.award, bg: 'sun', says: `${cheaperBy(record.award)} cheaper` }]} />
-          ) : <Text color="muted">{open ? 'Nobody has beaten it yet. The first safe contract that does takes the record.' : 'This challenge opens soon.'}</Text>}
+          {record && (
+            <Flex align="center" gap={4} flexWrap="wrap">
+              <Text fontFamily="heading" fontWeight={900} fontSize={{ base: '4xl', md: '6xl' }} color="navy" lineHeight="1" letterSpacing="-0.03em">{ada(record.award)}</Text>
+              <Box>
+                <Flex align="center" gap={2}><Face login={record.login} size={24} /><Link href={record.url} isExternal fontWeight={700}>♛ {record.login}</Link></Flex>
+                <Text color="muted">holds the record, {cheaperBy(record.award)} cheaper than our contract</Text>
+              </Box>
+            </Flex>
+          )}
+          {board?.efforts.length ? <PriceChart efforts={board.efforts} height={340} /> : (
+            <>
+              <Bar label="Today's contract" value={TODAY} parts={[{ n: SIZE, bg: 'cardano', says: 'Size' }, { n: TODAY - SIZE, bg: 'sky', says: 'Time' }]} />
+              <Text color="muted">{open ? 'Nobody has beaten it yet. The first safe contract that does takes the record.' : 'This challenge opens soon.'}</Text>
+            </>
+          )}
           <Flex gap={3} flexWrap="wrap">
             <Button as="a" href="#start" size="lg">Start</Button>
             {open && <Button as="a" href={thread} target="_blank" rel="noreferrer" size="lg" variant="outline">Post an entry</Button>}

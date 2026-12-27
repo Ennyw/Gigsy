@@ -45,7 +45,10 @@ export const answerWith = (judge) => async (state, c) => {
   state.used = [...state.used, id].slice(-500);
   const record = state.records.at(-1)?.award ?? CHEAPER.today, best = !me.best || v.award < me.best;
   if (best) Object.assign(me, { best: v.award, at: c.created_at, url: c.html_url });
-  if (v.award <= record * NEEDED) {
+  // Every good entry, for the chart on the website
+  const took = v.award <= record * NEEDED;
+  state.history = [...state.history, { login, award: v.award, at: c.created_at, url: c.html_url, record: took }].slice(-150);
+  if (took) {
     state.records.push({ login, award: v.award, date: today, url: c.html_url });
     return `# New record\n\n**${login}**, ${cost}. That's ${cheaper(v.award)} cheaper than today's contract, and the crown is yours.${ask}`;
   }

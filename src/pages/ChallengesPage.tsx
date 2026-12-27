@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Container, Flex, Heading, SimpleGrid, Skeleton, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { BreakBoard, CheaperBoard } from '../components/challenge/boards';
+import { PriceChart } from '../components/challenge/PriceChart';
 import { NoRealMoney, Panel, useChallengePage } from '../components/challenge/parts';
 import { CHALLENGE, CHEAPER, REPO_URL } from '../config/challenge';
 import { useBreaks } from '../utils/challengeBoard';
@@ -52,7 +53,7 @@ const ChallengesPage = () => {
           <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={6}>Leaderboard</Heading>
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} alignItems="stretch">
             <Panel title="Break our escrow"><BreakBoard breaks={breaks} /></Panel>
-            <Panel title="Make it cheaper"><CheaperBoard board={board} /></Panel>
+            <Panel title="Make it cheaper">{!!board?.efforts.length && <Box mb={5}><PriceChart efforts={board.efforts} height={250} /></Box>}<CheaperBoard board={board} /></Panel>
           </SimpleGrid>
         </Box>
         <Flex mt={{ base: 5, md: 6 }} bg="mint" borderRadius="2xl" p={{ base: 6, md: 9 }} gap={6} align={{ md: 'center' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>

@@ -2,7 +2,9 @@ import { CHEAPER } from '../config/challenge';
 import { isLogin, useThread } from './thread';
 
 export interface Entry { login: string; award: number; url: string }
-export interface CheaperBoard { entries: Entry[]; records: Entry[] }
+/** One entry that was safe and cheaper than our contract. */
+export interface Effort extends Entry { at: string; record: boolean }
+export interface CheaperBoard { entries: Entry[]; records: Entry[]; efforts: Effort[] }
 
 const sound = (e: Entry) => isLogin(e.login) && Number.isFinite(e.award) && e.award > 0 && /^https:\/\/github\.com\//.test(e.url);
 
@@ -16,6 +18,7 @@ export const parseCheaper = (body: string): CheaperBoard => {
       .sort(([, a], [, b]) => a.best - b.best || String(a.at).localeCompare(b.at))
       .map(([login, p]) => ({ login, award: p.best, url: p.url })).filter(sound),
     records: (s.records ?? []).filter(sound),
+    efforts: (s.history ?? []).filter((e: Effort) => sound(e) && !Number.isNaN(Date.parse(e.at))),
   };
 };
 export const useCheaper = () => useThread(CHEAPER.thread, parseCheaper);
