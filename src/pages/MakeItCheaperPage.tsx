@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { CheaperBoard } from '../components/challenge/boards';
 import { PriceChart, TakeIt } from '../components/challenge/PriceChart';
+import { RaceStage, wantsStill } from '../components/challenge/RaceStage';
 import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHEAPER, REPO_URL } from '../config/challenge';
 import { ada, useCheaper } from '../utils/cheaperBoard';
@@ -56,31 +57,39 @@ const MakeItCheaperPage = () => {
   useChallengePage('Make it cheaper');
   const board = useCheaper();
   const open = !!CHEAPER.thread, thread = `${REPO_URL}/issues/${CHEAPER.thread}`;
+  const racing = !!board?.efforts.some((e) => e.record) && !wantsStill();
+  // The race arrives after the page does and pushes everything down, so go back to where a link pointed.
+  useEffect(() => { if (racing && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [racing]);
   return (
-    <Box pb={24} overflowX="hidden">
+    <Box pb={24} overflowX="clip">
+      {racing ? <RaceStage efforts={board!.efforts} thread={thread} /> : null}
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
+        {!racing && (
+          <>
         <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Make it cheaper</Heading>
-        <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
-          Every time a bounty is awarded, our escrow contract adds a little to the fee. Shrink that number, and keep the contract just as safe.
-        </Text>
-        <NoRealMoney mb={{ base: 8, md: 10 }} />
+            <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
+              Every time a bounty is awarded, our escrow contract adds a little to the fee. Shrink that number, and keep the contract just as safe.
+            </Text>
+            <NoRealMoney mb={{ base: 8, md: 10 }} />
 
-        <Box mb={{ base: 4, md: 6 }}>
-          {board?.efforts.length ? (
-            <PriceChart
-              efforts={board.efforts}
-              start={<Flex gap={3} flexWrap="wrap"><TakeIt as="a" href="#start">Take the crown</TakeIt><TakeIt as="a" href={thread} target="_blank" rel="noreferrer" bg="transparent" color="white" border="1px solid" borderColor="whiteAlpha.500" _hover={{ borderColor: 'white' }}>Post an entry</TakeIt></Flex>}
-            />
-          ) : (
-            <Stack spacing={6} bg="white" borderRadius="2xl" p={{ base: 5, md: 8 }}>
-              <Bar label="Today's contract" value={TODAY} parts={[{ n: SIZE, bg: 'cardano', says: 'Size' }, { n: TODAY - SIZE, bg: 'sky', says: 'Time' }]} />
-              <Flex gap={3} flexWrap="wrap">
-                <Button as="a" href="#start" size="lg">Start</Button>
-                {open && <Button as="a" href={thread} target="_blank" rel="noreferrer" size="lg" variant="outline">Post an entry</Button>}
-              </Flex>
-            </Stack>
-          )}
-        </Box>
+            <Box mb={{ base: 4, md: 6 }}>
+              {board?.efforts.length ? (
+                <PriceChart
+                  efforts={board.efforts}
+                  start={<Flex gap={3} flexWrap="wrap"><TakeIt as="a" href="#start">Take the crown</TakeIt><TakeIt as="a" href={thread} target="_blank" rel="noreferrer" bg="transparent" color="white" border="1px solid" borderColor="whiteAlpha.500" _hover={{ borderColor: 'white' }}>Post an entry</TakeIt></Flex>}
+                />
+              ) : (
+                <Stack spacing={6} bg="white" borderRadius="2xl" p={{ base: 5, md: 8 }}>
+                  <Bar label="Today's contract" value={TODAY} parts={[{ n: SIZE, bg: 'cardano', says: 'Size' }, { n: TODAY - SIZE, bg: 'sky', says: 'Time' }]} />
+                  <Flex gap={3} flexWrap="wrap">
+                    <Button as="a" href="#start" size="lg">Start</Button>
+                    {open && <Button as="a" href={thread} target="_blank" rel="noreferrer" size="lg" variant="outline">Post an entry</Button>}
+                  </Flex>
+                </Stack>
+              )}
+            </Box>
+          </>
+        )}
 
         <Steps steps={[
           { title: 'Change it', body: 'Copy the contract and rewrite it to be smaller or quicker. Use Aiken, or anything that compiles to Plutus V3.' },
