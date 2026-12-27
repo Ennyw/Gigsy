@@ -21,7 +21,13 @@ const ALLOWED = new Set([
 const MAX_BODY = 128 * 1024;
 
 Deno.serve(async (req) => {
-  const cors = { ...corsHeaders(req), 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+  const base = corsHeaders(req);
+  const cors = {
+    ...base,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    // Lucid adds these tracing headers to every request, so browsers ask for them.
+    'Access-Control-Allow-Headers': `${base['Access-Control-Allow-Headers']}, b3, traceparent`,
+  };
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   const reply = (status: number, error: string) =>
     new Response(JSON.stringify({ error }), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
