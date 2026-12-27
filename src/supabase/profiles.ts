@@ -20,6 +20,7 @@ export interface Profile {
   cardano_wallet?: string | null;
   cardano_address?: string | null;
   wallet_identity?: string | null; // set only by the wallet-auth function
+  github_login?: string | null; // set only by sync_github_login()
   // Private: kept in profile_cvs, which only the owner can read, never in profiles.
   cv_file_url?: string | null;
   cv_file_name?: string | null;
@@ -150,6 +151,17 @@ const fetchAndCacheProfile = async (userId: string): Promise<Profile | null> => 
   }
 };
 
+/** What everyone can see of someone, by their connected GitHub name or their id. null if there's nobody. */
+export const getPublicProfile = async (who: string): Promise<Profile | null> => {
+  const id = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(who);
+  if (!id && !/^[a-z\d][a-z\d-]{0,38}$/i.test(who)) return null;
+  const from = supabase.from('profiles').select('id, user_id, username, full_name, avatar_url, banner_url, bio, skills, website, social_links, github_login');
+  // GitHub names have no wildcards in them, so this only ignores capitals.
+  const { data, error } = await (id ? from.eq('user_id', who) : from.ilike('github_login', who)).maybeSingle();
+  if (error) throw error;
+  return data as Profile | null;
+};
+
 // Create a new profile
 export const createProfile = async (profile: Omit<Profile, 'id' | 'created_at' | 'updated_at'>): Promise<Profile | null> => {
   const { data, error } = await supabase
@@ -248,7 +260,6 @@ export const initializeUserProfile = async (userId: string, username?: string, a
   // Extract Cardano information from metadata if available
   const cardanoAddress = userMetadata?.cardano_address;
   const walletName = userMetadata?.wallet_name;
-  const authMethod = userMetadata?.auth_method;
   
   // Create new profile with OAuth/Cardano data
   const profileData = {
@@ -259,10 +270,6 @@ export const initializeUserProfile = async (userId: string, username?: string, a
     // Add Cardano information if available
     ...(cardanoAddress && { cardano_address: cardanoAddress }),
     ...(walletName && { cardano_wallet: walletName }),
-    // Set bio based on auth method
-    ...(authMethod === 'cardano_wallet' && walletName && { 
-      bio: `Authenticated via ${walletName} wallet` 
-    })
   };
   
   console.log('Creating new profile with:', profileData);

@@ -31,7 +31,6 @@ interface WalletContextType {
   isConnecting: boolean;
   installedWallets: Array<{ name: string; displayName: string; icon: string }>;
   refreshBalance: () => Promise<string | null | undefined>;
-  updateWalletInProfile: (walletName: string, address: string) => Promise<void>;
   /** Lucid for the connected wallet; starts it on first use (needs the chain API). */
   getLucid: () => Promise<any>;
 }
@@ -63,10 +62,15 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => clearTimeout(t);
   }, []);
 
-  // Links the wallet to the signed-in account (proves ownership with signData).
-  const updateWalletInProfile = useCallback(async (name: string, address: string) => {
-    if (!currentUser) return;
-    if (userProfile?.wallet_identity && userProfile.cardano_address === address) return;
+  // Keeps the profile's wallet up to date. A wallet that already proved it's theirs is never asked
+  // to sign again; a new one is, and only when they chose to connect it.
+  const updateWalletInProfile = useCallback(async (name: string, address: string, identity: string, quiet: boolean) => {
+    if (!currentUser || !userProfile) return;
+    if (userProfile.wallet_identity === identity) {
+      if (!userProfile.cardano_wallet || !userProfile.cardano_address) await updateUserProfile({ cardano_wallet: name, cardano_address: userProfile.cardano_address || address });
+      return;
+    }
+    if (quiet) return;
     try {
       await linkWalletToAccount(name);
       await refreshProfile();
@@ -79,20 +83,20 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isClosable: true,
       });
     }
-  }, [currentUser, userProfile, refreshProfile, toast]);
+  }, [currentUser, userProfile, updateUserProfile, refreshProfile, toast]);
 
   const connectToWallet = useCallback(async (name: string, quiet = false): Promise<string | null> => {
     setIsConnecting(true);
     try {
       if (quiet) await waitForWallet(name);
-      const { walletApi: api, address, balance } = await connectWallet(name);
+      const { walletApi: api, address, balance, identity } = await connectWallet(name);
       setWalletApi(api);
       setWalletAddress(address);
       setWalletBalance(balance);
       setWalletName(name);
       setIsManuallyDisconnected(false);
       lucidRef.current = null;
-      if (currentUser) await updateWalletInProfile(name, address);
+      if (currentUser) await updateWalletInProfile(name, address, identity, quiet);
       return address;
     } catch (error: any) {
       if (!quiet) {
@@ -172,7 +176,6 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isConnecting,
         installedWallets,
         refreshBalance,
-        updateWalletInProfile,
         getLucid,
       }}
     >
