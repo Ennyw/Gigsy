@@ -1,7 +1,8 @@
 import React from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Face, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
+import { BreakBoard } from '../components/challenge/boards';
+import { Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHALLENGE, REPO_URL } from '../config/challenge';
 import { ESCROW_ADDRESS, explorerTx } from '../config/network';
 import { useBreaks } from '../utils/challengeBoard';
@@ -87,20 +88,7 @@ const BreakOurEscrowPage = () => {
         <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} mt={{ base: 14, md: 20 }} alignItems="start">
           <Stack spacing={{ base: 5, md: 6 }}>
             <Panel title="Wall of fame" bg="sun">
-              {breaks?.length ? (
-                <Stack as="ol" listStyleType="none" spacing={4}>
-                  {breaks.map((b, i) => (
-                    <Flex as="li" key={b.proof} gap={4}>
-                      <Text fontFamily="heading" fontWeight={900} fontSize="xl" w="1.4em">{i ? i + 1 : '♛'}</Text>
-                      {b.by && <Face login={b.by} size={32} />}
-                      <Box minW={0}>
-                        <Text fontWeight={700}>{b.by ? <Link href={`https://github.com/${b.by}`} isExternal>{b.by}</Link> : 'Someone who has not said who they are'}{b.prize && ', who took the 500'}</Text>
-                        <Text>{b.how} <Link href={b.proof} isExternal textDecoration="underline">See the transaction</Link></Text>
-                      </Box>
-                    </Flex>
-                  ))}
-                </Stack>
-              ) : <Text fontSize="lg">Nobody has broken it yet. The first person to do it goes at the top, and stays there.</Text>}
+              <BreakBoard breaks={breaks} />
             </Panel>
             <Panel title="The target">
               <Detail label="Contract address" value={ESCROW_ADDRESS} />
