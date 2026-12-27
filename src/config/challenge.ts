@@ -6,6 +6,8 @@ export const CHALLENGE = {
   ada: 5000,
   lockTx: '7b3adeb96e951954d90d8a39818bb4a73b9fee93e9f8844dd54b2a73f9de77fc',
   bounty: '/bounties/814a4f2a-af38-4db9-afcf-ebd31ba81ecd',
+  /** Earlier prizes, still in there. */
+  earlier: ['/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5'],
   /** The poster's payment key hash, from the lock's datum. */
   posterKey: 'cf2433027286c1a5b77b52e533a7852833c01646c69b55d330a77f09',
   thread: 16,
