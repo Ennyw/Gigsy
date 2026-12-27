@@ -19,6 +19,13 @@ export const getInstalledWallets = () => {
   return SUPPORTED_WALLETS.filter((w) => window.cardano && window.cardano[w.name]);
 };
 
+/** Extensions add themselves to the page a moment after it loads: gives this one time to appear. */
+export const waitForWallet = async (name: string, ms = 5000) => {
+  for (const until = Date.now() + ms; !window.cardano?.[name] && Date.now() < until;) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+};
+
 /** Lovelace in a CIP-30 getBalance() result (a CBOR-encoded Value). */
 export const lovelaceFromCborValue = async (cborHex: string): Promise<string> => {
   const { CML } = await loadLucid();
