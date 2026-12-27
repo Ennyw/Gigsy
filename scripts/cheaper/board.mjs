@@ -10,7 +10,8 @@ export const read = (body) => {
 };
 export const ranked = (s) => Object.entries(s.players).filter(([, p]) => p.best)
   .map(([login, p]) => ({ login, ...p })).sort((a, b) => a.best - b.best || a.at.localeCompare(b.at));
-const link = (login) => `[${login}](https://github.com/${login})`;
+const OWNER = 'Ennyw'; // plays by the same rules, but people should know whose challenge it is
+const link = (login) => `[${login}](https://github.com/${login})${login === OWNER ? ' (our own entry)' : ''}`;
 
 export const write = (s, today) => {
   const top = ranked(s).slice(0, 25), record = s.records.at(-1);

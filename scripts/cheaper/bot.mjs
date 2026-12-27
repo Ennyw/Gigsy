@@ -7,7 +7,7 @@ import { ranked, read, write } from './board.mjs';
 import { ada, COMMAND, findHex, judgeApart } from './entry.mjs';
 const { CHEAPER } = await import('../../src/config/challenge.ts');
 
-const DAILY = 5, OWNER = 'Ennyw'; // the owner can enter for fun, but isn't scored
+const DAILY = 5;
 const NEEDED = 0.99; // a new record has to be at least 1% cheaper
 
 const idOf = (hex) => createHash('sha256').update(hex).digest('hex').slice(0, 12);
@@ -31,14 +31,13 @@ export const answerWith = (judge) => async (state, c) => {
   if (state.used.includes(id)) return `**${login}**, that exact contract is already on the board. It didn't use up one of your entries.`;
 
   const v = await judge(hex);
-  if (login !== OWNER) { me.today++; me.n++; state.players[login] = me; }
+  me.today++; me.n++; state.players[login] = me;
   if (v.bad) return `**${login}**, ${v.bad}`;
   if (!v.ok) return `**${login}**, no score this time. ${v.why}`;
 
   const cheaper = (n) => `${((1 - n / CHEAPER.today) * 100).toFixed(1)}%`;
   const cost = `it's safe: it agreed with the real contract on all ${v.checks} transactions. It costs **${ada(v.award)}** per award (${v.bytes} bytes, ${v.mem} mem, ${v.cpu} cpu)`;
   if (v.award >= CHEAPER.today) return `**${login}**, ${cost}, but today's contract costs ${ada(CHEAPER.today)}, so it isn't cheaper yet.`;
-  if (login === OWNER) return `**${login}**, ${cost}, which is ${cheaper(v.award)} cheaper. It's your own challenge, so this one isn't scored.`;
 
   state.used = [...state.used, id].slice(-500);
   const record = state.records.at(-1)?.award ?? CHEAPER.today, best = !me.best || v.award < me.best;

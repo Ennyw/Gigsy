@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Flex, Link, Stack, Text } from '@chakra-ui/react';
 import { Face } from './parts';
-import { CHALLENGE, CHEAPER, REPO_URL } from '../../config/challenge';
+import { CHALLENGE, CHEAPER, OWNER, REPO_URL } from '../../config/challenge';
 import type { Break } from '../../utils/challengeBoard';
 import { ada, cheaperBy, type CheaperBoard as Board } from '../../utils/cheaperBoard';
 
@@ -31,7 +31,7 @@ export const BreakBoard = ({ breaks }: { breaks: Break[] | null }) => !breaks ? 
       </Place>
     ))}
   </Stack>
-) : <Text fontSize="lg">Nobody has broken it yet. The first person to do it goes at the top, and stays there.</Text>;
+) : <Text fontSize="lg">Nobody has broken it yet, and <Link href={`${REPO_URL}/blob/main/CHALLENGE.md#what-weve-tried`} isExternal textDecoration="underline">we've tried 14 ways ourselves</Link>. The first person to do it goes at the top, and stays there.</Text>;
 
 /** Everyone's best contract, cheapest first. */
 export const CheaperBoard = ({ board }: { board: Board | null }) => !board ? <Waiting thread={CHEAPER.thread} /> : board.entries.length ? (
@@ -39,7 +39,7 @@ export const CheaperBoard = ({ board }: { board: Board | null }) => !board ? <Wa
     {board.entries.slice(0, 10).map((e, i) => (
       <Place key={e.login} n={i + 1}>
         <Face login={e.login} />
-        <Link href={e.url} isExternal flex="1" minW={0} noOfLines={1} fontWeight={600}>{e.login}</Link>
+        <Link href={e.url} isExternal flex="1" minW={0} noOfLines={1} fontWeight={600}>{e.login}{e.login === OWNER && <Text as="span" color="muted" fontWeight={400}> (us)</Text>}</Link>
         <Text fontWeight={600} whiteSpace="nowrap">{ada(e.award)}</Text>
         <Text color="muted" fontSize="sm" whiteSpace="nowrap" display={{ base: 'none', sm: 'block' }}>{cheaperBy(e.award)} off</Text>
       </Place>
