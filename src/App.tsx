@@ -1,7 +1,7 @@
 // Remove WASM loader imports - let Lucid Evolution handle WASM internally
 import React, { Suspense, lazy } from 'react';
 import { Center, ChakraProvider, Spinner } from '@chakra-ui/react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { WalletProvider } from './contexts/WalletContext';
 import enhancedTheme from './theme/enhanced-theme';
@@ -29,8 +29,11 @@ import HackathonDetailPage from './pages/HackathonDetailPage';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 
-// Loaded only when someone opens it: it brings its own practice chain.
-const TryToBreakItPage = lazy(() => import('./pages/TryToBreakItPage'));
+// The challenges, loaded only when someone opens them.
+const ChallengesPage = lazy(() => import('./pages/ChallengesPage'));
+const BreakOurEscrowPage = lazy(() => import('./pages/BreakOurEscrowPage'));
+const MakeItCheaperPage = lazy(() => import('./pages/MakeItCheaperPage'));
+const later = (page: React.ReactNode) => <Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading" /></Center>}>{page}</Suspense>;
 
 function App() {
   return (
@@ -57,7 +60,10 @@ function App() {
               <Route path="/post-project" element={<PostProjectPage />} />
               <Route path="/post-grant" element={<PostGrantPage />} />
               <Route path="/post-hackathon" element={<PostHackathonPage />} />
-              <Route path="/try-to-break-it" element={<Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading the contract" /></Center>}><TryToBreakItPage /></Suspense>} />
+              <Route path="/challenges" element={later(<ChallengesPage />)} />
+              <Route path="/break-our-escrow" element={later(<BreakOurEscrowPage />)} />
+              <Route path="/make-it-cheaper" element={later(<MakeItCheaperPage />)} />
+              <Route path="/try-to-break-it" element={<Navigate to="/break-our-escrow" replace />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <Footer />

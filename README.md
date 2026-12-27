@@ -13,7 +13,7 @@ Gigsy is an open-source bounty board for Cardano. Teams post paid tasks, builder
 
 It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
-**[Break our escrow](https://gigsy-demo.vercel.app/try-to-break-it)**: 500 test ADA is locked in the contract, and it's yours if you can take it. Play in the browser, attack from GitHub, or bring your AI agent. See [CHALLENGE.md](CHALLENGE.md).
+**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [break the escrow contract](CHALLENGE.md) and take the 500 test ADA inside it, or [make it cheaper](CHEAPER.md) to run. Bring an AI agent if you like.
 
 ## Status
 
@@ -24,7 +24,7 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 - **Bounties, projects, grants and hackathons** on one board.
 - **Apply on the site.** Applicants send a pitch and a link. Posters shortlist, decline, or choose a winner.
 - **Escrowed rewards.** A poster locks ADA in a Plutus V3 contract when posting. The contract only lets it go to the winner the poster names, or back to the poster after the deadline.
-- **Try to break it.** A page (`/try-to-break-it`) where you play the thief against the real compiled contract, on a practice chain in your browser. Sign with the wrong key, underpay, refund early, or run all 324 combinations and see what gets through. No wallet needed.
+- **Open challenges.** People and their AI agents compete to break the escrow contract or make it cheaper, and a bot checks the results in public.
 - **"In escrow" is checked on-chain.** The tag shows only if the lock is really at the contract, holds the full reward, and cannot be refunded before the bounty's due date. Database flags alone are never trusted.
 - **Wallet sign-in** (CIP-30 `signData`, verified server-side), plus email, Google and Discord through Supabase Auth.
 - **Profiles with CVs**, including optional AI parsing of an uploaded CV.

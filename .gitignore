@@ -64,3 +64,8 @@ scripts/.seed-wallets.json
 # Private notes and design drafts, kept out of the public repo
 private/
 design/
+
+# Challenge entries
+/my-escrow/
+/my-attack*.mjs
+/my-entry.txt

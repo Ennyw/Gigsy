@@ -126,7 +126,7 @@ await rejects('award: two escrows in one tx are rejected', async () => {
 
 // --- "Try to break it": every combination the page offers ----------------------
 {
-  const { openLab, everyAttempt, expected } = await import('../src/utils/escrowLab.ts');
+  const { openLab, everyAttempt, expected } = await import('./escrow-lab.ts');
   const lab = await openLab();
   const all = everyAttempt();
   const opened = [], wrong = [];
@@ -142,8 +142,8 @@ await rejects('award: two escrows in one tx are rejected', async () => {
   ok('lab: one payout cannot settle two bounties', !(await lab.twoForOne()).opened);
 
   // The five faulty safes: each must open for exactly the attempts its missing rule let through.
-  const { default: faulty } = await import('../src/bounty-contract/faulty.json');
-  const { RULES, expectedWithout, isBreak } = await import('../src/utils/escrowLab.ts');
+  const { default: faulty } = await import('./faulty.json');
+  const { RULES, expectedWithout, isBreak } = await import('./escrow-lab.ts');
   ok('faulty: one for each rule', RULES.every((r) => faulty[r.id]) && Object.keys(faulty).length === RULES.length && new Set(Object.values(faulty)).size === RULES.length);
   for (const { id } of RULES) {
     const f = await openLab(faulty[id]);

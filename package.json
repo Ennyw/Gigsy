@@ -46,6 +46,8 @@
     "test:e2e-live": "node scripts/e2e-live.mjs",
     "eject": "react-scripts eject",
     "attack": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/challenge/try.mjs",
+    "cheaper": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/cheaper/try.mjs",
+    "test:cheaper": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-cheaper.mjs",
     "test:challenge": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-challenge-bot.mjs",
     "test:escrow": "node --import ./scripts/ts-hooks.mjs scripts/test-escrow.mjs",
     "typecheck": "tsc -p tsconfig.check.json"

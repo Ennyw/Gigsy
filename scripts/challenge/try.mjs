@@ -1,24 +1,21 @@
-// Judges an attack on your own computer, exactly as the bot on the challenge thread will.
-//   npm run attack -- my-attack.txt      (or pipe the attack in)
+// Runs your attack on your own computer:  npm run attack  (or: npm run attack -- another-file.mjs)
 import fs from 'node:fs';
-import { BadAttack, GAPS, judge, parseAttack } from './judge.mjs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { runAttack } from './arena.mjs';
 
-const file = process.argv[2];
-let text;
-try { text = fs.readFileSync(file ?? 0, 'utf8'); } catch { console.error(`Could not read ${file ?? 'the attack'}. Try: npm run attack -- my-attack.txt`); process.exit(2); }
-try {
-  const plan = parseAttack(text);
-  if (!plan) throw new BadAttack('Start the attack with a line that says /attack.');
-  const v = await judge(plan);
-  if (v.broke) console.log('BROKEN: the real contract let the ADA out, and it was not a fair payout. Tell your human straight away.');
-  else if (v.opened) console.log("FAIR: it opened, but the poster signed and the terms were met. That isn't a break-in.");
-  else {
-    console.log('REFUSED by the real contract.');
-    console.log(v.gaps.length ? `Gap found: ${v.gaps.map((g) => GAPS[g]).join(', ')}. A copy missing that one rule would have let it through.` : 'It got into none of the five faulty copies either.');
-  }
-} catch (e) {
-  if (!(e instanceof BadAttack)) throw e;
-  console.log(`NOT AN ATTACK: ${e.message}`);
-  process.exitCode = 1;
+const file = path.resolve(process.argv[2] ?? 'my-attack.mjs');
+if (!fs.existsSync(file)) {
+  if (process.argv[2]) { console.error(`There is no ${process.argv[2]}.`); process.exit(2); }
+  fs.copyFileSync(new URL('./starter.mjs', import.meta.url), file);
+  console.log('Made my-attack.mjs for you to change. Running it as it is:\n');
 }
-process.exit();
+const { default: attack } = await import(pathToFileURL(file).href);
+if (typeof attack !== 'function') { console.error('That file should export your attack: export default async function attack({ ... }) { ... }'); process.exit(2); }
+
+const v = await runAttack(attack);
+if (v.broke) console.log(`BROKEN. The ADA is out. ${v.broke}\nNow do it on Preprod: see "Prove it" in CHALLENGE.md.`);
+else if (v.opened) console.log('FAIR. It opened, but the poster signed and the terms were met. That is the contract doing its job.');
+else if (v.refused) console.log(`REFUSED. The contract kept the ADA.\n\n${v.why}`);
+else console.log(`NOT TRIED. The transaction never reached the contract.\n\n${v.why}`);
+process.exit(v.broke ? 0 : 1);

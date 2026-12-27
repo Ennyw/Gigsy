@@ -1,7 +1,7 @@
-// Builds the five faulty safes for /try-to-break-it: escrow.ak with one rule taken out of
-// each. They only ever run on the practice chain in the page. Never lock ADA in one.
+// Builds five faulty copies of the contract: escrow.ak with one rule taken out of each. The
+// tests use them to check the checkers. Never lock ADA in one.
 //
-//   node scripts/build-faulty.mjs           rebuild src/bounty-contract/faulty.json
+//   node scripts/build-faulty.mjs           rebuild scripts/faulty.json
 //   node scripts/build-faulty.mjs --check   fail if that file is out of date
 //
 // Needs the same `aiken` as the contract itself (see .github/workflows/ci.yml).
@@ -12,10 +12,10 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PROJECT = path.join(ROOT, 'bounty/bounty');
-const OUT = path.join(ROOT, 'src/bounty-contract/faulty.json');
+const OUT = path.join(ROOT, 'scripts/faulty.json');
 const AIKEN = process.env.AIKEN ?? 'aiken';
 
-// Rule id (as in RULES, src/utils/escrowLab.ts) -> the exact source it is made of.
+// Rule id (as in RULES, scripts/escrow-lab.ts) -> the exact source it is made of.
 const RULES = {
   one: 'script_inputs == 1',
   signed: 'list.has(tx.extra_signatories, creator)',
@@ -47,11 +47,11 @@ try {
 const text = `${JSON.stringify(built, null, 2)}\n`;
 if (process.argv.includes('--check')) {
   if (fs.readFileSync(OUT, 'utf8') !== text) {
-    console.error('src/bounty-contract/faulty.json is out of date: run node scripts/build-faulty.mjs');
+    console.error('scripts/faulty.json is out of date: run node scripts/build-faulty.mjs');
     process.exit(1);
   }
   console.log('faulty.json matches escrow.ak');
 } else {
   fs.writeFileSync(OUT, text);
-  console.log(`wrote ${Object.keys(built).length} faulty safes`);
+  console.log(`wrote ${Object.keys(built).length} faulty copies`);
 }
