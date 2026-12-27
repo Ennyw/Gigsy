@@ -36,7 +36,7 @@ export const answerWith = (judge) => async (state, c) => {
   if (!v.ok) return `**${login}**, no score this time. ${v.why}`;
 
   const cheaper = (n) => `${((1 - n / CHEAPER.today) * 100).toFixed(1)}%`;
-  const cost = `It's safe: it agreed with the real contract on all ${v.checks} transactions. It costs **${ada(v.award)}** per award (${v.bytes} bytes, ${v.mem} mem, ${v.cpu} cpu)`;
+  const cost = `it's safe: it agreed with the real contract on all ${v.checks} transactions. It costs **${ada(v.award)}** per award (${v.bytes} bytes, ${v.mem} mem, ${v.cpu} cpu)`;
   if (v.award >= CHEAPER.today) return `**${login}**, ${cost}, but today's contract costs ${ada(CHEAPER.today)}, so it isn't cheaper yet.`;
   if (login === OWNER) return `**${login}**, ${cost}, which is ${cheaper(v.award)} cheaper. It's your own challenge, so this one isn't scored.`;
 
