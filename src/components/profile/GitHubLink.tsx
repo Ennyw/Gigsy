@@ -17,7 +17,7 @@ const GitHubLink = ({ onLogin }: { onLogin?: (login: string | null) => void }) =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
   if (!on || login === undefined) return null;
-  if (login) return <Button as="a" href={`https://github.com/${login}`} target="_blank" rel="noreferrer" variant="outline" leftIcon={<FaGithub />}>{login}</Button>;
+  if (login) return <Button as="a" href={`https://github.com/${login}`} target="_blank" rel="noreferrer" variant="outline" size="sm" leftIcon={<FaGithub />}>{login}</Button>;
   const connect = async () => {
     setBusy(true);
     try { await connectGitHub(); } catch (e) {
@@ -25,7 +25,7 @@ const GitHubLink = ({ onLogin }: { onLogin?: (login: string | null) => void }) =
       toast({ title: 'Could not connect GitHub', description: e instanceof Error ? e.message : undefined, status: 'error', duration: 7000, isClosable: true });
     }
   };
-  return <Button variant="outline" leftIcon={<FaGithub />} isLoading={busy} onClick={connect}>Connect GitHub</Button>;
+  return <Button variant="outline" size="sm" leftIcon={<FaGithub />} isLoading={busy} onClick={connect}>Connect GitHub</Button>;
 };
 
 export default GitHubLink;
