@@ -149,7 +149,7 @@ export const SplitStage = ({ breaks, board, amount }: { breaks: Break[]; board: 
       <Box ref={intro} position={{ base: 'relative', lg: 'absolute' }} zIndex={2} top={0} left={0} px={{ base: 4, md: 14 }} pt={{ base: 7, md: 9 }} pointerEvents="none" w={{ lg: '50%' }}>
         <Heading as="h1" color="white" fontSize={{ base: '4xl', md: '5xl', xl: '6xl' }}>Challenges</Heading>
         <Text mt={3} maxW="50ch" fontSize={{ base: 'md', xl: 'lg' }} opacity={0.9}>Trades, marketplaces and bounties rely on escrow. Help make it safer and cheaper for all of them.</Text>
-        <Text mt={2} fontWeight={600} fontSize={{ base: 'sm', md: 'md' }} color="#FFC2D4">Just for fun. It's a test network, so there's no real money.</Text>
+        <Text mt={2} fontWeight={600} fontSize={{ base: 'sm', md: 'md' }} color="#FFC2D4">Just for fun. These run on a test network, with no real money.</Text>
       </Box>
       <Flex position="relative" zIndex={1} direction={{ base: 'column', lg: 'row' }} h="100%">
         <Side

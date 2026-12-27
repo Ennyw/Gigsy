@@ -33,6 +33,8 @@ import Footer from './components/layout/Footer';
 const ChallengesPage = lazy(() => import('./pages/ChallengesPage'));
 const BreakOurEscrowPage = lazy(() => import('./pages/BreakOurEscrowPage'));
 const MakeItCheaperPage = lazy(() => import('./pages/MakeItCheaperPage'));
+const PostChallengePage = lazy(() => import('./pages/PostChallengePage'));
+const ChallengePage = lazy(() => import('./pages/ChallengePage'));
 const later = (page: React.ReactNode) => <Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading" /></Center>}>{page}</Suspense>;
 
 function App() {
@@ -61,6 +63,8 @@ function App() {
               <Route path="/post-grant" element={<PostGrantPage />} />
               <Route path="/post-hackathon" element={<PostHackathonPage />} />
               <Route path="/challenges" element={later(<ChallengesPage />)} />
+              <Route path="/challenges/new" element={later(<PostChallengePage />)} />
+              <Route path="/challenges/:number" element={later(<ChallengePage />)} />
               <Route path="/break-our-escrow" element={later(<BreakOurEscrowPage />)} />
               <Route path="/make-it-cheaper" element={later(<MakeItCheaperPage />)} />
               <Route path="/try-to-break-it" element={<Navigate to="/break-our-escrow" replace />} />

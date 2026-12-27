@@ -1,0 +1,46 @@
+name: People's challenges
+
+# Lists the challenges people post, takes entries and sees who wins. What people write is read
+# through the API as data: nothing from it reaches a shell.
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '23,53 * * * *'
+  # Starts the list the first time, and keeps its wording up to date.
+  push:
+    branches: [main]
+    paths: ['scripts/community/**', 'src/utils/communityForm.ts', '.github/workflows/community.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# One at a time. Each run picks up everything that's new, so a skipped run loses nothing.
+concurrency:
+  group: community
+
+jobs:
+  bot:
+    if: >-
+      github.repository == 'Ennyw/Gigsy' && (
+        github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'issues' && github.event.sender.type != 'Bot' &&
+          (contains(github.event.issue.labels.*.name, 'community-challenge') || github.event.label.name == 'community-challenge')) ||
+        (github.event_name == 'issue_comment' && github.event.comment.user.type != 'Bot' &&
+          contains(github.event.issue.labels.*.name, 'community-challenge') &&
+          (contains(github.event.comment.body, '/enter') || contains(github.event.comment.body, '/win') || contains(github.event.comment.body, '/ok'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Needs nothing installed.
+      - run: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/community/bot.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

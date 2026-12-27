@@ -1,0 +1,73 @@
+name: Post a challenge
+description: Set a challenge about anything on Cardano
+labels: [community-challenge]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Give it a short title above. It goes up on [Gigsy](https://gigsy-demo.vercel.app/challenges) about a minute after you post it.
+        It's easier to fill in [on the site](https://gigsy-demo.vercel.app/challenges/new). Gigsy is an open source project for fun, not a business. It never holds a prize or pays one out: that's between you and the winner.
+  - type: input
+    id: kind
+    attributes:
+      label: What kind is it?
+      description: "One of: Break it, Make it better, Build it, Find it, Anything"
+      placeholder: Break it
+  - type: input
+    id: net
+    attributes:
+      label: Preprod or mainnet?
+      description: "Preprod is the test network. Mainnet is real money, so the maintainer looks at it before it goes up."
+      placeholder: Preprod
+  - type: textarea
+    id: what
+    attributes:
+      label: What do people have to do?
+    validations:
+      required: true
+  - type: textarea
+    id: win
+    attributes:
+      label: How does someone win?
+      description: You pick the winner, unless you lock some ADA below. Say what you'll judge it on.
+    validations:
+      required: true
+  - type: input
+    id: prize
+    attributes:
+      label: Locked ADA to take
+      description: "Optional. Lock ADA in a contract of your own and put the transaction hash and output number here. The first person to take it wins, and a bot watches for it. On mainnet, put github:your-name in that transaction's message, to show it's yours. Don't use Gigsy's own escrow on mainnet: it has been broken."
+      placeholder: 10b38e2b…#0
+  - type: input
+    id: target
+    attributes:
+      label: Where is it on the blockchain?
+      description: Optional. An address or a transaction hash.
+      placeholder: An address or a hash
+  - type: input
+    id: link
+    attributes:
+      label: Code or website
+      description: Optional
+      placeholder: https://
+  - type: input
+    id: ends
+    attributes:
+      label: Last day
+      description: Optional
+      placeholder: 2027-01-31
+  - type: input
+    id: offer
+    attributes:
+      label: What do they win?
+      description: Optional, for something you'll give the winner yourself.
+      placeholder: Bragging rights
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you post
+      options:
+        - label: It's mine to put up, or I have permission. Nobody has to touch other people's apps, accounts or money, or pay to enter.
+          required: true
+        - label: I'm running this, not Gigsy. If I promise a prize, I'll pay it.
+          required: true
