@@ -247,7 +247,7 @@ const HomePage = () => {
     <HStack spacing={3} justify="center" flexWrap="wrap">
       <Button as={RouterLink} to="/bounties" size="lg">Browse bounties</Button>
       <Button as={RouterLink} to="/post-bounty" size="lg" variant="outline">Post a bounty</Button>
-      <Button as={RouterLink} to="/try-to-break-it" size="lg" bg="sun" color="navy" _hover={{ bg: 'navy', color: 'white' }}
+      <Button as={RouterLink} to="/try-to-break-it#challenge" size="lg" iconSpacing={3} bg="sun" color="navy" _hover={{ bg: 'navy', color: 'white' }}
         leftIcon={<Box as="span" w="10px" h="10px" borderRadius="full" bg="#D6204A" sx={{
           '@keyframes live': { '0%': { boxShadow: '0 0 0 0 rgba(214,32,74,.55)' }, '70%, 100%': { boxShadow: '0 0 0 9px rgba(214,32,74,0)' } },
           animation: 'live 1.8s ease-out infinite',

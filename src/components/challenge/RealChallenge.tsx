@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Box, Button, Code, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
 import { CHALLENGE, REPO_URL } from '../../config/challenge';
 import { ESCROW_ADDRESS, explorerTx } from '../../config/network';
@@ -29,6 +29,9 @@ const List = ({ title, bg, items }: { title: string; bg: string; items: React.Re
 /** The part that isn't a simulation: test ADA on Preprod, open to anyone's own transactions. */
 const RealChallenge = () => {
   const locked = useLockedEscrows();
+  const section = useRef<HTMLDivElement>(null);
+  const { hash } = useLocation();
+  useEffect(() => { if (hash === '#challenge') section.current?.scrollIntoView(); }, [hash]);
   const open = !!CHALLENGE.lockTx;
   const lock = locked?.get(CHALLENGE.lockTx);
   // The chain decides what this says, not us.
@@ -38,10 +41,10 @@ const RealChallenge = () => {
     : 'The safe is empty';
 
   return (
-    <Box as="section" id="challenge" scrollMarginTop="110px" mt={{ base: 14, md: 20 }}>
+    <Box as="section" ref={section} id="challenge" scrollMarginTop="110px" mt={{ base: 14, md: 20 }}>
       <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={4}>Now break the real one</Heading>
       <Text fontSize="lg" color="muted" maxW="60ch" mb={8}>
-        Everything above is practice. This is the same contract on Cardano's Preprod testnet with real test ADA inside. Write your own
+        Everything above is practice, and a good warm-up. This is the same contract on Cardano's Preprod testnet with real test ADA inside. Write your own
         transaction, take the ADA, and it's yours. If you find a hole, you've helped us fix it before anyone trusts it with real money.
       </Text>
 
