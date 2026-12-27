@@ -12,7 +12,7 @@ const NotFoundPage = () => (
         The link may be old, or the post it pointed to was closed or removed.
       </Text>
       <HStack spacing={3}>
-        <Button as={RouterLink} to="/bounties">Browse bounties</Button>
+        <Button as={RouterLink} to="/challenges">See the challenges</Button>
         <Button as={RouterLink} to="/" variant="outline">Go to the home page</Button>
       </HStack>
     </Stack>

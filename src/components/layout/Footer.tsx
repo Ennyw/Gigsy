@@ -1,9 +1,19 @@
 import React from 'react';
 import { Box, Container, Flex, Link, Text, Wrap, WrapItem } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
+import { REPO_URL } from '../../config/challenge';
+import { CHALLENGES_ONLY } from '../../config/focus';
 import { IS_MAINNET } from '../../config/network';
 
-const LINKS: { label: string; to?: string; href?: string }[] = [
+const LINKS: { label: string; to?: string; href?: string }[] = CHALLENGES_ONLY ? [
+  { label: 'Challenges', to: '/challenges' },
+  { label: 'Break the escrow', to: '/break-our-escrow' },
+  { label: 'Make it cheaper', to: '/make-it-cheaper' },
+  { label: 'Post a challenge', to: '/challenges/new' },
+  { label: 'Coming soon', to: '/coming-soon' },
+  { label: 'Get test ADA', href: 'https://docs.cardano.org/cardano-testnets/tools/faucet' },
+  { label: 'GitHub', href: REPO_URL },
+] : [
   { label: 'Bounties', to: '/bounties' },
   { label: 'Projects', to: '/projects' },
   { label: 'Grants', to: '/grants' },

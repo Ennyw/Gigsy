@@ -66,7 +66,7 @@ const record = (state, hash, v, date) => {
   }
   if (!v.prize) return null;
   state.over = 'The challenge is over: the poster took the ADA back or awarded it.';
-  return `The 500 test ADA has left the contract, signed by the poster and on the agreed terms, so nobody broke in. The challenge is over. ([transaction](${v.proof}))`;
+  return `The ${CHALLENGE.ada.toLocaleString('en-GB')} test ADA has left the contract, signed by the poster and on the agreed terms, so nobody broke in. The challenge is over. ([transaction](${v.proof}))`;
 };
 
 export const watch = async (state, koios, date = new Date().toISOString().slice(0, 10)) => {
@@ -110,7 +110,7 @@ export const answerWith = (koios) => async (state, c) => {
 
 export const run = ({ gh, koios, number }) => serve({
   gh, number, read, answer: answerWith(koios),
-  write: (state) => write(state, CHALLENGE.lockTx),
+  write: (state) => write(state, CHALLENGE.lockTx, CHALLENGE.ada),
   // The chain API being down is not worth an email: the next run tries again.
   after: async (state) => {
     try { await collect(state, gh); } catch (e) { console.log(`::warning::Could not read the write-ups: ${String(e?.message ?? e).slice(0, 200)}`); }
