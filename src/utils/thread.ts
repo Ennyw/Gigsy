@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react';
-import { REPO_URL } from '../config/challenge';
+import { fromGitHub } from './github';
 
-const API = REPO_URL.replace('https://github.com/', 'https://api.github.com/repos/');
-const asked: Record<number, Promise<string>> = {};
-const load = (n: number) => (asked[n] ??= fetch(`${API}/issues/${n}`, { headers: { Accept: 'application/vnd.github+json' } })
-  .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-  .then((issue) => String(issue.body ?? ''))
-  .catch((e) => { delete asked[n]; throw e; }));
+const load = (n: number) => fromGitHub<{ body?: string }>(`issues/${n}`).then((issue) => String(issue.body ?? ''));
 
 /** What a challenge's bot has written in its GitHub thread. null until it loads, and if GitHub can't be reached. */
 export const useThread = <T,>(thread: number, parse: (body: string) => T): T | null => {

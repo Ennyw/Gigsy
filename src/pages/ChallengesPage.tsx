@@ -17,7 +17,7 @@ const ChallengesPage = () => {
   const locked = useLockedEscrows(), breaks = useBreaks(), board = useCheaper(), yours = useCommunity(), lock = locked?.get(CHALLENGE.lockTx);
   return (
     <Box bg="navy" mb="-1px">
-      <SplitStage breaks={breaks ?? NONE} board={board} amount={locked && !lock ? 0 : Math.round(Number(lock?.lovelace ?? CHALLENGE.ada * 1e6) / 1e6)} />
+      <SplitStage breaks={breaks ?? NONE} known={!!breaks} board={board} amount={locked && !lock ? 0 : Math.round(Number(lock?.lovelace ?? CHALLENGE.ada * 1e6) / 1e6)} />
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 14, md: 24 }} pb={{ base: 14, md: 24 }}>
         <Box as="section" id="leaderboard" scrollMarginTop="150px">
           <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '7xl' }} mb={{ base: 6, md: 10 }}>Leaderboard</Heading>

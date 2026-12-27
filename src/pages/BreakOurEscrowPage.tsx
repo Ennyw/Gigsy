@@ -7,10 +7,11 @@ import { wantsStill } from '../components/challenge/stage';
 import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHALLENGE, REPO_URL } from '../config/challenge';
 import { ESCROW_ADDRESS, explorerTx } from '../config/network';
-import { useBreaks } from '../utils/challengeBoard';
+import { useBreaks, type Break } from '../utils/challengeBoard';
 import { useLockedEscrows } from '../utils/escrowCheck';
 import { formatAdaAmount } from '../components/bounty/bountyItem';
 
+const NONE: Break[] = [];
 const CONTRACT = `${REPO_URL}/blob/main/bounty/bounty/validators/escrow.ak`;
 
 const PROMPT = `Help me break an escrow contract, in an open challenge whose owner invites people to attack it.
@@ -62,7 +63,7 @@ const BreakOurEscrowPage = () => {
     <Box pb={24} overflowX="clip">
       {staged && (
         <BreakStage
-          breaks={breaks ?? []} amount={locked && !lock ? 0 : Math.round(Number(lock?.lovelace ?? CHALLENGE.ada * 1e6) / 1e6)} contract={CONTRACT} thread={`${REPO_URL}/issues/${CHALLENGE.thread}`}
+          breaks={breaks ?? NONE} known={!!breaks} amount={locked && !lock ? 0 : Math.round(Number(lock?.lovelace ?? CHALLENGE.ada * 1e6) / 1e6)} contract={CONTRACT} thread={`${REPO_URL}/issues/${CHALLENGE.thread}`}
           until={lock?.deadline ? new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : undefined}
         />
       )}

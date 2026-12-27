@@ -21,7 +21,7 @@ const Side = React.forwardRef<HTMLAnchorElement, SideProps>(({ to, title, body, 
     onMouseEnter={() => onPoint(true)} onMouseLeave={() => onPoint(false)} onFocus={() => onPoint(true)} onBlur={() => onPoint(false)} _focusVisible={{ outline: '4px solid #FFD66B', outlineOffset: '-10px' }}
   >
     <Heading as="h2" color="white" fontSize={{ base: '2xl', md: '3xl', xl: '4xl' }} whiteSpace="nowrap">{title}</Heading>
-    <Box fontFamily="heading" fontWeight={900} lineHeight="1" letterSpacing="-0.045em" fontSize={{ base: '18vw', md: '12vw', lg: 'min(8.4vw, 17vh)' }} mt={2} whiteSpace="nowrap">{number}</Box>
+    <Box fontFamily="heading" fontWeight={900} lineHeight="1" letterSpacing="-0.045em" fontSize={{ base: '18vw', md: '12vw', lg: 'min(7.4vw, 16vh)' }} mt={2} whiteSpace="nowrap">{number}</Box>
     <Text fontWeight={600} mt={2} fontSize={{ base: 'md', md: 'lg' }} noOfLines={1}>{says}</Text>
     <Text mt={2} opacity={0.88} maxW="46ch" minH="3em" display={{ lg: brief ? 'none' : 'block' }}>{body}</Text>
     <Flex mt={5} align="center" gap={5} flexWrap="wrap" minH="52px">
@@ -33,7 +33,7 @@ const Side = React.forwardRef<HTMLAnchorElement, SideProps>(({ to, title, body, 
 Side.displayName = 'Side';
 
 /** Both challenges at once, each playing out its own story. Pointing at one opens it up. */
-export const SplitStage = ({ breaks, board, amount }: { breaks: Break[]; board: CheaperBoard | null; amount: number }) => {
+export const SplitStage = ({ breaks, known, board, amount }: { breaks: Break[]; /** False until the results are in, so it never says nobody has when it can't tell. */ known: boolean; board: CheaperBoard | null; amount: number }) => {
   const stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), left = useRef<HTMLAnchorElement>(null), right = useRef<HTMLAnchorElement>(null), intro = useRef<HTMLDivElement>(null), price = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, top: 0 });
   const [side, setSide] = useState<'break' | 'cheap' | null>(null);
@@ -155,13 +155,13 @@ export const SplitStage = ({ breaks, board, amount }: { breaks: Break[]; board: 
         <Side
           ref={left} to="/break-our-escrow" title="Break the escrow" go="Try to break it" open={side === 'break'} shut={side === 'cheap'} onPoint={(on) => setSide(on ? 'break' : null)}
           number={amount ? amount.toLocaleString('en-GB') : 'Gone'} says={amount ? 'test ADA, still in there' : 'Someone got it out'} brief={size.h < 880} body="Get it out without permission. Every hole found here is one that doesn't have to be found with real money."
-          leader={first ? <>{first.by && <Face login={first.by} size={30} />}<Text as="span" noOfLines={1}>{first.by ?? 'Someone'} got in first</Text></> : 'Nobody has got in yet'}
+          leader={first ? <>{first.by && <Face login={first.by} size={30} />}<Text as="span" noOfLines={1}>{first.by ?? 'Someone'} got in first</Text></> : known && 'Nobody has got in yet'}
         />
         <Side
           ref={right} to="/make-it-cheaper" title="Make it cheaper" go="Take the crown" open={side === 'cheap'} shut={side === 'break'} onPoint={(on) => setSide(on ? 'cheap' : null)}
           number={<><Box as="span" srOnly>{ada(lead)}</Box><span ref={price} aria-hidden="true">{(Math.round(lead / 100) / 10000).toFixed(4)}</span></>}
-          says={record ? `ADA a payout. The record is ${cheaperBy(lead)} off` : 'ADA a payout, and nobody has beaten it'} brief={size.h < 880} body="Rewrite the contract to cost less and stay just as safe. Smaller contracts mean lower fees for whoever uses them."
-          leader={record ? <><Face login={record.login} size={30} /><Text as="span" noOfLines={1}>♛ {record.login}{record.login === OWNER && ' (host)'}</Text></> : 'The crown is free'}
+          says={record ? `ADA a payout. The record is ${cheaperBy(lead)} off` : board ? 'ADA a payout, and nobody has beaten it' : 'ADA a payout to start with'} brief={size.h < 880} body="Rewrite the contract to cost less and stay just as safe. Smaller contracts mean lower fees for whoever uses them."
+          leader={record ? <><Face login={record.login} size={30} /><Text as="span" noOfLines={1}>♛ {record.login}{record.login === OWNER && ' (host)'}</Text></> : board && 'The crown is free'}
         />
       </Flex>
     </Box>
