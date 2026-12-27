@@ -1,5 +1,11 @@
 import React, { useState, useRef, useCallback } from 'react';
 import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
   Box,
   VStack,
   HStack,
@@ -50,7 +56,7 @@ import {
 } from 'react-icons/fi';
 import { Profile } from '../supabase/profiles';
 import { parseCVFile, mergeCVDataWithProfile, ParsedCVData } from '../services/cvParser';
-import { uploadCVFile, getCVDownloadUrl, downloadCVFile } from '../supabase/storage';
+import { uploadCVFile, getCVDownloadUrl, downloadCVFile, deleteCVFiles } from '../supabase/storage';
 
 interface CVSectionProps {
   profile: Profile;
@@ -116,6 +122,28 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
   const [editingExp, setEditingExp] = useState<ExperienceItem | null>(null);
   const [editingEdu, setEditingEdu] = useState<EducationItem | null>(null);
   const [editingCert, setEditingCert] = useState<CertificationItem | null>(null);
+
+  // Removing the CV
+  const { isOpen: isRemoveOpen, onOpen: onRemoveOpen, onClose: onRemoveClose } = useDisclosure();
+  const [isRemoving, setIsRemoving] = useState(false);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const removeCV = async () => {
+    setIsRemoving(true);
+    try {
+      await deleteCVFiles(profile.user_id);
+      await onUpdateProfile({ cv_file_url: null, cv_file_name: null, cv_content: null });
+      setCvContent({ summary: '', experience: [], education: [], certifications: [] });
+      onRemoveClose();
+      toast({ title: 'CV removed', status: 'success', duration: 4000, isClosable: true });
+    } catch (error) {
+      console.error('Error removing CV:', error);
+      toast({ title: "Your CV wasn't fully removed", description: 'Please try again.', status: 'error', duration: 6000, isClosable: true });
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+  // A replaced CV shouldn't stay on the server. If this fails, the next upload or removal clears it.
+  const clearOldCVs = (keep: string) => deleteCVFiles(profile.user_id, keep).catch((e) => console.warn('Could not delete the old CV:', e));
 
   // Drag and drop handlers
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -212,6 +240,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
       
       setParseProgress(90);
       await onUpdateProfile(finalUpdates);
+      await clearOldCVs(fileUrl);
       
       // Update local state
       setCvContent(profileUpdates.cv_content);
@@ -254,6 +283,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
             cv_file_url: fileUrl,
             cv_file_name: file.name
           });
+          await clearOldCVs(fileUrl);
           
           toast({
             title: 'CV uploaded',
@@ -493,8 +523,8 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
             <Box p={6}>
               {profile.cv_file_url ? (
                 <VStack spacing={4}>
-                  <HStack justify="space-between" w="full">
-                    <HStack>
+                  <Flex justify="space-between" align="center" w="full" gap={4} wrap="wrap">
+                    <HStack minW={0}>
                       <Box
                         p={2}
                         bg="board"
@@ -522,7 +552,7 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                         )}
                       </VStack>
                     </HStack>
-                    <HStack>
+                    <Flex gap={2} wrap="wrap">
                       <Button
                         size="sm"
                         leftIcon={<FiDownload />}
@@ -650,8 +680,11 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
                       >
                         {isParsing ? 'Uploading...' : 'Replace'}
                       </Button>
-                    </HStack>
-                  </HStack>
+                      <Button size="sm" variant="outline" leftIcon={<FiTrash2 />} onClick={onRemoveOpen} isDisabled={isUploading || isParsing} borderRadius="lg">
+                        Remove
+                      </Button>
+                    </Flex>
+                  </Flex>
                   
                   {/* Show parsing progress if active */}
                   {isParsing && (
@@ -1509,6 +1542,18 @@ const CVSection: React.FC<CVSectionProps> = ({ profile, isEditing, onUpdateProfi
           </ModalFooter>
         </ModalContent>
       </Modal>
+      <AlertDialog isOpen={isRemoveOpen} onClose={onRemoveClose} leastDestructiveRef={keepRef} isCentered>
+        <AlertDialogOverlay>
+          <AlertDialogContent mx={4} borderRadius="2xl">
+            <AlertDialogHeader color="navy">Remove your CV?</AlertDialogHeader>
+            <AlertDialogBody>This deletes the file and everything in your CV section for good. The rest of your profile stays.</AlertDialogBody>
+            <AlertDialogFooter gap={3}>
+              <Button ref={keepRef} variant="outline" onClick={onRemoveClose} isDisabled={isRemoving}>Keep it</Button>
+              <Button onClick={removeCV} isLoading={isRemoving} loadingText="Removing">Remove</Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialogOverlay>
+      </AlertDialog>
     </Box>
   );
 };

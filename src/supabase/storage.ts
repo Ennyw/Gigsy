@@ -134,6 +134,22 @@ export const downloadCVFile = async (value: string): Promise<Blob> => {
   return data;
 };
 
+/** Deletes the owner's CV files for good, except `keep` if given. Throws if any are left. */
+export const deleteCVFiles = async (userId: string, keep?: string): Promise<void> => {
+  const bucket = supabase.storage.from(CV_BUCKET);
+  const others = async () => {
+    const { data, error } = await bucket.list(userId, { limit: 1000 });
+    if (error) throw error;
+    return data.map((f) => `${userId}/${f.name}`).filter((path) => path !== keep);
+  };
+  const paths = await others();
+  if (!paths.length) return;
+  const { error } = await bucket.remove(paths);
+  if (error) throw error;
+  // A delete the server didn't allow comes back without an error, so look again.
+  if ((await others()).length) throw new Error('The file is still there.');
+};
+
 // Convert a data URL to a File object
 export const dataURLtoFile = async (dataUrl: string, filename: string): Promise<File> => {
   const response = await fetch(dataUrl);
