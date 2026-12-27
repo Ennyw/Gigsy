@@ -24,6 +24,9 @@ for (const [name, hex] of Object.entries({ ...examples, ...Object.fromEntries(Ob
   const v = await judgeApart(hex);
   ok(`${name} is not safe, so it gets no score`, v.ok === false, v);
 }
+// Branches straight on a list, a boolean and a pair, which Preprod has allowed since protocol version 11. It opens for anyone.
+const newest = await judgeApart('570101002933574000297ae0914a51b64dd5001c89262c01');
+ok('contracts can use the newest branching', newest.ok === false && /not safe/.test(newest.why), newest);
 for (const [name, hex] of [['half a contract', real.slice(0, 600)], ['noise', `5820${'ff'.repeat(32)}`], ['far too much', '00'.repeat(9000)]]) ok(`${name} is turned away`, !!(await judgeApart(hex)).bad);
 ok('a judge that takes too long is stopped', /too long/.test((await judgeApart(real, 50)).bad));
 

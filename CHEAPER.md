@@ -29,6 +29,15 @@ npm run cheaper -- my-escrow/plutus.json
 
 That takes about a minute. It says whether your contract is safe and what it costs, exactly as the bot will. If it's cheaper than today's, it writes your entry to `my-entry.txt`.
 
+## The newest tools work here
+
+The judge runs contracts the way Preprod does today, at protocol version 11. If you write UPLC, that gives you:
+
+- **Direct branching.** `case` works on true and false, whole numbers, lists and pairs, so you don't need `ifThenElse`, `chooseList`, `force` or `delay`. [How it works](https://plutus.cardano.intersectmbo.org/docs/delve-deeper/casing-constants).
+- **Newer builtins,** such as `dropList`, `unValueData` and `lookupCoin`.
+
+The judge learned these on 27 December 2026. Every entry from before then scores exactly the same now. If you cloned this earlier, run `git pull` and `npm ci`.
+
 ## What it has to do
 
 The datum and the redeemers stay as they are, and it must be a Plutus V3 spending contract:

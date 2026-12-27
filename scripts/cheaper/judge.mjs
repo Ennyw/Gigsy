@@ -4,16 +4,22 @@
 // below: every simple attack there is (scripts/escrow-lab.ts), and a set of awkward ones aimed at the checks a
 // cheaper contract is tempted to drop. The cost is what the contract adds to the fee of an
 // award: its size and its running time, at Preprod's prices.
+//
+// It runs contracts the way Preprod does today, at protocol version 11. So a contract can branch
+// straight on true and false, lists and pairs, and use the newest builtins. The app's own copy of
+// Lucid can't do that yet, which is why the judge has a newer one to itself.
 import fs from 'node:fs';
 import {
   Constr, Data, Emulator, Lucid, PROTOCOL_PARAMETERS_DEFAULT, credentialToAddress, generateEmulatorAccount,
   mintingPolicyToId, paymentCredentialOf, validatorToAddress,
-} from '@lucid-evolution/lucid';
+} from 'lucid-judge';
+import { Data as AppData } from '@lucid-evolution/lucid';
+import { createScalusEvaluator } from '@lucid-evolution/scalus-uplc';
 const { addressToData, bountyDatum, escrowValidator } = await import('../../src/utils/escrow.ts');
 const { everyAttempt } = await import('../escrow-lab.ts');
 
 const V3 = JSON.parse(fs.readFileSync(new URL('./v3-costs.json', import.meta.url), 'utf8'));
-const PARAMS = { ...PROTOCOL_PARAMETERS_DEFAULT, maxTxExMem: 16_500_000n, costModels: { ...PROTOCOL_PARAMETERS_DEFAULT.costModels, PlutusV3: Object.fromEntries(V3.map((v, i) => [i, v])) } };
+const PARAMS = { ...PROTOCOL_PARAMETERS_DEFAULT, maxTxExMem: 16_500_000n, costModels: { ...PROTOCOL_PARAMETERS_DEFAULT.costModels, PlutusV3: V3 } };
 const ADA = 1_000_000n, TOKEN = `${'ab'.repeat(28)}746f6b656e`, HOUR = 3_600_000;
 export const MAX_BYTES = 8000;
 
@@ -28,7 +34,7 @@ const open = async (script) => {
   const emulator = new Emulator(Object.values(P), PARAMS);
   // Lucid keeps one clock for every practice chain in the program, so they must all start together.
   emulator.time = 1_800_000_000_000;
-  const lucid = await Lucid(emulator, 'Custom');
+  const lucid = await Lucid(emulator, 'Custom', { evaluator: createScalusEvaluator({ protocolMajorVersion: 11 }) });
   const contract = validatorToAddress('Preprod', guard);
   // Exactly on a slot of this chain, so "at the deadline" can be told from "after" it.
   const deadline = emulator.now() + 48 * HOUR;
@@ -70,7 +76,8 @@ const open = async (script) => {
       coins[l][hash < locks[l].txHash ? 'before' : 'after'] ??= coin;
     }
   }
-  const award = (p) => Data.to(new Constr(0, [addressToData(at(p))]));
+  // The app's address, handed over as bytes: each copy of Lucid only knows its own records.
+  const award = (p) => Data.to(new Constr(0, [Data.from(AppData.to(addressToData(at(p))))]));
   const REFUND = Data.to(new Constr(1, []));
 
   /** Runs one transaction. Gives the script's cost if it opened, or null if it refused. */
@@ -92,7 +99,7 @@ const open = async (script) => {
       return { mem: units.reduce((n, u) => n + Number(u[1]), 0), cpu: units.reduce((n, u) => n + Number(u[2]), 0) };
     } catch (e) {
       const why = String(e?.message ?? e);
-      if (/failed script execution/i.test(why)) return null;
+      if (/\b\w+\[\d+\] failed:/.test(why)) return null;
       throw Object.assign(new Error(why), { setup: true });
     }
   };
