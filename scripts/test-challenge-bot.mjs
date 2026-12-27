@@ -107,7 +107,7 @@ issue.body = before.body; chain = before.chain; put(makeTx(7, { lockTx: CHALLENG
 ok('someone taking the prize goes to the top of the wall', /SAFE IS EMPTY/.test(last()) && notes().breaks[0].prize && notes().breaks.length === 3 && /took the 500/.test(issue.body), last());
 
 // ---- Showing how it was done
-ok('a new break is waiting for the how', /Waiting for the how/.test(issue.body) && /show us how/.test(last()));
+ok('a new break is waiting for the how', /Waiting for the how/.test(issue.body) && /show everyone how/.test(last()));
 const pr = (number, login, files, text = '') => ({ number, body: text, html_url: `https://github.com/Ennyw/Gigsy/pull/${number}`, user: { login, type: 'User' }, files: files.map((filename) => ({ filename })) });
 const words = 'The contract forgot to check something, and this is how I used it to get the ADA out.';
 pulls = [pr(50, 'EVE-x', ['write-ups/eve.mjs'], 'here'), pr(51, 'zed', ['write-ups/zed.mjs'], words), pr(52, 'eve-x', ['src/App.tsx'], words)]; await go();

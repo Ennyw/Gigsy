@@ -11,12 +11,14 @@ export const read = (body) => {
 export const ranked = (s) => Object.entries(s.players).filter(([, p]) => p.best)
   .map(([login, p]) => ({ login, ...p })).sort((a, b) => a.best - b.best || a.at.localeCompare(b.at));
 const OWNER = 'Ennyw'; // plays by the same rules, but people should know whose challenge it is
-const link = (login) => `[${login}](https://github.com/${login})${login === OWNER ? ' (our own entry)' : ''}`;
+const link = (login) => `[${login}](https://github.com/${login})${login === OWNER ? ' (host)' : ''}`;
 
 export const write = (s, today) => {
   const top = ranked(s).slice(0, 25), record = s.records.at(-1);
   const less = (n) => `${((1 - n / today) * 100).toFixed(1)}%`;
-  return `Every time a bounty is awarded, Gigsy's escrow contract adds **${ada(today)}** to the fee. Make it add less, without making it any less safe.
+  return `Escrow is a contract that holds money until everyone has done their part. Trades, marketplaces and bounties on Cardano all rely on it. A smaller contract means lower fees for everyone who uses one.
+
+This one, the contract Gigsy uses, adds **${ada(today)}** to the fee of every payout. Make it add less, without making it any less safe. It's all open source, so any project can learn from your entry.
 
 **This is just for fun.** Preprod is Cardano's test network, so there's no real money to win, only bragging rights.
 

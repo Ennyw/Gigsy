@@ -13,7 +13,7 @@ const CONTRACT = ESCROW_ADDRESSES.Preprod, SCRIPT = paymentCredentialOf(CONTRACT
 const LOGIN = /github:\s*@?([a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)(?![\w-])/i;
 const link = (hash) => `https://preprod.cexplorer.io/tx/${hash}`;
 
-const SHOW = 'Now show us how: open a pull request that adds your attack to [write-ups](https://github.com/Ennyw/Gigsy/blob/main/write-ups/README.md), with a few lines on how it works. It gets linked on the wall.';
+const SHOW = 'Now show everyone how: open a pull request that adds your attack to [write-ups](https://github.com/Ennyw/Gigsy/blob/main/write-ups/README.md), with a few lines on how it works. It gets linked on the wall.';
 const FOLDER = 'write-ups/', same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 
 /** Links each pull request that shows how someone did it, then closes it. Only its names and description are read, and nothing in it is run. */

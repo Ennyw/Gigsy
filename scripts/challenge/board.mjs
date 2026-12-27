@@ -1,4 +1,4 @@
-// The "Break our escrow" thread: its text, and what the bot remembers, hidden at the end.
+// The "Break the escrow" thread: its text, and what the bot remembers, hidden at the end.
 // The website reads the same notes (src/utils/challengeBoard.ts).
 export const SITE = 'https://gigsy-demo.vercel.app';
 const REPO = 'https://github.com/Ennyw/Gigsy/blob/main';
@@ -15,7 +15,9 @@ export const nameOf = (b) => (b.by ? `[${b.by}](https://github.com/${b.by})` : '
 /** Where someone showed how they did it. The first rules didn't ask for that, so `asked` marks who we're waiting for. */
 const shown = (b) => (b.writeup ? ` **[How it was done](${b.writeup})**` : b.asked ? ' _Waiting for the how._' : '');
 
-export const write = (s, lockTx) => `**500 test ADA** is locked in Gigsy's escrow contract on Cardano's Preprod testnet. Get it out without the poster's signature and the top of the wall is yours.
+export const write = (s, lockTx) => `Escrow is a contract that holds money until everyone has done their part. Trades, marketplaces and bounties on Cardano all rely on it. Find the holes here, with test ADA, before someone finds them with real money.
+
+**500 test ADA** is locked in a real one, the contract Gigsy uses, on Cardano's Preprod testnet. Get it out without the poster's signature and the top of the wall is yours. It's all open source, so any project can use what you find.
 
 **This is just for fun.** Preprod is Cardano's test network, so there's no real money to win, only bragging rights.
 
@@ -34,14 +36,14 @@ Do it for real, on Preprod. A bot reads the blockchain every hour and checks eve
 - Put \`github:your-name\` in the transaction's message (metadata label 674), so it knows it was you.
 - If your attack needs a crooked poster, lock some test ADA of your own and break that. It counts.
 - Can't wait an hour? Comment \`/check\` and the transaction's hash.
-- **Then show us how.** Open a pull request that adds your attack to [write-ups](${REPO}/write-ups/README.md), with a few lines on how it works. It gets linked next to your name.
+- **Then show everyone how.** Open a pull request that adds your attack to [write-ups](${REPO}/write-ups/README.md), with a few lines on how it works. It gets linked next to your name.
 
 ## Wall of fame
 
-${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ' **took the 500**' : ''}. ${b.how} ([transaction](${b.proof}))${shown(b)}`).join('\n') : 'Nobody has broken it yet, and [we\'ve tried](https://github.com/Ennyw/Gigsy/blob/main/CHALLENGE.md#what-weve-tried). The first person to do it stays at the top.'}
+${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ' **took the 500**' : ''}. ${b.how} ([transaction](${b.proof}))${shown(b)}`).join('\n') : 'Nobody has broken it yet, and [plenty has been tried](https://github.com/Ennyw/Gigsy/blob/main/CHALLENGE.md#whats-been-tried). The first person to do it stays at the top.'}
 
 ## Rules
 
-The contract is fair game. The website, the database, other people's bounties, and anyone's accounts or keys are not. Talk about ideas here as much as you like. To tell us about a hole privately, [apply to the challenge bounty](${SITE}/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5). Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
+The contract is fair game. The website, the database, other people's bounties, and anyone's accounts or keys are not. Talk about ideas here as much as you like. To report a hole privately, [apply to the challenge bounty](${SITE}/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5). Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
 
 <!-- gigsy-scores ${JSON.stringify({ ...s, checked: s.checked.slice(-400) })} -->`;
