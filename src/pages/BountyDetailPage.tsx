@@ -3,7 +3,7 @@ import { Link } from '@chakra-ui/react';
 import { getBountyById } from '../supabase/content';
 import DetailLayout, { DetailStatus, useDetail } from '../components/listing/DetailLayout';
 import { formatDate } from '../components/listing/ListingPage';
-import { bountyReward } from '../components/bounty/bountyItem';
+import { isSample, bountyReward } from '../components/bounty/bountyItem';
 import { useLockedEscrows } from '../utils/escrowCheck';
 import { explorerTx, NETWORK } from '../config/network';
 import { useAuth } from '../contexts/AuthContext';
@@ -34,7 +34,7 @@ const BountyDetailPage = () => {
       title={b.title}
       by={b.company || b.profiles?.full_name || b.profiles?.username || 'Anonymous'}
       avatar={b.profiles?.avatar_url || b.logo}
-      chips={[b.category, b.type, b.location]}
+      chips={[isSample(b.company) ? 'Sample' : undefined, b.category, b.type, b.location]}
       sections={[
         { title: 'About the work', body: b.description },
         { title: 'Requirements', body: b.requirements },

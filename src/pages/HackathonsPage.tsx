@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { getHackathons } from '../supabase/content';
 import ListingPage, { formatDate } from '../components/listing/ListingPage';
+import { isSample } from '../components/bounty/bountyItem';
 
 const dateRange = (start?: string, end?: string) => {
   if (!start) return 'Dates to be announced';
@@ -19,7 +20,7 @@ const HackathonsPage = () => {
         subtitle: [h.organizer, h.format, h.location].filter(Boolean).join(', '),
         when: dateRange(h.start_date, h.end_date),
         amount: h.prize || 'Prizes to be announced',
-        tag: h.status === 'active' ? 'Running now' : undefined,
+        tag: isSample(h.organizer) ? 'Sample' : h.status === 'active' ? 'Running now' : undefined,
         category: h.format,
         searchText: [h.title, h.organizer, h.description, h.location, ...(h.tracks ?? [])].join(' ').toLowerCase(),
       })), []);

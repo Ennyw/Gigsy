@@ -292,11 +292,11 @@ const HomePage = () => {
         })}
         <Stack position="absolute" left="50%" bottom="24px" transform="translateX(-50%)" align="center" spacing={5} zIndex={30} w="min(560px, 90%)" textAlign="center">
           <Text fontSize="lg" color="muted">
-            Every reward is locked on-chain before the bounty goes up, so the money is there when you finish.
+            Rewards can be locked on-chain before you start, so the money is there when you finish.
           </Text>
           {ctas}
           <Text fontSize="sm" color="muted">
-            {stats && !example ? `${statsSentence(stats, lockedAda)}. ` : ''}{boardItems.some(isExample) ? 'Cards marked Example are samples. ' : ''}Drag the cards around.
+            {stats && !example ? `${statsSentence(stats, lockedAda)}. ` : ''}{boardItems.some((x) => isExample(x) || x.tag === 'Sample') ? `Cards marked ${boardItems.some(isExample) ? 'Example' : 'Sample'} are made up. ` : ''}Drag the cards around.
           </Text>
         </Stack>
       </Box>
@@ -306,7 +306,7 @@ const HomePage = () => {
       {/* Hero: mobile */}
       <Stack spacing={6} px={4} pt={{ base: 8, md: 14 }} pb={4} textAlign="center" maxW="44rem" mx="auto">
         <Heading as="h1" fontSize={{ base: '2.6rem', sm: '5xl', md: '7xl' }} lineHeight="0.95" letterSpacing="-0.045em" sx={{ isolation: 'isolate' }}><HeadlineText stacked /></Heading>
-        <Text fontSize="md" color="muted">Every reward is locked on-chain before the bounty goes up, so the money is there when you finish.</Text>
+        <Text fontSize="md" color="muted">Rewards can be locked on-chain before you start, so the money is there when you finish.</Text>
         {ctas}
       </Stack>
       <Flex gap={4} overflowX="auto" px={4} py={8} sx={{ scrollSnapType: 'x mandatory' }}>

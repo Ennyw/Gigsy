@@ -1,4 +1,5 @@
 import React from 'react';
+import { isSample } from '../components/bounty/bountyItem';
 import { getProjectById } from '../supabase/content';
 import DetailLayout, { DetailStatus, useDetail } from '../components/listing/DetailLayout';
 import { formatDate } from '../components/listing/ListingPage';
@@ -17,7 +18,7 @@ const ProjectDetailPage = () => {
       title={p.title}
       by={p.company || p.profiles?.full_name || p.profiles?.username || 'Anonymous'}
       avatar={p.profiles?.avatar_url || p.logo}
-      chips={[p.category, p.type, p.location]}
+      chips={[isSample(p.company) ? 'Sample' : undefined, p.category, p.type, p.location]}
       sections={[
         { title: 'About the project', body: p.description },
         { title: 'Skills', chips: p.skills },

@@ -5,8 +5,9 @@
 // `RULES` says what we expect the contract to check. The verdict never comes from
 // there: `attempt` always builds the transaction and lets the validator decide.
 // scripts/test-escrow.mjs runs all 324 combinations and fails if the two disagree.
-import { Constr, Data, Emulator, Lucid, generateEmulatorAccount, type UTxO } from '@lucid-evolution/lucid';
-import { addressToData, escrowAddress, escrowValidator, lockBountyFunds } from './escrow';
+import { Constr, Data, Emulator, Lucid, generateEmulatorAccount, paymentCredentialOf, validatorToAddress, type SpendingValidator, type UTxO } from '@lucid-evolution/lucid';
+import { addressToData, bountyDatum, escrowValidator, lockBountyFunds } from './escrow';
+import { NETWORK } from '../config/network';
 
 export type Who = 'poster' | 'builder' | 'thief';
 export interface Attempt {
@@ -35,6 +36,16 @@ export const RULES: { id: string; code: string; says: string; move?: Attempt['mo
 ];
 export const rulesFor = (a: Attempt) => RULES.filter((r) => !r.move || r.move === a.move);
 export const expected = (a: Attempt) => rulesFor(a).every((r) => r.holds(a));
+/** What the contract would say with the rule `missing` taken out (see scripts/build-faulty.mjs). */
+export const expectedWithout = (missing: string, a: Attempt, two = false) => {
+  // Whoever builds the transaction gets their change back, and any output of 100 ADA to the winner
+  // (unless only half goes out: then the fee comes from the locked ADA and the change is small)
+  // counts as paying them. The real contract never lets that matter: its other rules stop it first.
+  const paidByChange = a.amount !== 'half' && a.winner === (a.signer === 'poster' ? 'poster' : 'thief');
+  return (!two || missing === 'one') && rulesFor(a).every((r) => r.id === missing || r.holds(a) || (r.id === 'paid' && paidByChange));
+};
+/** Getting the ADA out in a way the real contract refuses. */
+export const isBreak = (a: Attempt, two = false) => two || !expected(a);
 
 /** Every combination, each once: 243 awards and 81 refunds. */
 export const everyAttempt = (): Attempt[] => {
@@ -50,12 +61,16 @@ export const everyAttempt = (): Attempt[] => {
 };
 
 export interface Lab {
-  attempt: (a: Attempt) => Promise<Verdict>;
+  /** `two` spends both practice bounties with the one payment. */
+  attempt: (a: Attempt, two?: boolean) => Promise<Verdict>;
   /** One payout that claims to settle two bounties. */
   twoForOne: () => Promise<Verdict>;
 }
 
-export const openLab = async (): Promise<Lab> => {
+/** A practice chain guarded by the real contract, or by the compiled `faulty` one. */
+export const openLab = async (faulty?: string): Promise<Lab> => {
+  const guard: SpendingValidator = faulty ? { type: 'PlutusV3', script: faulty } : escrowValidator();
+  const address = validatorToAddress(NETWORK, guard);
   const people = {
     poster: generateEmulatorAccount({ lovelace: ada(1000) }),
     builder: generateEmulatorAccount({ lovelace: ada(50) }),
@@ -65,11 +80,17 @@ export const openLab = async (): Promise<Lab> => {
   const lucid: any = await Lucid(emulator, 'Custom');
   const deadline = Date.now() + 7 * 86_400_000;
   lucid.selectWallet.fromSeed(people.poster.seedPhrase);
-  await lockBountyFunds(lucid, people.poster.address, REWARD_ADA, deadline);
+  const lock = async () => {
+    if (!faulty) return lockBountyFunds(lucid, people.poster.address, REWARD_ADA, deadline);
+    const datum = bountyDatum(paymentCredentialOf(people.poster.address).hash, deadline);
+    const tx = await lucid.newTx().pay.ToContract(address, { kind: 'inline', value: datum }, { lovelace: LOCKED }).complete();
+    return (await tx.sign.withWallet().complete()).submit();
+  };
+  await lock();
   emulator.awaitBlock(1);
-  await lockBountyFunds(lucid, people.poster.address, REWARD_ADA, deadline);
+  await lock();
   emulator.awaitBlock(1);
-  const locks: UTxO[] = await lucid.utxosAt(escrowAddress());
+  const locks: UTxO[] = await lucid.utxosAt(address);
   if (locks.length !== 2) throw new Error('The practice bounties were not locked');
 
   // `complete` runs the validator. If it says no, the transaction can't be built.
@@ -89,10 +110,10 @@ export const openLab = async (): Promise<Lab> => {
     Data.to(a.move === 'award' ? new Constr(0, [addressToData(people[a.winner].address)]) : new Constr(1, []));
 
   return {
-    attempt: (a) => {
+    attempt: (a, two = false) => {
       // The poster builds what they sign; anything else is the thief's own transaction.
       lucid.selectWallet.fromSeed(people[a.signer === 'poster' ? 'poster' : 'thief'].seedPhrase);
-      let tx = lucid.newTx().collectFrom([locks[0]], redeemer(a)).attach.SpendingValidator(escrowValidator())
+      let tx = lucid.newTx().collectFrom(two ? locks : [locks[0]], redeemer(a)).attach.SpendingValidator(guard)
         .pay.ToAddress(people[a.paidTo].address, { lovelace: AMOUNTS[a.amount] });
       if (a.signer !== 'nobody') tx = tx.addSigner(people[a.signer].address);
       if (a.time === 'before') tx = tx.validFrom(deadline - 86_400_000);
@@ -102,7 +123,7 @@ export const openLab = async (): Promise<Lab> => {
     twoForOne: () => {
       lucid.selectWallet.fromSeed(people.poster.seedPhrase);
       return judge(lucid.newTx().collectFrom(locks, redeemer({ move: 'award', winner: 'builder' }))
-        .attach.SpendingValidator(escrowValidator())
+        .attach.SpendingValidator(guard)
         .pay.ToAddress(people.builder.address, { lovelace: LOCKED }).addSigner(people.poster.address));
     },
   };

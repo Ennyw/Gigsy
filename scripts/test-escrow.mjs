@@ -140,6 +140,22 @@ await rejects('award: two escrows in one tx are rejected', async () => {
   ok(`lab: the ${opened.length} that opened it were all signed by the poster, and paid in full or past the deadline`,
     opened.length === 15 && opened.every((a) => a.signer === 'poster' && (a.move === 'refund' ? a.time === 'after' : a.paidTo === a.winner && a.amount === 'all')));
   ok('lab: one payout cannot settle two bounties', !(await lab.twoForOne()).opened);
+
+  // The five faulty safes: each must open for exactly the attempts its missing rule let through.
+  const { default: faulty } = await import('../src/bounty-contract/faulty.json');
+  const { RULES, expectedWithout, isBreak } = await import('../src/utils/escrowLab.ts');
+  ok('faulty: one for each rule', RULES.every((r) => faulty[r.id]) && Object.keys(faulty).length === RULES.length && new Set(Object.values(faulty)).size === RULES.length);
+  for (const { id } of RULES) {
+    const f = await openLab(faulty[id]);
+    let agree = true, breaks = 0;
+    // When an award happens makes no difference, so one time will do.
+    for (const a of all.filter((x) => x.move === 'refund' || x.time === 'before')) for (const two of id === 'one' ? [false, true] : [false]) {
+      const { opened } = await f.attempt(a, two);
+      if (opened !== expectedWithout(id, a, two)) agree = false;
+      if (opened && isBreak(a, two)) breaks++;
+    }
+    ok(`faulty: the safe without "${id}" opens only through that gap (${breaks} ways in)`, agree && breaks > 0);
+  }
 }
 
 // The UI reads locks from fixed addresses; they must match the compiled validator.

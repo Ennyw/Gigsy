@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Box, Button, Code, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
 import { CHALLENGE, REPO_URL } from '../../config/challenge';
+import { LEGENDS } from '../../config/fame';
 import { ESCROW_ADDRESS, explorerTx } from '../../config/network';
 import { useLockedEscrows } from '../../utils/escrowCheck';
 import { formatAdaAmount } from '../bounty/bountyItem';
@@ -91,10 +92,29 @@ const RealChallenge = () => {
         <List title="What happens next" bg="sky" items={[
           "Apply to the challenge bounty with the button above and say how you did it. Only we can read it, so please don't post it publicly until it's fixed.",
           'We fix the contract and add your attack to its tests.',
-          'You get the credit by name, if you want it, and you keep the test ADA.',
+          'Your name goes on the wall of fame below, if you want it, and you keep the test ADA.',
           "Test ADA has no cash value, so there's no money prize.",
         ]} />
       </SimpleGrid>
+
+      <Box id="fame" mt={{ base: 5, md: 6 }} bg="sun" borderRadius="2xl" p={{ base: 6, md: 8 }} scrollMarginTop="110px">
+        <Heading as="h3" fontSize={{ base: '2xl', md: '4xl' }} mb={LEGENDS.length ? 5 : 2}>Wall of fame</Heading>
+        {LEGENDS.length ? (
+          <Stack as="ol" listStyleType="none" spacing={4}>
+            {LEGENDS.map((l, i) => (
+              <Flex as="li" key={l.proof} gap={4} align="baseline">
+                <Text fontFamily="heading" fontWeight={900} fontSize="2xl">{i + 1}</Text>
+                <Box>
+                  <Text fontWeight={700} fontSize="lg">{l.url ? <Link href={l.url} isExternal>{l.name}</Link> : l.name}</Text>
+                  <Text>{l.how} <Link href={l.proof} isExternal textDecoration="underline">See the proof</Link></Text>
+                </Box>
+              </Flex>
+            ))}
+          </Stack>
+        ) : (
+          <Text fontSize="lg" maxW="60ch">Nobody has broken the real one yet. The first person to do it goes at the top, and stays there.</Text>
+        )}
+      </Box>
     </Box>
   );
 };
