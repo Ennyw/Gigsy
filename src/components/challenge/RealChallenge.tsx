@@ -1,6 +1,7 @@
 import React from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Code, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
-import { CHALLENGE, REPORT_URL, REPO_URL } from '../../config/challenge';
+import { CHALLENGE, REPO_URL } from '../../config/challenge';
 import { ESCROW_ADDRESS, explorerTx } from '../../config/network';
 import { useLockedEscrows } from '../../utils/escrowCheck';
 import { formatAdaAmount } from '../bounty/bountyItem';
@@ -54,7 +55,7 @@ const RealChallenge = () => {
             {lock?.deadline && <Text opacity={0.8} mt={3}>Open until {new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, when the poster can take it back.</Text>}
           </Box>
           <Flex gap={3} flexWrap="wrap">
-            <Button as="a" href={REPORT_URL} target="_blank" rel="noreferrer" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>I found a way in</Button>
+            <Button as={RouterLink} to={CHALLENGE.bounty} size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>I found a way in</Button>
             {open && <Button as="a" href={explorerTx(CHALLENGE.lockTx)} target="_blank" rel="noreferrer" size="lg" variant="outline" bg="transparent" color="white" borderColor="whiteAlpha.500" _hover={{ borderColor: 'white' }}>See it on-chain</Button>}
           </Flex>
         </Flex>
@@ -85,7 +86,7 @@ const RealChallenge = () => {
           'A poster awarding a second wallet of their own. We know about that one.',
         ]} />
         <List title="What happens next" bg="sky" items={[
-          'Tell us privately with the button above, so we can fix it first.',
+          "Apply to the challenge bounty with the button above and say how you did it. Only we can read it, so please don't post it publicly until it's fixed.",
           'We fix the contract and add your attack to its tests.',
           'You get the credit by name, if you want it, and you keep the test ADA.',
           "Test ADA has no cash value, so there's no money prize.",
