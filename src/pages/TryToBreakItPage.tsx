@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Button, Container, Flex, Heading, HStack, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { tokens } from '../theme/enhanced-theme';
+import RealChallenge from '../components/challenge/RealChallenge';
 import { everyAttempt, openLab, REWARD_ADA, rulesFor, type Attempt, type Lab, type Who } from '../utils/escrowLab';
 
 const START: Attempt = { move: 'award', signer: 'thief', winner: 'thief', paidTo: 'thief', amount: 'all', time: 'before' };
@@ -190,7 +191,8 @@ const TryToBreakItPage = () => {
         <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Try to break it</Heading>
         <Text fontSize="lg" color="muted" maxW="60ch" mb={{ base: 8, md: 12 }}>
           There's {REWARD_ADA} ₳ in this safe, and the only guard is Gigsy's real escrow contract, running here in your browser on a
-          practice chain. No wallet and no real money. Be as crooked as you like.
+          practice chain. No wallet and no real money. Be as crooked as you like, then{' '}
+          <Link href="#challenge" textDecoration="underline">take on the real one</Link>.
         </Text>
 
         <SimpleGrid ref={stage} columns={{ base: 1, lg: 2 }} spacing={{ base: 8, lg: 12 }} alignItems="center" scrollMarginTop="110px">
@@ -282,13 +284,13 @@ const TryToBreakItPage = () => {
           </Box>
         </Flex>
 
+        <RealChallenge />
+
         <Box mt={{ base: 12, md: 16 }} p={{ base: 6, md: 8 }} bg="white" borderRadius="2xl" maxW="80ch">
           <Text fontWeight={700} mb={2}>What this doesn't prove</Text>
           <Text color="muted">
-            These are the attacks we thought of. The contract hasn't had an outside audit yet, and it can't tell if a poster awards a
-            second wallet of their own. If you find a way in, please{' '}
-            <Link href="https://github.com/Ennyw/Gigsy/blob/main/SECURITY.md" isExternal textDecoration="underline">report it privately</Link>.
-            The contract is <Link href="https://github.com/Ennyw/Gigsy/blob/main/bounty/bounty/validators/escrow.ak" isExternal textDecoration="underline">short and easy to read</Link>.
+            The practice attacks are the ones we thought of. The contract hasn't had an outside audit yet, and it can't tell if a poster awards a
+            second wallet of their own. A safe nobody has opened yet isn't a safe that can't be opened.
           </Text>
         </Box>
       </Container>

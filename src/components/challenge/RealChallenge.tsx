@@ -1,0 +1,98 @@
+import React from 'react';
+import { Box, Button, Code, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
+import { CHALLENGE, REPORT_URL, REPO_URL } from '../../config/challenge';
+import { ESCROW_ADDRESS, explorerTx } from '../../config/network';
+import { useLockedEscrows } from '../../utils/escrowCheck';
+import { formatAdaAmount } from '../bounty/bountyItem';
+
+const Detail = ({ label, value }: { label: string; value: string }) => {
+  const { onCopy, hasCopied } = useClipboard(value);
+  return (
+    <Flex align="center" gap={3} py={3} borderTop="1px solid" borderColor="line">
+      <Box flex="1" minW={0}>
+        <Text fontSize="sm" color="muted">{label}</Text>
+        <Code bg="transparent" p={0} fontSize="13px" sx={{ overflowWrap: 'anywhere' }}>{value}</Code>
+      </Box>
+      <Button size="sm" variant="outline" flex="0 0 auto" onClick={onCopy} aria-label={`Copy ${label.toLowerCase()}`}>{hasCopied ? 'Copied' : 'Copy'}</Button>
+    </Flex>
+  );
+};
+
+const List = ({ title, bg, items }: { title: string; bg: string; items: React.ReactNode[] }) => (
+  <Box bg={bg} borderRadius="2xl" p={{ base: 5, md: 6 }}>
+    <Text fontFamily="heading" fontWeight={700} fontSize="xl" letterSpacing="-0.02em" mb={3}>{title}</Text>
+    <Stack as="ul" pl={5} spacing={2} lineHeight="1.5">{items.map((x, i) => <li key={i}>{x}</li>)}</Stack>
+  </Box>
+);
+
+/** The part that isn't a simulation: test ADA on Preprod, open to anyone's own transactions. */
+const RealChallenge = () => {
+  const locked = useLockedEscrows();
+  const open = !!CHALLENGE.lockTx;
+  const lock = locked?.get(CHALLENGE.lockTx);
+  // The chain decides what this says, not us.
+  const status = !open ? 'Opening soon'
+    : locked === null ? 'Could not reach the chain just now'
+    : lock ? `${formatAdaAmount(Number(lock.lovelace) / 1e6)} still in there`
+    : 'The safe is empty';
+
+  return (
+    <Box as="section" id="challenge" scrollMarginTop="110px" mt={{ base: 14, md: 20 }}>
+      <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={4}>Now break the real one</Heading>
+      <Text fontSize="lg" color="muted" maxW="60ch" mb={8}>
+        Everything above is practice. This is the same contract on Cardano's Preprod testnet with real test ADA inside. Write your own
+        transaction, take the ADA, and it's yours. If you find a hole, you've helped us fix it before anyone trusts it with real money.
+      </Text>
+
+      <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} mb={{ base: 5, md: 6 }}>
+        <Flex direction="column" justify="space-between" gap={8} bg="navy" color="white" borderRadius="2xl" p={{ base: 6, md: 8 }}>
+          <Box role="status">
+            <Text opacity={0.8} mb={1}>{open ? 'In the safe right now' : 'The challenge'}</Text>
+            <Skeleton isLoaded={!open || locked !== undefined} startColor="whiteAlpha.200" endColor="whiteAlpha.400" borderRadius="lg">
+              <Text fontFamily="heading" fontWeight={900} fontSize={{ base: '3xl', md: '5xl' }} lineHeight="1.05" letterSpacing="-0.03em">{status}</Text>
+            </Skeleton>
+            {lock?.deadline && <Text opacity={0.8} mt={3}>Open until {new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, when the poster can take it back.</Text>}
+          </Box>
+          <Flex gap={3} flexWrap="wrap">
+            <Button as="a" href={REPORT_URL} target="_blank" rel="noreferrer" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>I found a way in</Button>
+            {open && <Button as="a" href={explorerTx(CHALLENGE.lockTx)} target="_blank" rel="noreferrer" size="lg" variant="outline" bg="transparent" color="white" borderColor="whiteAlpha.500" _hover={{ borderColor: 'white' }}>See it on-chain</Button>}
+          </Flex>
+        </Flex>
+
+        <Box bg="white" borderRadius="2xl" p={{ base: 6, md: 8 }}>
+          <Text fontFamily="heading" fontWeight={700} fontSize="xl" letterSpacing="-0.02em" mb={2}>What you need</Text>
+          <Text color="muted" mb={4}>
+            <Link href={`${REPO_URL}/blob/main/bounty/bounty/validators/escrow.ak`} isExternal textDecoration="underline">Read the contract</Link>: it's one short file.
+            To try ideas offline first, clone <Link href={REPO_URL} isExternal textDecoration="underline">the repo</Link> and add yours to <Code>scripts/test-escrow.mjs</Code>.
+          </Text>
+          <Detail label="Contract address (Preprod)" value={ESCROW_ADDRESS} />
+          {open && <Detail label="Transaction that locked the ADA" value={CHALLENGE.lockTx} />}
+          {lock?.creator && <Detail label="Poster's key hash" value={lock.creator} />}
+        </Box>
+      </SimpleGrid>
+
+      <SimpleGrid columns={{ base: 1, md: 3 }} spacing={{ base: 5, md: 6 }}>
+        <List title="What counts" bg="mint" items={[
+          'Taking the ADA without the poster signing.',
+          'Making the ADA impossible to award or refund.',
+          'Getting a payout past the rules, such as paying the winner less than the full reward.',
+          'A flaw you can explain, even if you never moved the ADA.',
+        ]} />
+        <List title="What doesn't" bg="blush" items={[
+          "Attacking the website, database or anyone's account. Please leave those alone.",
+          "Going after the poster's wallet or keys, or tricking people.",
+          "Taking ADA from anyone else's bounty. Only the transaction above is fair game.",
+          'A poster awarding a second wallet of their own. We know about that one.',
+        ]} />
+        <List title="What happens next" bg="sky" items={[
+          'Tell us privately with the button above, so we can fix it first.',
+          'We fix the contract and add your attack to its tests.',
+          'You get the credit by name, if you want it, and you keep the test ADA.',
+          "Test ADA has no cash value, so there's no money prize.",
+        ]} />
+      </SimpleGrid>
+    </Box>
+  );
+};
+
+export default RealChallenge;

@@ -247,6 +247,7 @@ const HomePage = () => {
     <HStack spacing={3} justify="center" flexWrap="wrap">
       <Button as={RouterLink} to="/bounties" size="lg">Browse bounties</Button>
       <Button as={RouterLink} to="/post-bounty" size="lg" variant="outline">Post a bounty</Button>
+      <Button as={RouterLink} to="/try-to-break-it" size="lg" bg="sun" color="navy" _hover={{ bg: 'navy', color: 'white' }}>Break our escrow</Button>
     </HStack>
   );
 
@@ -343,7 +344,7 @@ const HomePage = () => {
         </SimpleGrid>
         <Flex mt={10} gap={4} align="center" flexWrap="wrap">
           <Button as={RouterLink} to="/try-to-break-it" size="lg">Try to break it</Button>
-          <Text color="muted">Play the thief against the real contract. No wallet, no real ADA.</Text>
+          <Text color="muted">Practise in your browser, then go for the real test ADA.</Text>
         </Flex>
       </Container>
 
