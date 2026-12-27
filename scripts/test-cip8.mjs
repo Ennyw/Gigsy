@@ -21,7 +21,8 @@ function makeWallet(networkId = 0) {
     CML.Credential.new_pub_key(stakeSk.to_public().hash()),
   ).to_address();
   const enterprise = CML.EnterpriseAddress.new(networkId, CML.Credential.new_pub_key(keyHash)).to_address();
-  return { skBech32: sk.to_bech32(), baseHex: base.to_hex(), enterpriseHex: enterprise.to_hex() };
+  const reward = CML.RewardAddress.new(networkId, CML.Credential.new_pub_key(stakeSk.to_public().hash())).to_address();
+  return { skBech32: sk.to_bech32(), stakeBech32: stakeSk.to_bech32(), rewardHex: reward.to_hex(), baseHex: base.to_hex(), enterpriseHex: enterprise.to_hex() };
 }
 
 const message = 'Gigsy sign-in\nNonce: abc123';
@@ -38,11 +39,18 @@ async function check(addressHex, signed, overrides = {}) {
   });
 }
 
-test('accepts a Lucid signData signature from a base address', async () => {
+test('accepts the stake key, on the stake address or the base address', async () => {
   const w = makeWallet();
-  const signed = signData(w.baseHex, hex(message), w.skBech32);
-  const res = await check(w.baseHex, signed);
-  assert.equal(res.ok, true, res.reason);
+  for (const h of [w.rewardHex, w.baseHex]) {
+    const res = await check(h, signData(h, hex(message), w.stakeBech32));
+    assert.equal(res.ok, true, res.reason);
+  }
+});
+
+test('a payment key does not prove the stake account behind a base address', async () => {
+  const w = makeWallet();
+  const res = await check(w.baseHex, signData(w.baseHex, hex(message), w.skBech32));
+  assert.deepEqual(res, { ok: false, reason: 'Key does not own this account' });
 });
 
 test('accepts an enterprise address', async () => {
@@ -73,12 +81,12 @@ test('rejects a key that does not own the signed address', async () => {
   // Attacker signs with their key but puts the victim's address in the header.
   const signed = signData(victim.baseHex, hex(message), attacker.skBech32);
   const res = await check(victim.baseHex, signed);
-  assert.deepEqual(res, { ok: false, reason: 'Key does not own this address' });
+  assert.deepEqual(res, { ok: false, reason: 'Key does not own this account' });
 });
 
 test('rejects a tampered signature', async () => {
   const w = makeWallet();
-  const signed = signData(w.baseHex, hex(message), w.skBech32);
+  const signed = signData(w.baseHex, hex(message), w.stakeBech32);
   const bytes = hexToBytes(signed.signature);
   bytes[bytes.length - 1] ^= 0x01; // flip a bit in the Ed25519 signature
   const res = await check(w.baseHex, { ...signed, signature: bytesToHex(bytes) });
@@ -129,15 +137,15 @@ test('walletIdentity of a base address is its stake address', () => {
 
 test('mainnet mode accepts a mainnet address and rejects a testnet one', async () => {
   const main = makeWallet(1);
-  const ok = await check(main.baseHex, signData(main.baseHex, hex(message), main.skBech32), { networkId: 1 });
+  const ok = await check(main.baseHex, signData(main.baseHex, hex(message), main.stakeBech32), { networkId: 1 });
   assert.equal(ok.ok, true, ok.reason);
   const test_ = makeWallet(0);
-  const bad = await check(test_.baseHex, signData(test_.baseHex, hex(message), test_.skBech32), { networkId: 1 });
+  const bad = await check(test_.baseHex, signData(test_.baseHex, hex(message), test_.stakeBech32), { networkId: 1 });
   assert.deepEqual(bad, { ok: false, reason: 'Only mainnet addresses are accepted' });
 });
 
 test('default (Preprod) mode rejects a mainnet address', async () => {
   const main = makeWallet(1);
-  const res = await check(main.baseHex, signData(main.baseHex, hex(message), main.skBech32));
+  const res = await check(main.baseHex, signData(main.baseHex, hex(message), main.stakeBech32));
   assert.deepEqual(res, { ok: false, reason: 'Only testnet (Preprod) addresses are accepted' });
 });

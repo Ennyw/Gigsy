@@ -72,3 +72,15 @@ export function walletIdentity(addr: Uint8Array): string {
   }
   return addressToBech32(addr);
 }
+
+/**
+ * The address to pay a signed-in wallet at. `payAddr` comes from the browser
+ * and is not signed, so it is only taken if it belongs to the same stake
+ * account that was. Returns null if it doesn't fit.
+ */
+export function payoutAddress(signed: Uint8Array, payAddr: Uint8Array | null): string | null {
+  const isReward = signed[0] >> 4 === 14;
+  if (!isReward) return addressToBech32(signed);
+  if (!payAddr || payAddr.length !== 57 || payAddr[0] >> 4 > 1) return null;
+  return walletIdentity(payAddr) === addressToBech32(signed) ? addressToBech32(payAddr) : null;
+}

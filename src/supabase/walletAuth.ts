@@ -39,13 +39,16 @@ async function signChallenge(walletName: string, action: Action): Promise<any> {
   }
 
   const used: string[] = await wallet.getUsedAddresses();
-  const addressHex = used[0] ?? (await wallet.getChangeAddress());
+  const payAddressHex = used[0] ?? (await wallet.getChangeAddress());
+  // Sign with the stake address: that key is what identifies the account. Wallets
+  // without one (a single enterprise address) sign with the address itself.
+  const addressHex = (await wallet.getRewardAddresses?.())?.[0] ?? payAddressHex;
   if (!addressHex) throw new Error('Could not read an address from the wallet.');
 
   const { nonce, message } = await callWalletAuth({ action: 'challenge' });
   const { signature, key } = await wallet.signData(addressHex, toHex(message));
 
-  return callWalletAuth({ action, nonce, addressHex, signature, key, walletName });
+  return callWalletAuth({ action, nonce, addressHex, signature, key, walletName, payAddressHex });
 }
 
 /** Sign in (creating the account on first use) with a Cardano wallet. */
