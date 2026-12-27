@@ -1,6 +1,7 @@
 // The "Make it cheaper" bot: judges /cheaper comments and keeps the board.
 // Run by .github/workflows/cheaper.yml.
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
 import { github, serve } from '../challenge/thread.mjs';
 import { ranked, read, write } from './board.mjs';
 import { ada, COMMAND, findHex, judgeApart } from './entry.mjs';
@@ -8,6 +9,10 @@ const { CHEAPER } = await import('../../src/config/challenge.ts');
 
 const DAILY = 5, OWNER = 'Ennyw'; // the owner can enter for fun, but isn't scored
 const NEEDED = 0.99; // a new record has to be at least 1% cheaper
+
+const idOf = (hex) => createHash('sha256').update(hex).digest('hex').slice(0, 12);
+// The contracts this repo tests the judge with are there for anyone to copy, so they don't count.
+const OURS = Object.values(JSON.parse(fs.readFileSync(new URL('./examples.json', import.meta.url), 'utf8'))).map(idOf);
 
 export const answerWith = (judge) => async (state, c) => {
   if (!COMMAND.test(c.body)) return null;
@@ -21,7 +26,8 @@ export const answerWith = (judge) => async (state, c) => {
     me.today++; state.players[login] = me;
     return me.today === DAILY + 1 ? `**${login}**, that's ${DAILY} entries today, which is the limit. Come back tomorrow, or keep testing with \`npm run cheaper\`.` : null;
   }
-  const id = createHash('sha256').update(hex).digest('hex').slice(0, 12);
+  const id = idOf(hex);
+  if (OURS.includes(id)) return `**${login}**, that's one of our own test contracts, so it can't score. It didn't use up one of your entries.`;
   if (state.used.includes(id)) return `**${login}**, that exact contract is already on the board. It didn't use up one of your entries.`;
 
   const v = await judge(hex);
