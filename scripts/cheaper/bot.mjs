@@ -7,7 +7,8 @@ import { ranked, read, write } from './board.mjs';
 import { ada, COMMAND, findHex, judgeApart } from './entry.mjs';
 const { CHEAPER } = await import('../../src/config/challenge.ts');
 
-const DAILY = 5;
+// Only there to stop spam. Nobody playing properly should ever meet it.
+export const DAILY = 50;
 const NEEDED = 0.99; // a new record has to be at least 1% cheaper
 
 const idOf = (hex) => createHash('sha256').update(hex).digest('hex').slice(0, 12);

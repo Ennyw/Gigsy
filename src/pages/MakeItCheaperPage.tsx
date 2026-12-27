@@ -116,7 +116,7 @@ const MakeItCheaperPage = () => {
               <li><b>Safe first.</b> It has to give the same answer as today's contract to more than 250 transactions. One wrong answer and it doesn't score.</li>
               <li><b>Then cheap.</b> The score is what it adds to the fee of an award. Refunds can't cost more than they do now.</li>
               <li><b>Beat the record by 1%</b> or more to take the crown. Everyone keeps their best score on the board.</li>
-              <li><b>Practise as much as you like</b> with <Code>npm run cheaper</Code>. It gives the same answer as the bot. You can post five entries a day.</li>
+              <li><b>Practise as much as you like</b> with <Code>npm run cheaper</Code>. It gives the same answer as the bot. Then enter as often as you like.</li>
               <li><b>Found a gap in the judge?</b> Say so on GitHub. That's worth credit too.</li>
               <li><b>It's for everyone.</b> Entries are public and open source, so any project can learn from them.</li>
               <li><b>There's no money prize,</b> and passing isn't a security audit, so don't use an entry with real ADA.</li>
