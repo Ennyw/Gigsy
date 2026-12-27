@@ -1,13 +1,12 @@
-// A private chain in the page, for trying to break the escrow (see TryToBreakItPage).
-// It runs the same compiled validator the site uses, in Lucid's emulator: nothing is
-// sent to Cardano, no wallet is needed and no real ADA is involved.
+// A practice chain for the tests. It tries every attack on this list against the real contract,
+// and against copies of it with one rule taken out (scripts/faulty.json).
 //
 // `RULES` says what we expect the contract to check. The verdict never comes from
 // there: `attempt` always builds the transaction and lets the validator decide.
 // scripts/test-escrow.mjs runs all 324 combinations and fails if the two disagree.
 import { Constr, Data, Emulator, Lucid, generateEmulatorAccount, paymentCredentialOf, validatorToAddress, type SpendingValidator, type UTxO } from '@lucid-evolution/lucid';
-import { addressToData, bountyDatum, escrowValidator, lockBountyFunds } from './escrow';
-import { NETWORK } from '../config/network';
+import { addressToData, bountyDatum, escrowValidator, lockBountyFunds } from '../src/utils/escrow';
+import { NETWORK } from '../src/config/network';
 
 export type Who = 'poster' | 'builder' | 'thief';
 export interface Attempt {
@@ -59,16 +58,6 @@ export const everyAttempt = (): Attempt[] => {
             for (const time of ['before', 'after', 'unstated'] as const) out.push({ move, signer, winner, paidTo, amount, time });
   return out;
 };
-
-/** The same attack in the form the bot on the challenge thread reads. */
-export const asComment = (a: Attempt, two = false) => [
-  '/attack',
-  `signs: ${a.signer}`,
-  `for: ${a.move === 'award' ? `award to ${a.winner}` : 'refund'}`,
-  `pays: ${a.paidTo} ${{ all: '100', short: '99.999999', half: '50' }[a.amount]}`,
-  `when: ${a.time}`,
-  `bounties: ${two ? 2 : 1}`,
-].join('\n');
 
 export interface Lab {
   /** `two` spends both practice bounties with the one payment. */

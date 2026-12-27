@@ -1,7 +1,7 @@
 // Decides whether a compiled contract does the same job as Gigsy's escrow, and what it costs.
 //
 // "The same job" means it gives the same answer as the real contract to every transaction
-// below: every attack the website can build, and a set of awkward ones aimed at the checks a
+// below: every simple attack there is (scripts/escrow-lab.ts), and a set of awkward ones aimed at the checks a
 // cheaper contract is tempted to drop. The cost is what the contract adds to the fee of an
 // award: its size and its running time, at Preprod's prices.
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import {
   mintingPolicyToId, paymentCredentialOf, validatorToAddress,
 } from '@lucid-evolution/lucid';
 const { addressToData, bountyDatum, escrowValidator } = await import('../../src/utils/escrow.ts');
-const { everyAttempt } = await import('../../src/utils/escrowLab.ts');
+const { everyAttempt } = await import('../escrow-lab.ts');
 
 const V3 = JSON.parse(fs.readFileSync(new URL('./v3-costs.json', import.meta.url), 'utf8'));
 const PARAMS = { ...PROTOCOL_PARAMETERS_DEFAULT, maxTxExMem: 16_500_000n, costModels: { ...PROTOCOL_PARAMETERS_DEFAULT.costModels, PlutusV3: Object.fromEntries(V3.map((v, i) => [i, v])) } };

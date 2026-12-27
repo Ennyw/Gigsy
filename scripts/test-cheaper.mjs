@@ -6,7 +6,7 @@ import { read } from './cheaper/board.mjs';
 import { run } from './cheaper/bot.mjs';
 const { CHEAPER } = await import('../src/config/challenge.ts');
 const { escrowValidator } = await import('../src/utils/escrow.ts');
-const { default: faulty } = await import('../src/bounty-contract/faulty.json');
+const { default: faulty } = await import('./faulty.json');
 // `lean` does the same job for less. Each `sneaky` one is cheaper to get wrong: see its name.
 const examples = JSON.parse(fs.readFileSync(new URL('./cheaper/examples.json', import.meta.url), 'utf8'));
 

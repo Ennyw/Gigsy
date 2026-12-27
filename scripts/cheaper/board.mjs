@@ -30,11 +30,11 @@ ${record ? `**The record is ${ada(record.award)}, ${less(record.award)} cheaper,
 your compiledCode, which is one long line of numbers and letters
 \`\`\`
 
-**With an AI agent:** [copy the prompt](${SITE}#agent) into Claude Code, Codex or similar.
+**With an AI agent:** [copy the prompt](${SITE}#start) into Claude Code, Codex or similar.
 
 ## How it's judged
 
-- **Safe:** it has to give the same answer as the real contract to more than 250 transactions, including every attack you can build in [the other challenge](https://gigsy-demo.vercel.app/try-to-break-it). One wrong answer and it doesn't score.
+- **Safe:** it has to give the same answer as the real contract to more than 250 transactions, from simple thefts to awkward edge cases. One wrong answer and it doesn't score.
 - **Cheap:** the score is what it adds to the fee of an award, from its size and running time at Preprod's prices. Refunds can't cost more than they do today.
 - **The record** has to be beaten by 1% or more. Everyone keeps their best score on the board.
 

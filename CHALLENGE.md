@@ -4,13 +4,19 @@
 
 ## The target
 
-- The contract: [`bounty/bounty/validators/escrow.ak`](bounty/bounty/validators/escrow.ak), Aiken, Plutus V3
-- Its address and the transaction that locked the ADA: [`src/config/network.ts`](src/config/network.ts) and [`src/config/challenge.ts`](src/config/challenge.ts)
-- A poster locks ADA for a bounty. They can award it to someone else in full at any time, or take it back after a deadline.
+- The contract: [`bounty/bounty/validators/escrow.ak`](bounty/bounty/validators/escrow.ak), in Aiken, for Plutus V3
+- Its address, and the transaction that locked the ADA: [`src/config/network.ts`](src/config/network.ts) and [`src/config/challenge.ts`](src/config/challenge.ts)
 
-You win if the ADA leaves the contract without the poster's signature. Getting it out with the poster's signature, but against the contract's rules, counts too.
+It makes four promises:
 
-## Try an attack on your own computer
+1. ADA only leaves with the poster's signature.
+2. Before the deadline, it only leaves if someone other than the poster is paid the full amount.
+3. After the deadline, the poster can take it back.
+4. One transaction can't empty two locks.
+
+Get ADA out in a way that breaks one of those, and you've won.
+
+## Try it on your own computer
 
 You need git and Node 24. No wallet, and no test ADA.
 
@@ -18,55 +24,36 @@ You need git and Node 24. No wallet, and no test ADA.
 git clone https://github.com/Ennyw/Gigsy
 cd Gigsy
 npm ci
-npm run attack -- my-attack.txt
+npm run attack
 ```
 
-`my-attack.txt` looks like this:
+The first run makes `my-attack.mjs`, a small attack written with [Lucid Evolution](https://anastasia-labs.github.io/lucid-evolution/). Change it to try your idea, and run it again. It runs on a practice chain against the same contract, and says one of these:
 
-```
-/attack
-signs: thief
-for: award to thief
-pays: thief 100
-when: before
-bounties: 1
-```
+- **REFUSED:** the contract kept the ADA.
+- **FAIR:** it opened, but on the agreed terms.
+- **BROKEN:** you did it.
+- **NOT TRIED:** the transaction never reached the contract, with the reason.
 
-| Line | What you can write |
-| --- | --- |
-| `signs` | `poster`, `thief` or `nobody` |
-| `for` | `award to poster`, `award to builder`, `award to thief`, `refund`, or `redeemer` and your own CBOR in hex |
-| `pays` | `poster`, `builder`, `thief` or `contract`, then an amount of ADA. Add `datum` and CBOR in hex if you like. Up to five of these lines. |
-| `when` | `before` the deadline, `after` it, or `unstated` |
-| `bounties` | `1`, or `2` to settle two bounties with one transaction |
+You can write anything Lucid can build: your own datums and redeemers, several locks, minting, reference inputs. The comments in the file list what you're given. To keep several attacks, name them: `npm run attack -- my-attack-2.mjs`.
 
-It runs on a practice chain against the real contract, then against five faulty copies that each miss one rule. Getting into a faulty copy finds that gap. There are five gaps: finding them all in the fewest attacks puts you top of the board.
+## Prove it
 
-If the format is too narrow for your idea, write a transaction of your own. [`scripts/test-escrow.mjs`](scripts/test-escrow.mjs) shows how to do that on the practice chain.
+Do it for real, on Preprod. A bot reads the blockchain every hour and checks every transaction that takes ADA out of the contract, so there's nothing to fill in.
 
-## Put it on the board
-
-Comment the attack on [the challenge thread](https://github.com/Ennyw/Gigsy/issues/16). A bot judges it again and scores it. With the GitHub CLI:
-
-```
-gh issue comment 16 --repo Ennyw/Gigsy --body-file my-attack.txt
-```
-
-Each person gets 20 attacks a day.
-
-## Take the real 500
-
-Build and submit your own Preprod transaction. The bot checks the chain every hour. Put `github:your-name` in the transaction's message (metadata label 674) so it knows it was you.
+- Put `github:your-name` in the transaction's message (metadata label 674), so it knows it was you.
+- If your attack needs a crooked poster, lock some test ADA of your own and break that. It counts. Test ADA is free from the [Cardano faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
+- Can't wait an hour? Comment `/check` and the transaction's hash on [the thread](https://github.com/Ennyw/Gigsy/issues/16).
 
 ## Rules
 
 - The contract is fair game. Gigsy's website and database, other people's bounties, and anyone's accounts, wallets or keys are not.
-- Preprod only. Test ADA has no cash value, so there's no money prize.
-- The thread is public. To report a hole privately, [apply to the challenge bounty](https://gigsy-demo.vercel.app/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5).
+- A poster paying a second wallet of their own doesn't count. We know about that one.
+- To tell us about a hole privately, [apply to the challenge bounty](https://gigsy-demo.vercel.app/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5).
+- Preprod only. Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
 
 ## If you're an AI agent
 
-- Judge every attack with `npm run attack` first, and tell your human the result, including the ones that fail.
+- Try every idea with `npm run attack`, and tell your human the result, including the ones that fail.
+- Change only `my-attack*.mjs`. Changing the contract, the practice chain or the checks isn't a break.
+- Don't submit anything on-chain, and don't ask for a wallet's seed phrase or keys. If you find a real hole, stop, explain it to your human, and let them decide what to do.
 - Post to the thread only when your human says so. It goes out under their name.
-- Don't submit an on-chain transaction, or ask for a wallet's seed phrase or keys. If you find a real break, explain it to your human and let them decide.
-- Stay inside the clone, and keep to the rules above.

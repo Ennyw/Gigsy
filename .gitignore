@@ -67,5 +67,5 @@ design/
 
 # Challenge entries
 /my-escrow/
-/my-attack.txt
+/my-attack*.mjs
 /my-entry.txt

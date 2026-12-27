@@ -1,74 +1,41 @@
-// The challenge thread: what its text says, and the scores hidden in it. The bot rewrites the
-// whole text each time, and the website reads the same scores (src/utils/challengeBoard.ts).
-import { GAPS } from './judge.mjs';
+// The "Break our escrow" thread: its text, and what the bot remembers, hidden at the end.
+// The website reads the same notes (src/utils/challengeBoard.ts).
+export const SITE = 'https://gigsy-demo.vercel.app';
+const REPO = 'https://github.com/Ennyw/Gigsy/blob/main';
 
-export const SITE = 'https://gigsy-demo.vercel.app/try-to-break-it';
-const SOURCE = 'https://github.com/Ennyw/Gigsy/blob/main/bounty/bounty/validators/escrow.ak';
-
-export const empty = () => ({ v: 1, seen: 0, since: null, players: {}, first: {}, breaks: [], over: null });
+export const empty = () => ({ v: 2, seen: 0, since: null, breaks: [], checked: [], over: null });
 export const read = (body) => {
   const m = /<!-- gigsy-scores (\{.*\}) -->/.exec(body ?? '');
-  return m ? { ...empty(), ...JSON.parse(m[1]) } : empty();
+  if (!m) return empty();
+  const { seen, since, breaks, checked, over } = { ...empty(), ...JSON.parse(m[1]) };
+  return { v: 2, seen, since, breaks, checked, over };
 };
-export const ranked = (s) => Object.entries(s.players)
-  .map(([login, p]) => ({ login, ...p }))
-  .sort((a, b) => b.gaps.length - a.gaps.length || a.n - b.n || a.at.localeCompare(b.at));
+export const nameOf = (b) => (b.by ? `[${b.by}](https://github.com/${b.by})` : 'Someone who has not said who they are');
 
-const link = (login) => `[${login}](https://github.com/${login})`;
-const total = Object.keys(GAPS).length;
+export const write = (s, lockTx) => `**500 test ADA** is locked in Gigsy's escrow contract on Cardano's Preprod testnet. Get it out without the poster's signature and it's yours.
 
-export const write = (s, lockTx) => {
-  // Keep the thread well under GitHub's size limit.
-  const top = ranked(s).slice(0, 300);
-  const kept = { ...s, players: Object.fromEntries(top.map(({ login, ...p }) => [login, p])) };
-  return `There's **500 test ADA** locked in Gigsy's escrow contract on Cardano's Preprod testnet. Take it out without the poster's signature and it's yours. ${s.over ? `**${s.over}**` : `[It's still in there.](https://preprod.cexplorer.io/tx/${lockTx})`}
+${s.over ? `**${s.over}**` : `[It's still in there.](https://preprod.cexplorer.io/tx/${lockTx})`}
 
-The contract is [one short file](${SOURCE}). You can also [play in your browser](${SITE}#safes), no account needed.
+## Start
 
-## Attack it from here
+- **Read the contract.** It's [one short file](${REPO}/bounty/bounty/validators/escrow.ak).
+- **Write an attack** and run it on your own computer against the same contract: \`npm run attack\`. [CHALLENGE.md](${REPO}/CHALLENGE.md) has the steps.
+- **With an AI agent:** [copy the prompt](${SITE}/break-our-escrow#start) into Claude Code, Codex or similar.
 
-Comment on this thread and a bot runs your attack against the real contract on a practice chain, then replies in about a minute.
+## Winning
 
-- **Easiest:** [pick the words on the website](${SITE}#attack) and it writes the comment for you.
-- **With an AI agent:** [copy the prompt](${SITE}#agent) into Claude Code, Codex or similar.
-- **By hand:** change the words below and paste it as a comment.
+Do it for real, on Preprod. A bot reads the blockchain every hour and checks every transaction that takes ADA out of the contract. If one breaks the contract's promises, it says so here and puts you on the wall of fame. There's nothing to fill in.
 
-\`\`\`
-/attack
-signs: thief
-for: award to thief
-pays: thief 100
-when: before
-bounties: 1
-\`\`\`
-
-| Line | What you can write |
-| --- | --- |
-| \`signs\` | \`poster\`, \`thief\` or \`nobody\` |
-| \`for\` | \`award to poster\`, \`award to builder\`, \`award to thief\`, \`refund\`, or \`redeemer\` and your own CBOR in hex |
-| \`pays\` | \`poster\`, \`builder\`, \`thief\` or \`contract\`, then an amount. Add \`datum\` and CBOR in hex if you like. Up to five of these lines. |
-| \`when\` | \`before\` the deadline, \`after\` it, or \`unstated\` |
-| \`bounties\` | \`1\`, or \`2\` to settle two bounties with one transaction |
-
-## How to score
-
-Your attack also runs against five faulty copies of the contract, each missing one rule. Get into one and you've found that gap. Find all ${total}, in as few attacks as you can.
-
-${top.length ? `| | Player | Gaps found | Attacks |\n| --- | --- | --- | --- |\n${top.slice(0, 25).map((p, i) => `| ${i + 1} | ${link(p.login)} | ${p.gaps.length} of ${total} | ${p.n} |`).join('\n')}` : 'Nobody has scored yet.'}
-
-**First to find each gap**
-
-${Object.entries(GAPS).map(([id, name]) => `- ${name}: ${s.first[id] ? link(s.first[id]) : 'still open'}`).join('\n')}
+- Put \`github:your-name\` in the transaction's message (metadata label 674), so it knows it was you.
+- If your attack needs a crooked poster, lock some test ADA of your own and break that. It counts.
+- Can't wait an hour? Comment \`/check\` and the transaction's hash.
 
 ## Wall of fame
 
-${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${b.by ? link(b.by) : 'Someone who has not said who they are'} ${b.kind === 'chain' ? 'took the real test ADA' : 'broke the real contract on the practice chain'} ([proof](${b.proof}))`).join('\n') : 'Nobody has broken the real contract yet. The first person to do it stays at the top.'}
+${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ' **took the 500**' : ''}. ${b.how} ([transaction](${b.proof}))`).join('\n') : 'Nobody has broken it yet. The first person to do it stays at the top.'}
 
-## Going for the real 500
+## Rules
 
-Write your own Preprod transaction. The bot checks the chain every hour and will notice by itself. Put \`github:your-name\` in the transaction's message (metadata label 674) and it will know it was you.
+The contract is fair game. The website, the database, other people's bounties, and anyone's accounts or keys are not. Talk about ideas here as much as you like. To tell us about a hole privately, [apply to the challenge bounty](${SITE}/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5). Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
 
-**Rules:** the contract is fair game. The website, the database, other people's bounties, and anyone's accounts or keys are not. Everything here is public, so if you'd rather report a hole privately, [apply to the challenge bounty](https://gigsy-demo.vercel.app/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5) instead. Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
-
-<!-- gigsy-scores ${JSON.stringify(kept)} -->`;
-};
+<!-- gigsy-scores ${JSON.stringify({ ...s, checked: s.checked.slice(-400) })} -->`;

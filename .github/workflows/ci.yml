@@ -31,7 +31,7 @@ jobs:
             echo "Run 'aiken build' in bounty/bounty and copy plutus.json into src/bounty-contract/."
             exit 1
           fi
-      - name: The faulty practice safes match the contract
+      - name: The faulty copies used in tests match the contract
         working-directory: .
         run: node scripts/build-faulty.mjs --check
 

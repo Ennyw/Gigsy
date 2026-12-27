@@ -42,6 +42,7 @@ const NAV_ITEMS = [
   { label: 'Projects', href: '/projects' },
   { label: 'Grants', href: '/grants' },
   { label: 'Hackathons', href: '/hackathons' },
+  { label: 'Challenges', href: '/challenges' },
 ];
 
 const POST_ITEMS = [

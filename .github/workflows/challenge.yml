@@ -1,7 +1,8 @@
 name: Challenge
 
-# Answers /attack comments on the challenge thread and checks whether the real lock has been
-# spent. Comments are read through the API as data: nothing from them reaches a shell.
+# Checks every transaction that takes ADA out of the contract on Preprod, every hour, or when
+# someone comments /check on the challenge thread. Comments are read through the API as data:
+# nothing from them reaches a shell.
 on:
   issue_comment:
     types: [created]
@@ -22,7 +23,7 @@ jobs:
   bot:
     if: >-
       github.repository == 'Ennyw/Gigsy' && (github.event_name != 'issue_comment' ||
-      (github.event.issue.number == 16 && github.event.comment.user.type != 'Bot' && contains(github.event.comment.body, '/attack')))
+      (github.event.issue.number == 16 && github.event.comment.user.type != 'Bot' && contains(github.event.comment.body, '/check')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
