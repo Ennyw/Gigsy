@@ -6,6 +6,7 @@ import { GREY, NAVY, SUN, clamp, mix, nudge, rise, smooth, useStageSize } from '
 import { CHEAPER, OWNER } from '../../config/challenge';
 import { ada, cheaperBy, type Effort } from '../../utils/cheaperBoard';
 
+const TODAY = 0.03, REWOUND = 0.075; // it opens on today's record, then rolls back to where the race starts
 const RACE = 0.68, PULLED_BACK = 0.84; // how far through the scroll the race ends, and the whole of it is in view
 const shown = (award: number) => Math.round(award / 100); // the four digits on the counter
 
@@ -39,7 +40,7 @@ export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread:
   const track = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), counter = useRef<HTMLDivElement>(null), caption = useRef<HTMLDivElement>(null), title = useRef<HTMLDivElement>(null);
   const reels = [useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null)];
   const size = useStageSize(stage);
-  const [who, setWho] = useState(-1); // the entry that has the record at this point in the race
+  const [who, setWho] = useState(-3); // the entry that has the record at this point in the race. -1 before anyone, -3 for the opening
   const [whole, setWhole] = useState(false); // the camera has pulled back
   const [on, setOn] = useState<number | null>(null);
   const small = size.w > 0 && size.w < 640, face = small ? 34 : 54;
@@ -83,13 +84,13 @@ export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread:
       if (Math.abs(p - aim) < 0.0002) p = aim;
       mouse.sx = mix(mouse.sx, mouse.x, 1 - Math.exp(-dt * 4)); mouse.sy = mix(mouse.sy, mouse.y, 1 - Math.exp(-dt * 4));
 
-      const t = clamp(p / RACE) * race.length, z = smooth((p - RACE) / (PULLED_BACK - RACE));
+      const t = clamp((p - REWOUND) / (RACE - REWOUND)) * race.length, z = smooth((p - RACE) / (PULLED_BACK - RACE));
       const at = Math.max(0, race.legs.findIndex((l) => t <= l.to)), leg = race.legs[at];
       const k = clamp((t - leg.from) / (leg.to - leg.from)), falling = leg.a0 !== leg.a1, eased = falling ? smooth(k) : k;
       const head = { x: mix(leg.x0, leg.x1, eased), a: mix(leg.a0, leg.a1, eased) };
 
       // The counter rolls exactly as far as the line has fallen
-      const digits = mix(shown(leg.a0), shown(leg.a1), eased);
+      const digits = mix(shown(race.last), mix(shown(leg.a0), shown(leg.a1), eased), smooth((p - TODAY) / (REWOUND - TODAY)));
       reels.forEach((r, i) => {
         const place = 10 ** (2 - i), under = digits % place, turn = i === 2 ? digits % 1 : Math.max(0, under - (place - 1));
         if (r.current) r.current.style.transform = `translate3d(0,${-(Math.floor(digits / place + 1e-9) % 10 + turn)}em,0)`;
@@ -100,7 +101,7 @@ export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread:
 
       const done = race.legs.filter((l) => l.a0 !== l.a1 && t >= mix(l.from, l.to, 0.55)).length;
       const records = race.efforts.map((e, i) => (e.record ? i : -1)).filter((i) => i >= 0);
-      const holder = done ? records[done - 1] : -1, back = p >= PULLED_BACK - 0.01;
+      const holder = done ? records[done - 1] : p < TODAY && race.leader ? -3 : -1, back = p >= PULLED_BACK - 0.01;
       if (holder !== last.who || back !== last.whole) {
         if (holder > last.who && last.who > -2) rings.push({ i: holder, age: 0 });
         last = { who: holder, whole: back }; setWho(holder); setWhole(back); if (!back) setOn(null);
@@ -229,7 +230,12 @@ export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread:
                 {line(<Flex align="center" gap={3}><Face login={holder.login} size={small ? 30 : 44} /><Text as="span" fontFamily="heading" fontWeight={900} fontSize={{ base: '2xl', md: '4xl' }} color="sun">{whole ? '♛ ' : ''}{holder.login}</Text>{holder.login === OWNER && <Text as="span" opacity={0.8}>(host)</Text>}</Flex>, `${who}${whole}`)}
                 {line(<Text fontSize={{ base: 'md', md: 'xl' }} opacity={0.9}>{whole ? `holds the record, ${cheaperBy(holder.award)} off. Get to ${ada(target)} to take it.` : `knocks ${(100 - (holder.award / prior) * 100).toFixed(0)}% off`}</Text>, `s${who}${whole}`, { mt: 1 })}
               </>
-            ) : line(<Text fontSize={{ base: 'lg', md: '2xl' }} fontWeight={600}>{race.older ? 'ADA for every payout. The race so far:' : 'ADA for every payout. Then people got involved.'}</Text>, 'start')}
+            ) : who === -3 && leader ? (
+              <>
+                {line(<Flex align="center" gap={3}><Face login={leader.login} size={small ? 30 : 44} /><Text as="span" fontFamily="heading" fontWeight={900} fontSize={{ base: '2xl', md: '4xl' }} color="sun">♛ {leader.login}</Text>{leader.login === OWNER && <Text as="span" opacity={0.8}>(host)</Text>}</Flex>, 'now')}
+                {line(<Text fontSize={{ base: 'md', md: 'xl' }} opacity={0.9}>{small ? 'holds the record, in ADA for every payout' : 'holds the record'}</Text>, 'how', { mt: 1 })}
+              </>
+            ) : line(<Text fontSize={{ base: 'lg', md: '2xl' }} fontWeight={600}>{race.older ? `was the record, ${race.efforts.length} entries ago.` : 'is what it cost at first. Then people got involved.'}</Text>, 'start')}
           </Box>
         </Box>
 

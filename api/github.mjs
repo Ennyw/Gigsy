@@ -12,8 +12,9 @@ export default async function handler(req, res) {
     const r = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'gigsy' }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error(String(r.status));
     const data = await r.json();
-    // Kept for a minute, and the last good answer is used while a new one is fetched, for up to a day.
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400');
+    // Kept for a minute, and the last good answer is used while a new one is fetched, but
+    // only for a few minutes: any longer and the first visitor after a quiet spell sees the wrong winner.
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=240');
     res.status(200).json(Array.isArray(data) ? data.map(slim) : slim(data));
   } catch (e) {
     res.setHeader('Cache-Control', 'no-store');
