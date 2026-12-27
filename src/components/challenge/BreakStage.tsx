@@ -22,7 +22,8 @@ export const BreakStage = ({ breaks: all, amount, until, contract, thread }: { b
   const title = useRef<HTMLDivElement>(null), number = useRef<HTMLDivElement>(null), caption = useRef<HTMLDivElement>(null);
   const size = useStageSize(stage), small = size.w > 0 && size.w < 640, face = small ? 38 : 58;
   const [now, setNow] = useState(-1); // -1 the start, 0 to 13 an attack, 100 and up someone trying, 200 and up them getting in, 999 the whole of it
-  const breaks = useMemo(() => all.slice(0, GAPS.length), [all]);
+  const room = small && size.h < 600 ? 2 : GAPS.length; // faces that fit around the shield
+  const breaks = useMemo(() => all.slice(0, room), [all, room]);
   const ring = useMemo(() => {
     const { w, h } = size;
     return small ? { x: w * 0.5, y: h * 0.69, r: Math.min(w * 0.25, h * 0.138) } : { x: w * 0.72, y: h * 0.54, r: Math.min(w * 0.16, h * 0.255) };
