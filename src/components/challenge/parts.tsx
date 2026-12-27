@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, Flex, Heading, Link, SimpleGrid, Text, useClipboard } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Link, SimpleGrid, Text, useClipboard, type TextProps } from '@chakra-ui/react';
 import { REPO_URL } from '../../config/challenge';
 
 /** Sets the tab's title, and goes to the section a link asked for once the page is there. */
@@ -7,6 +7,13 @@ export const useChallengePage = (title: string) => {
   useEffect(() => { document.title = `${title} | Gigsy`; return () => { document.title = 'Gigsy'; }; }, [title]);
   useEffect(() => { if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, []);
 };
+
+/** Said near the top of every challenge page, so nobody thinks they're competing for money. */
+export const NoRealMoney = (props: TextProps) => (
+  <Text display="inline-block" bg="blush" color="navy" fontWeight={600} borderRadius="2xl" px={5} py={3} {...props}>
+    Just for fun. This runs on Preprod, Cardano's test network, so there's no real money to win.
+  </Text>
+);
 
 export const Panel = ({ title, children, bg = 'white' }: { title: string; children: React.ReactNode; bg?: string }) => (
   <Box bg={bg} borderRadius="2xl" p={{ base: 6, md: 8 }}>

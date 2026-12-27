@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { BreakBoard } from '../components/challenge/boards';
-import { Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
+import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHALLENGE, REPO_URL } from '../config/challenge';
 import { ESCROW_ADDRESS, explorerTx } from '../config/network';
 import { useBreaks } from '../utils/challengeBoard';
@@ -59,9 +59,10 @@ const BreakOurEscrowPage = () => {
     <Box pb={24} overflowX="hidden">
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
         <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Break our escrow</Heading>
-        <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={{ base: 8, md: 10 }}>
-          This contract looks after the rewards on Gigsy. Get the ADA out without the poster's signature and it's yours.
+        <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
+          This contract looks after the rewards on Gigsy. Get the ADA out without the poster's signature and the top of the wall is yours.
         </Text>
+        <NoRealMoney mb={{ base: 8, md: 10 }} />
 
         <Flex bg="navy" color="white" borderRadius="2xl" p={{ base: 6, md: 9 }} mb={{ base: 4, md: 6 }} gap={6} align={{ md: 'flex-end' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
           <Box role="status">
@@ -69,7 +70,7 @@ const BreakOurEscrowPage = () => {
             <Skeleton isLoaded={locked !== undefined} startColor="whiteAlpha.200" endColor="whiteAlpha.400" borderRadius="lg">
               <Text fontFamily="heading" fontWeight={900} fontSize={{ base: '5xl', md: '8xl' }} lineHeight="1" letterSpacing="-0.03em">{status}</Text>
             </Skeleton>
-            {lock?.deadline && <Text opacity={0.8} mt={4}>Test ADA, on Cardano's Preprod testnet. Open until {new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</Text>}
+            {lock?.deadline && <Text opacity={0.8} mt={4}>Test ADA, not real money. Open until {new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</Text>}
           </Box>
           <Flex gap={3} flexWrap="wrap">
             <Button as="a" href="#start" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>Start</Button>

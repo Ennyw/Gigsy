@@ -40,7 +40,7 @@
   },
   "scripts": {
     "start": "react-app-rewired start",
-    "build": "react-app-rewired build",
+    "build": "react-app-rewired build && node scripts/link-cards.mjs",
     "test": "react-app-rewired test",
     "test:wallet-auth": "node --test scripts/test-cip8.mjs scripts/test-wallet-auth.mjs",
     "test:e2e-live": "node scripts/e2e-live.mjs",

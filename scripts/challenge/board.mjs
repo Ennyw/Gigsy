@@ -12,7 +12,9 @@ export const read = (body) => {
 };
 export const nameOf = (b) => (b.by ? `[${b.by}](https://github.com/${b.by})` : 'Someone who has not said who they are');
 
-export const write = (s, lockTx) => `**500 test ADA** is locked in Gigsy's escrow contract on Cardano's Preprod testnet. Get it out without the poster's signature and it's yours.
+export const write = (s, lockTx) => `**500 test ADA** is locked in Gigsy's escrow contract on Cardano's Preprod testnet. Get it out without the poster's signature and the top of the wall is yours.
+
+**This is just for fun.** Preprod is Cardano's test network, so there's no real money to win, only bragging rights.
 
 ${s.over ? `**${s.over}**` : `[It's still in there.](https://preprod.cexplorer.io/tx/${lockTx})`}
 
