@@ -45,7 +45,7 @@ export const StartHere = ({ prompt, commands, needs, guide }: { prompt: string; 
   const { onCopy, hasCopied, setValue } = useClipboard(text);
   useEffect(() => setValue(text), [text, setValue]);
   return (
-    <Box as="section" id="start" scrollMarginTop="110px" mt={{ base: 14, md: 20 }}>
+    <Box as="section" id="start" scrollMarginTop="190px" mt={{ base: 14, md: 20 }}>
       <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={6}>Start here</Heading>
       <Flex gap={3} mb={5} flexWrap="wrap" role="group" aria-label="How you want to work">
         <Button size="lg" variant={mine ? 'outline' : 'solid'} aria-pressed={!mine} onClick={() => setMine(false)}>Bring your AI</Button>

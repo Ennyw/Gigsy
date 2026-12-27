@@ -22,6 +22,8 @@ export const write = (s, today) => {
 
 This one, the contract Gigsy uses, adds **${ada(today)}** to the fee of every payout. Make it add less, without making it any less safe. It's all open source, so any project can learn from your entry.
 
+**Round 1 ends on Monday 28 December 2026 at 8pm UK time (3pm in New York).** Then the holes and savings people have found go into a better contract, and Round 2 starts on that one. Round 1's contract has a known hole, and entries have to behave exactly like it, so please don't use any of them for real.
+
 **This is just for fun.** Preprod is Cardano's test network, so there's no real money to win, only bragging rights.
 
 ${record ? `**The record is ${ada(record.award)}, ${less(record.award)} cheaper, held by ${link(record.login)}.**` : '**Nobody has beaten it yet, so the first safe entry that does takes the record.**'}
