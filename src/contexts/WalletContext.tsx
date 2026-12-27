@@ -8,6 +8,7 @@ import {
   lovelaceFromCborValue,
   lucidForWallet,
   SUPPORTED_WALLETS,
+  waitForWallet,
 } from '../utils/lucidEvolution';
 
 interface Wallet {
@@ -83,6 +84,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const connectToWallet = useCallback(async (name: string, quiet = false): Promise<string | null> => {
     setIsConnecting(true);
     try {
+      if (quiet) await waitForWallet(name);
       const { walletApi: api, address, balance } = await connectWallet(name);
       setWalletApi(api);
       setWalletAddress(address);
