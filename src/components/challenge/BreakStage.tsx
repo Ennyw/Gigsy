@@ -158,7 +158,7 @@ export const BreakStage = ({ breaks: all, amount, until, contract, thread }: { b
 
         <Flex position="absolute" zIndex={3} top={{ base: 5, md: 9 }} left={{ base: 4, md: 14 }} right={{ base: 4, md: 14 }} justify="space-between" align="flex-start" gap={6}>
           <Box ref={title}>
-            <Heading as="h1" color="white" fontSize={{ base: '3xl', md: '5xl' }}>Break the escrow</Heading>
+            <Heading as="h1" color="white" fontSize={{ base: 'min(8.2vw, 36px)', md: '5xl' }}>Break the escrow</Heading>
             <Text mt={3} maxW={{ md: '44ch', lg: '64ch' }} fontSize={{ base: 'sm', md: 'lg' }} opacity={0.85} display={{ base: 'none', md: size.h < 640 ? 'none' : 'block' }}>Escrow holds money between people who don't know each other. Find the holes here, with test ADA, before someone finds them with real money.</Text>
             <Text mt={{ base: 2, md: 3 }} fontSize={{ base: 'sm', md: 'md' }} color="#FFC2D4" fontWeight={600}>Just for fun. It's Cardano's test network, so there's no real money to win.</Text>
           </Box>
@@ -166,7 +166,7 @@ export const BreakStage = ({ breaks: all, amount, until, contract, thread }: { b
         </Flex>
 
         <Box position="absolute" zIndex={2} top={{ base: '22%', md: '30%' }} left={{ base: 4, md: 14 }} w={{ base: 'calc(100% - 32px)', md: '46%' }}>
-          <Box ref={number} role="status" fontFamily="heading" fontWeight={900} lineHeight="1" letterSpacing="-0.05em" whiteSpace="nowrap" fontSize={{ base: '22vw', md: 'min(15vw, 30vh)' }} transformOrigin="0 0" sx={{ willChange: 'transform' }}>{amount || 'Gone'}</Box>
+          <Box ref={number} role="status" fontFamily="heading" fontWeight={900} lineHeight="1" letterSpacing="-0.05em" whiteSpace="nowrap" fontSize={{ base: '20vw', md: 'min(12.6vw, 30vh)' }} transformOrigin="0 0" sx={{ willChange: 'transform' }}>{amount ? amount.toLocaleString('en-GB') : 'Gone'}</Box>
           <Box ref={caption} mt={{ base: 2, md: 4 }} minH="90px">
             {now === -1 && line(<Text fontSize={{ base: 'lg', md: '2xl' }} fontWeight={600}>{amount ? 'test ADA, behind one small contract.' : 'Someone got it out.'}</Text>, 'start')}
             {stopped && <>{line(big(STOPPED[now]), `a${now}`)}{line(<Text fontSize={{ base: 'md', md: 'xl' }} opacity={0.9}>Refused. That's {now + 1} of {STOPPED.length}.</Text>, `r${now}`, { mt: 1 })}</>}

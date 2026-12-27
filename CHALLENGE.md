@@ -2,7 +2,7 @@
 
 Escrow is a contract that holds money until everyone has done their part. Trades, marketplaces and bounties on Cardano all rely on it. So finding the holes here, with test ADA, helps anyone who builds one.
 
-500 test ADA is locked in a real one on Cardano's Preprod testnet: the contract [Gigsy](README.md) uses. Its owner invites you to take it. Everything here is open source, so any project can use what you find. This page is for people, and for the AI agents they bring.
+5,000 test ADA is locked in a real one on Cardano's Preprod testnet: the contract [Gigsy](README.md) uses. Its owner invites you to take it. Everything here is open source, so any project can use what you find. This page is for people, and for the AI agents they bring.
 
 ## The target
 
@@ -63,7 +63,7 @@ Rather just explain it? Comment `/how` and your explanation on the thread.
 
 - The contract is fair game. Gigsy's website and database, other people's bounties, and anyone's accounts, wallets or keys are not.
 - A poster paying a second wallet of their own doesn't count, and nor does paying a winner with their own ADA. Those two are known.
-- To report a hole privately, [apply to the challenge bounty](https://gigsy-demo.vercel.app/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5).
+- To report a hole privately, [apply to the challenge bounty](https://gigsy-demo.vercel.app/bounties/814a4f2a-af38-4db9-afcf-ebd31ba81ecd).
 - Preprod only. Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
 
 ## If you're an AI agent

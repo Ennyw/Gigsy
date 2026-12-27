@@ -104,7 +104,7 @@ const before = { body: issue.body, chain: { ...chain } };
 put(makeTx(6, { signer: poster, lockTx: CHALLENGE.lockTx })); await go();
 ok('the poster taking the prize back ends it, with no alarm', /nobody broke in/.test(last()) && !/@Ennyw/.test(last()) && /over/.test(notes().over), last());
 issue.body = before.body; chain = before.chain; put(makeTx(7, { lockTx: CHALLENGE.lockTx })); await go();
-ok('someone taking the prize goes to the top of the wall', /SAFE IS EMPTY/.test(last()) && notes().breaks[0].prize && notes().breaks.length === 3 && /took the 500/.test(issue.body), last());
+ok('someone taking the prize goes to the top of the wall', /SAFE IS EMPTY/.test(last()) && notes().breaks[0].prize && notes().breaks.length === 3 && /took the 5,000/.test(issue.body), last());
 
 // ---- Showing how it was done
 ok('a new break is waiting for the how', /Waiting for the how/.test(issue.body) && /show everyone how/.test(last()));
