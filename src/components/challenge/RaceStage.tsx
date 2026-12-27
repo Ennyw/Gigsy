@@ -213,7 +213,7 @@ export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread:
         <Flex position="absolute" zIndex={3} top={{ base: 5, md: 9 }} left={{ base: 4, md: 14 }} right={{ base: 4, md: 14 }} justify="space-between" align="flex-start" gap={6}>
           <Box ref={title}>
             <Heading as="h1" color="white" fontSize={{ base: '3xl', md: '5xl' }}>Make it cheaper</Heading>
-            <Text mt={3} maxW="44ch" fontSize={{ base: 'sm', md: 'lg' }} opacity={0.85} display={{ base: 'none', md: size.h < 640 ? 'none' : 'block' }}>Trades, marketplaces and bounties all rely on escrow. A smaller contract means lower fees for everyone who uses one.</Text>
+            <Text mt={3} maxW={{ md: '44ch', lg: '64ch' }} fontSize={{ base: 'sm', md: 'lg' }} opacity={0.85} display={{ base: 'none', md: size.h < 640 ? 'none' : 'block' }}>Trades, marketplaces and bounties all rely on escrow. A smaller contract means lower fees for everyone who uses one.</Text>
             <Text mt={{ base: 2, md: 3 }} fontSize={{ base: 'sm', md: 'md' }} color="#FFC2D4" fontWeight={600}>Just for fun. It's Cardano's test network, so there's no real money to win.</Text>
           </Box>
           <TakeIt as="a" href="#start" display={{ base: 'none', md: 'inline-flex' }} flex="0 0 auto">Take the crown</TakeIt>
