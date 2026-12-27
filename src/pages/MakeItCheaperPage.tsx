@@ -2,10 +2,10 @@ import React from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { CheaperBoard } from '../components/challenge/boards';
-import { PriceChart } from '../components/challenge/PriceChart';
-import { Face, NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
+import { PriceChart, TakeIt } from '../components/challenge/PriceChart';
+import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHEAPER, REPO_URL } from '../config/challenge';
-import { ada, cheaperBy, useCheaper } from '../utils/cheaperBoard';
+import { ada, useCheaper } from '../utils/cheaperBoard';
 
 const TODAY = CHEAPER.today, SIZE = 1193 * 44; // lovelace: what its bytes cost, and the rest is running it
 
@@ -56,7 +56,6 @@ const MakeItCheaperPage = () => {
   useChallengePage('Make it cheaper');
   const board = useCheaper();
   const open = !!CHEAPER.thread, thread = `${REPO_URL}/issues/${CHEAPER.thread}`;
-  const record = board?.records[board.records.length - 1];
   return (
     <Box pb={24} overflowX="hidden">
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
@@ -66,27 +65,22 @@ const MakeItCheaperPage = () => {
         </Text>
         <NoRealMoney mb={{ base: 8, md: 10 }} />
 
-        <Stack spacing={6} bg="white" borderRadius="2xl" p={{ base: 5, md: 8 }} mb={{ base: 4, md: 6 }}>
-          {record && (
-            <Flex align="center" gap={4} flexWrap="wrap">
-              <Text fontFamily="heading" fontWeight={900} fontSize={{ base: '4xl', md: '6xl' }} color="navy" lineHeight="1" letterSpacing="-0.03em">{ada(record.award)}</Text>
-              <Box>
-                <Flex align="center" gap={2}><Face login={record.login} size={24} /><Link href={record.url} isExternal fontWeight={700}>♛ {record.login}</Link></Flex>
-                <Text color="muted">holds the record, {cheaperBy(record.award)} cheaper than our contract</Text>
-              </Box>
-            </Flex>
-          )}
-          {board?.efforts.length ? <PriceChart efforts={board.efforts} height={340} /> : (
-            <>
+        <Box mb={{ base: 4, md: 6 }}>
+          {board?.efforts.length ? (
+            <PriceChart
+              efforts={board.efforts}
+              start={<Flex gap={3} flexWrap="wrap"><TakeIt as="a" href="#start">Take the crown</TakeIt><TakeIt as="a" href={thread} target="_blank" rel="noreferrer" bg="transparent" color="white" border="1px solid" borderColor="whiteAlpha.500" _hover={{ borderColor: 'white' }}>Post an entry</TakeIt></Flex>}
+            />
+          ) : (
+            <Stack spacing={6} bg="white" borderRadius="2xl" p={{ base: 5, md: 8 }}>
               <Bar label="Today's contract" value={TODAY} parts={[{ n: SIZE, bg: 'cardano', says: 'Size' }, { n: TODAY - SIZE, bg: 'sky', says: 'Time' }]} />
-              <Text color="muted">{open ? 'Nobody has beaten it yet. The first safe contract that does takes the record.' : 'This challenge opens soon.'}</Text>
-            </>
+              <Flex gap={3} flexWrap="wrap">
+                <Button as="a" href="#start" size="lg">Start</Button>
+                {open && <Button as="a" href={thread} target="_blank" rel="noreferrer" size="lg" variant="outline">Post an entry</Button>}
+              </Flex>
+            </Stack>
           )}
-          <Flex gap={3} flexWrap="wrap">
-            <Button as="a" href="#start" size="lg">Start</Button>
-            {open && <Button as="a" href={thread} target="_blank" rel="noreferrer" size="lg" variant="outline">Post an entry</Button>}
-          </Flex>
-        </Stack>
+        </Box>
 
         <Steps steps={[
           { title: 'Change it', body: 'Copy the contract and rewrite it to be smaller or quicker. Use Aiken, or anything that compiles to Plutus V3.' },

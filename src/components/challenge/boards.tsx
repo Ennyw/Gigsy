@@ -5,10 +5,10 @@ import { CHALLENGE, CHEAPER, OWNER, REPO_URL } from '../../config/challenge';
 import type { Break } from '../../utils/challengeBoard';
 import { ada, cheaperBy, type CheaperBoard as Board } from '../../utils/cheaperBoard';
 
-const Place = ({ n, children, note }: { n: number; children: React.ReactNode; note?: React.ReactNode }) => (
+const Place = ({ n, crown = n === 1, children, note }: { n: number; crown?: boolean; children: React.ReactNode; note?: React.ReactNode }) => (
   <Box as="li" py={3} borderTop={n > 1 ? '1px solid' : undefined} borderColor="line">
     <Flex align="center" gap={{ base: 3, md: 4 }}>
-      <Text fontFamily="heading" fontWeight={900} w="1.6em" flex="0 0 auto" aria-label={`Number ${n}`}>{n === 1 ? '♛' : n}</Text>
+      <Text fontFamily="heading" fontWeight={900} w="1.6em" flex="0 0 auto" aria-label={crown ? `Number ${n}, holds the record` : `Number ${n}`}>{crown ? '♛' : n}</Text>
       {children}
     </Flex>
     {note && <Text pl={{ base: '2.4em', md: '2.6em' }} mt={1}>{note}</Text>}
@@ -33,11 +33,11 @@ export const BreakBoard = ({ breaks }: { breaks: Break[] | null }) => !breaks ? 
   </Stack>
 ) : <Text fontSize="lg">Nobody has broken it yet, and <Link href={`${REPO_URL}/blob/main/CHALLENGE.md#what-weve-tried`} isExternal textDecoration="underline">we've tried 14 ways ourselves</Link>. The first person to do it goes at the top, and stays there.</Text>;
 
-/** Everyone's best contract, cheapest first. */
+/** Everyone's best contract, cheapest first. A record has to be beaten by 1%, so the crown isn't always at the top. */
 export const CheaperBoard = ({ board }: { board: Board | null }) => !board ? <Waiting thread={CHEAPER.thread} /> : board.entries.length ? (
   <Stack as="ol" listStyleType="none" spacing={0}>
     {board.entries.slice(0, 10).map((e, i) => (
-      <Place key={e.login} n={i + 1}>
+      <Place key={e.login} n={i + 1} crown={e.login === board.records[board.records.length - 1]?.login}>
         <Face login={e.login} />
         <Link href={e.url} isExternal flex="1" minW={0} noOfLines={1} fontWeight={600}>{e.login}{e.login === OWNER && <Text as="span" color="muted" fontWeight={400}> (us)</Text>}</Link>
         <Text fontWeight={600} whiteSpace="nowrap">{ada(e.award)}</Text>
