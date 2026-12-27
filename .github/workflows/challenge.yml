@@ -1,0 +1,37 @@
+name: Challenge
+
+# Answers /attack comments on the challenge thread and checks whether the real lock has been
+# spent. Comments are read through the API as data: nothing from them reaches a shell.
+on:
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# One at a time, so two runs can't overwrite each other's scores. Each run answers every
+# comment it hasn't seen, so a run that gets skipped here loses nothing.
+concurrency:
+  group: challenge
+
+jobs:
+  bot:
+    if: >-
+      github.repository == 'Ennyw/Gigsy' && (github.event_name != 'issue_comment' ||
+      (github.event.issue.number == 16 && github.event.comment.user.type != 'Bot' && contains(github.event.comment.body, '/attack')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/challenge/bot.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
