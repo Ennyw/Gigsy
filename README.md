@@ -5,9 +5,13 @@
 ![Network: Preprod](https://img.shields.io/badge/Cardano-Preprod%20testnet-0033AD)
 ![Contract: Aiken, Plutus V3](https://img.shields.io/badge/contract-Aiken%20%C2%B7%20Plutus%20V3-6C47FF)
 
-Gigsy is an open-source bounty board for Cardano. Teams post paid tasks, builders apply on the site, and the reward can be locked in an on-chain escrow before anyone starts, so the money is there when the work is done.
+Gigsy is open challenges on Cardano: break an escrow contract, make it cheaper, or set a challenge of your own. It's an open source project made for fun, not a business.
 
-**[Try the live demo](https://gigsy-demo.vercel.app)** (Preprod testnet, free test ADA) · **[Watch the 80-second narrated walkthrough](docs/demo.mp4)**
+**The bounty board is coming soon.** The [demo](https://gigsy-demo.vercel.app) is only challenges for now, while the escrow contract is put right: someone has [found a way round it](https://github.com/Ennyw/Gigsy/issues/16). The rest of this page is about the board, which is all still here. Set `CHALLENGES_ONLY` to `false` in [src/config/focus.ts](src/config/focus.ts) to run it yourself.
+
+On the board, teams post paid tasks, builders apply on the site, and the reward can be locked in an on-chain escrow before anyone starts, so the money is there when the work is done.
+
+**[Watch the 80-second walkthrough of the board](docs/demo.mp4)**
 
 [![Gigsy walkthrough: browsing the board, signing in with a wallet, applying for a bounty and posting one](docs/demo.gif)](docs/demo.mp4)
 

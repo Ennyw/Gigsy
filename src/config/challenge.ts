@@ -2,6 +2,8 @@
 
 /** "Break our escrow": test ADA in the real contract on Preprod. It's an ordinary bounty, so private reports come in as applications. */
 export const CHALLENGE = {
+  /** What was locked, in test ADA. Change it with lockTx and bounty when there's a new lock. */
+  ada: 500,
   lockTx: '10b38e2b52c940a29f18ef8bcc41e3ffc13c054a3c0d1fb87e8450a736cef251',
   bounty: '/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5',
   /** The poster's payment key hash, from the lock's datum. */

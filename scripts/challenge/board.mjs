@@ -17,9 +17,9 @@ export const nameOf = (b) => (b.by ? `[${b.by}](https://github.com/${b.by})` : '
 /** Where someone showed how they did it. The first rules didn't ask for that, so `asked` marks who we're waiting for. */
 const shown = (b) => (b.writeup ? ` **[How it was done](${b.writeup})**` : b.asked ? ' _Waiting for the how._' : '');
 
-export const write = (s, lockTx) => `Escrow is a contract that holds money until everyone has done their part. Trades, marketplaces and bounties on Cardano all rely on it. Find the holes here, with test ADA, before someone finds them with real money.
+export const write = (s, lockTx, ada) => `Escrow is a contract that holds money until everyone has done their part. Trades, marketplaces and bounties on Cardano all rely on it. Find the holes here, with test ADA, before someone finds them with real money.
 
-**500 test ADA** is locked in a real one, the contract Gigsy uses, on Cardano's Preprod testnet. Get it out without the poster's signature and the top of the wall is yours. It's all open source, so any project can use what you find.
+**${ada.toLocaleString('en-GB')} test ADA** is locked in a real one, the contract Gigsy uses, on Cardano's Preprod testnet. Get it out without the poster's signature and the top of the wall is yours. It's all open source, so any project can use what you find.
 
 **This is just for fun.** Preprod is Cardano's test network, so there's no real money to win, only bragging rights.
 
@@ -42,7 +42,7 @@ Do it for real, on Preprod. A bot reads the blockchain every hour and checks eve
 
 ## Wall of fame
 
-${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ' **took the 500**' : ''}. ${b.how} ([transaction](${b.proof}))${shown(b)}`).join('\n') : 'Nobody has broken it yet, and [plenty has been tried](https://github.com/Ennyw/Gigsy/blob/main/CHALLENGE.md#whats-been-tried). The first person to do it stays at the top.'}
+${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ` **took the ${ada.toLocaleString('en-GB')}**` : ''}. ${b.how} ([transaction](${b.proof}))${shown(b)}`).join('\n') : 'Nobody has broken it yet, and [plenty has been tried](https://github.com/Ennyw/Gigsy/blob/main/CHALLENGE.md#whats-been-tried). The first person to do it stays at the top.'}
 
 ## Rules
 

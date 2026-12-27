@@ -27,7 +27,7 @@ export const BreakBoard = ({ breaks }: { breaks: Break[] | null }) => !breaks ? 
       <Place key={b.proof} n={i + 1} note={<>{b.how} <Link href={b.proof} isExternal textDecoration="underline">See the transaction</Link>{b.writeup ? <> or <Link href={b.writeup} isExternal textDecoration="underline">how it was done</Link></> : b.asked && <Text as="span" color="muted">. Waiting for the how.</Text>}</>}>
         {b.by && <Face login={b.by} />}
         {b.by ? <Link href={`https://github.com/${b.by}`} isExternal flex="1" minW={0} noOfLines={1} fontWeight={600}>{b.by}</Link> : <Text flex="1" fontWeight={600}>Someone who hasn't said who they are</Text>}
-        {b.prize && <Text fontWeight={600} whiteSpace="nowrap">Took the 500 ₳</Text>}
+        {b.prize && <Text fontWeight={600} whiteSpace="nowrap">Took the {CHALLENGE.ada.toLocaleString('en-GB')} ₳</Text>}
       </Place>
     ))}
   </Stack>
