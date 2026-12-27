@@ -67,6 +67,8 @@ npm start                    # http://localhost:3000
    - `parse-cv` is optional.
 3. Optional: `node scripts/seed.mjs` fills the board with made-up teams and posts. `node scripts/seed.mjs --clean` removes them.
 
+The live demo deploys itself from `main` ([`vercel.json`](vercel.json)). To host your own copy, change the Supabase URL and publishable key there.
+
 ### Get test ADA
 
 Install a Cardano wallet extension (Lace, Eternl or Vespr) and switch it to **Preprod**. Then get test ADA from the [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
