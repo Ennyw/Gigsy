@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Button, Container, Flex, Heading, Link, SimpleGrid, Skeleton, Text } from '@chakra-ui/react';
+import { Box, Button, Container, Flex, Heading, SimpleGrid, Skeleton, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { BreakBoard, CheaperBoard } from '../components/challenge/boards';
 import { Panel, useChallengePage } from '../components/challenge/parts';
@@ -55,9 +55,15 @@ const ChallengesPage = () => {
             <Panel title="Make it cheaper"><CheaperBoard board={board} /></Panel>
           </SimpleGrid>
         </Box>
-        <Text mt={10} color="muted" maxW="70ch">
-          Everything runs on Cardano's Preprod testnet or your own computer, so it costs nothing and there's no money prize. Got an idea for the next one?{' '}
-          <Link href={`${REPO_URL}/issues/new?template=idea.yml`} isExternal textDecoration="underline">Suggest a challenge</Link>.
+        <Flex mt={{ base: 5, md: 6 }} bg="mint" borderRadius="2xl" p={{ base: 6, md: 9 }} gap={6} align={{ md: 'center' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
+          <Box>
+            <Heading as="h2" fontSize={{ base: '2xl', md: '4xl' }} color="navy" mb={3}>Post your own challenge</Heading>
+            <Text fontSize="lg" lineHeight="1.5" maxW="54ch">We're working on it. You'll be able to set a challenge, lock a reward and let people compete for it. Gigsy is open source, so you can help build it too.</Text>
+          </Box>
+          <Button as="a" href={`${REPO_URL}/issues/new?template=idea.yml`} target="_blank" rel="noreferrer" size="lg" flex="0 0 auto">Suggest a challenge</Button>
+        </Flex>
+        <Text mt={8} color="muted" maxW="70ch">
+          Everything runs on Cardano's Preprod testnet or your own computer, so it costs nothing and there's no money prize.
         </Text>
       </Container>
     </Box>
