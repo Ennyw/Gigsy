@@ -1,13 +1,14 @@
 name: Challenge
 
-# Checks every transaction that takes ADA out of the contract on Preprod, every hour, or when
-# someone comments /check on the challenge thread. Comments are read through the API as data:
+# Checks every transaction that takes ADA out of the contract on Preprod, at least every hour, and
+# whenever someone comments on the challenge thread. GitHub can be late with a schedule, or skip a
+# run, so it's asked twice an hour. Comments are read through the API as data:
 # nothing from them reaches a shell.
 on:
   issue_comment:
     types: [created]
   schedule:
-    - cron: '23 * * * *'
+    - cron: '11,41 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,7 +24,7 @@ jobs:
   bot:
     if: >-
       github.repository == 'Ennyw/Gigsy' && (github.event_name != 'issue_comment' ||
-      (github.event.issue.number == 16 && github.event.comment.user.type != 'Bot' && contains(github.event.comment.body, '/check')))
+      (github.event.issue.number == 16 && github.event.comment.user.type != 'Bot'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
