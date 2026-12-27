@@ -4,7 +4,7 @@ import { Navigate } from 'react-router-dom';
 import CVSection from '../components/CVSection';
 import WalletConnect from '../components/WalletConnect';
 import GitHubLink from '../components/profile/GitHubLink';
-import ProfileView from '../components/profile/ProfileView';
+import ProfileView, { Section } from '../components/profile/ProfileView';
 import { shrink } from '../components/profile/pictures';
 import { useAuth } from '../contexts/AuthContext';
 import type { Profile } from '../supabase/profiles';
@@ -44,21 +44,19 @@ const ProfilePage = () => {
   const github = login ?? userProfile.github_login ?? null;
   return (
     <ProfileView profile={userProfile} login={github} edit={{ save, picture, busy, github: <GitHubLink onLogin={setLogin} /> }}>
-      <Box as="section" mt={{ base: 14, md: 20 }}>
-        <Heading as="h2" fontSize={{ base: '3xl', md: '5xl' }} mb={2}>Only you see this</Heading>
-        <Text color="muted" fontSize="lg" mb={8}>Your wallet, for getting paid, and your CV.</Text>
-        <Flex gap={6} direction={{ base: 'column', lg: 'row' }} align="stretch">
-          <Box bg="white" borderRadius="2xl" p={{ base: 6, md: 8 }} flex="1" minW={0}><Heading as="h3" fontSize="2xl" mb={5}>Wallet</Heading><WalletConnect buttonText="Connect a wallet" /></Box>
-          <Flex bg="white" borderRadius="2xl" p={{ base: 6, md: 8 }} flex="1" minW={0} direction="column" align="flex-start">
-            <Heading as="h3" fontSize="2xl" mb={3}>CV</Heading>
-            <Text mb={5}>{userProfile.cv_file_name || userProfile.cv_content ? 'You have one saved.' : "You haven't added one. You don't need it for challenges."}</Text>
-            <Button variant="outline" mt="auto" aria-expanded={cv} onClick={() => setCv(!cv)}>{cv ? 'Close' : userProfile.cv_file_name || userProfile.cv_content ? 'Open your CV' : 'Add a CV'}</Button>
+      <Section title="Only you see this">
+        <Flex gap={5} direction={{ base: 'column', md: 'row' }} align="stretch">
+          <Box flex="1.3" minW={0}><WalletConnect buttonText="Connect a wallet" /></Box>
+          <Flex bg="white" borderRadius="xl" p={5} flex="1" minW={0} direction="column" align="flex-start">
+            <Heading as="h3" fontSize="lg" mb={2}>CV</Heading>
+            <Text fontSize="sm" mb={3}>{userProfile.cv_file_name || userProfile.cv_content ? 'You have one saved.' : "You haven't added one. You don't need it for challenges."}</Text>
+            <Button variant="outline" size="sm" mt="auto" aria-expanded={cv} onClick={() => setCv(!cv)}>{cv ? 'Close' : userProfile.cv_file_name || userProfile.cv_content ? 'Open your CV' : 'Add a CV'}</Button>
           </Flex>
         </Flex>
         <Collapse in={cv} unmountOnExit><Box bg="white" borderRadius="2xl" p={{ base: 4, md: 8 }} mt={6}>
           <CVSection profile={userProfile} isEditing onUpdateProfile={async (u) => { const { error } = await updateUserProfile(u) as { error: unknown }; if (error) throw error; }} />
         </Box></Collapse>
-      </Box>
+      </Section>
     </ProfileView>
   );
 };
