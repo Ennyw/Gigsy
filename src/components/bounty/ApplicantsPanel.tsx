@@ -18,7 +18,6 @@ import {
   setApplicationStatus,
   STATUS_LABEL,
 } from '../../supabase/applications';
-import { awardBounty } from '../../utils/escrow';
 import { ADDRESS_PREFIX, explorerTx } from '../../config/network';
 import { formatDate } from '../listing/ListingPage';
 
@@ -70,6 +69,7 @@ const ApplicantsPanel = ({ bounty, escrowed, rewardLabel, onClosed }: {
       let txHash: string | undefined;
       if (escrowed) {
         if (!walletAddress) throw new Error('Connect the wallet you locked the reward with.');
+        const { awardBounty } = await import('../../utils/escrow');
         txHash = await awardBounty(await getLucid(), walletAddress, bounty.contract_tx_hash!, payTo);
       }
       await setApplicationStatus(a.id, 'awarded');

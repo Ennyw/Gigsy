@@ -99,7 +99,6 @@ import ProfileSkeleton from '../components/ProfileSkeleton';
 import { getProfileFromCache } from '../supabase/profiles';
 import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateBounty } from '../supabase/content';
 import ContractBadge from '../components/ContractBadge';
-import { awardBounty, refundBounty } from '../utils/escrow';
 import CVSection from '../components/CVSection';
 import { NETWORK, ADDRESS_PREFIX } from '../config/network';
 
@@ -750,6 +749,7 @@ const ProfilePage: React.FC = () => {
     try {
       setCancellingBounty(bounty.id);
       const lucid = await getLucid();
+      const { awardBounty, refundBounty } = await import('../utils/escrow');
       const txHash =
         action === 'award'
           ? await awardBounty(lucid, walletAddress, bounty.contract_tx_hash, winnerAddress.trim())

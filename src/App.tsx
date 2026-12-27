@@ -1,6 +1,6 @@
 // Remove WASM loader imports - let Lucid Evolution handle WASM internally
 import React, { Suspense, lazy } from 'react';
-import { Box, ChakraProvider } from '@chakra-ui/react';
+import { Center, ChakraProvider, Spinner } from '@chakra-ui/react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { WalletProvider } from './contexts/WalletContext';
@@ -57,7 +57,7 @@ function App() {
               <Route path="/post-project" element={<PostProjectPage />} />
               <Route path="/post-grant" element={<PostGrantPage />} />
               <Route path="/post-hackathon" element={<PostHackathonPage />} />
-              <Route path="/try-to-break-it" element={<Suspense fallback={<Box minH="80vh" />}><TryToBreakItPage /></Suspense>} />
+              <Route path="/try-to-break-it" element={<Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading the contract" /></Center>}><TryToBreakItPage /></Suspense>} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <Footer />

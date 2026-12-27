@@ -119,7 +119,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const refreshBalance = async () => {
     if (!walletApi) return walletBalance;
     try {
-      const balance = lovelaceFromCborValue(await walletApi.getBalance());
+      const balance = await lovelaceFromCborValue(await walletApi.getBalance());
       setWalletBalance(balance);
       return balance;
     } catch {

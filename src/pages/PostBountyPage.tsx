@@ -19,7 +19,6 @@ import {
 } from 'react-icons/fi';
 import { useWallet } from '../contexts/WalletContext';
 
-import { lockBountyFunds, bountyDeadlineMs } from '../utils/escrow';
 
 // Define categories and bounty types
 const categories = [
@@ -209,6 +208,7 @@ const PostBountyPage: React.FC = () => {
 
     let lock;
     try {
+      const { lockBountyFunds, bountyDeadlineMs } = await import('../utils/escrow');
       lock = await lockBountyFunds(await getLucid(), walletAddress, amount, bountyDeadlineMs(bountyData.deadline));
     } catch (error) {
       await deleteBounty(draft.id);
