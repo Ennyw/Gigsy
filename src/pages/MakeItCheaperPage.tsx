@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
+import { CheaperBoard } from '../components/challenge/boards';
 import { Face, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHEAPER, REPO_URL } from '../config/challenge';
 import { ada, cheaperBy, useCheaper } from '../utils/cheaperBoard';
@@ -84,19 +85,7 @@ const MakeItCheaperPage = () => {
 
         <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} mt={{ base: 14, md: 20 }} alignItems="start">
           <Panel title="Leaderboard">
-            {board?.entries.length ? (
-              <Stack as="ol" listStyleType="none" spacing={0}>
-                {board.entries.slice(0, 10).map((e, i) => (
-                  <Flex as="li" key={e.login} align="center" gap={4} py={2.5} borderTop={i ? '1px solid' : undefined} borderColor="line">
-                    <Text fontFamily="heading" fontWeight={900} w="1.6em">{i ? i + 1 : '♛'}</Text>
-                    <Face login={e.login} />
-                    <Link href={e.url} isExternal flex="1" minW={0} noOfLines={1}>{e.login}</Link>
-                    <Text fontWeight={600} whiteSpace="nowrap">{ada(e.award)}</Text>
-                    <Text color="muted" fontSize="sm" w="4em" textAlign="right">{cheaperBy(e.award)}</Text>
-                  </Flex>
-                ))}
-              </Stack>
-            ) : <Text color="muted">Nobody is on it yet, so first place is free.</Text>}
+            <CheaperBoard board={board} />
           </Panel>
           <Panel title="The rules">
             <Stack as="ul" pl={5} spacing={3} lineHeight="1.55">
