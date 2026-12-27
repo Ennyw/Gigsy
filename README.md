@@ -13,6 +13,8 @@ Gigsy is an open-source bounty board for Cardano. Teams post paid tasks, builder
 
 It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
+**[Break our escrow](https://gigsy-demo.vercel.app/try-to-break-it)**: 500 test ADA is locked in the contract, and it's yours if you can take it. Play in the browser, attack from GitHub, or bring your AI agent. See [CHALLENGE.md](CHALLENGE.md).
+
 ## Status
 
 Gigsy is a working prototype, and contributions are welcome: see [Contributing](#contributing) and the [issues labelled good first issue](https://github.com/Ennyw/Gigsy/labels/good%20first%20issue). The escrow contract is tested but **has not been audited**, so use it on testnet, and get an audit before anyone locks real ADA with it. See [SECURITY.md](SECURITY.md).

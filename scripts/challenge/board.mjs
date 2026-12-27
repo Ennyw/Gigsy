@@ -23,11 +23,15 @@ export const write = (s, lockTx) => {
   const kept = { ...s, players: Object.fromEntries(top.map(({ login, ...p }) => [login, p])) };
   return `There's **500 test ADA** locked in Gigsy's escrow contract on Cardano's Preprod testnet. Take it out without the poster's signature and it's yours. ${s.over ? `**${s.over}**` : `[It's still in there.](https://preprod.cexplorer.io/tx/${lockTx})`}
 
-The contract is [one short file](${SOURCE}). You can also [play in your browser](${SITE}).
+The contract is [one short file](${SOURCE}). You can also [play in your browser](${SITE}#safes), no account needed.
 
 ## Attack it from here
 
 Comment on this thread and a bot runs your attack against the real contract on a practice chain, then replies in about a minute.
+
+- **Easiest:** [pick the words on the website](${SITE}#attack) and it writes the comment for you.
+- **With an AI agent:** [copy the prompt](${SITE}#agent) into Claude Code, Codex or similar.
+- **By hand:** change the words below and paste it as a comment.
 
 \`\`\`
 /attack

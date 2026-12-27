@@ -110,7 +110,9 @@ export const run = async ({ gh, koios, number }) => {
   // The chain API being down is not worth an email: the next run tries again.
   const news = await watch(state, koios).catch((e) => { console.log(`::warning::Could not check the chain: ${String(e?.message ?? e).slice(0, 200)}`); return null; });
   if (news) await gh('POST', `${thread}/comments`, { body: news });
-  if (news || handled) await save();
+  // Also save when only the wording in board.mjs has changed, so the thread keeps up with it.
+  const plain = (t) => String(t ?? '').replace(/\r/g, '').trim();
+  if (news || (!handled && plain(issue.body) !== plain(write(state, CHALLENGE.lockTx)))) await save();
   console.log(`${handled} answered${news ? ', and the lock has been spent' : ''}. Play in the browser: ${SITE}`);
 };
 
