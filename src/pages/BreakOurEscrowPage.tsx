@@ -104,7 +104,7 @@ const BreakOurEscrowPage = () => {
               <li><b>Need a crooked poster?</b> Lock some test ADA of your own and break that. It goes on the wall too.</li>
               <li><b>Say who you are</b> by putting <Code>github:your-name</Code> in the transaction's message.</li>
               <li><b>Only the contract is fair game.</b> Leave the website, the database, other people's bounties, and anyone's accounts and keys alone.</li>
-              <li><b>A poster paying a second wallet of their own</b> doesn't count. We know about that one.</li>
+              <li><b>A poster paying a second wallet of their own</b> doesn't count, and nor does paying a winner with their own ADA. We know about those two.</li>
               <li><b>Want to tell us privately?</b> <Link as={RouterLink} to={CHALLENGE.bounty} textDecoration="underline">Apply to the challenge bounty</Link>. Only we can read it.</li>
               <li><b>There's no money prize.</b> Test ADA has no cash value. The contract hasn't been audited, so don't use it with real ADA.</li>
             </Stack>

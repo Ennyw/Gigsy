@@ -34,7 +34,7 @@ Do it for real, on Preprod. A bot reads the blockchain every hour and checks eve
 
 ## Wall of fame
 
-${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ' **took the 500**' : ''}. ${b.how} ([transaction](${b.proof}))`).join('\n') : 'Nobody has broken it yet. The first person to do it stays at the top.'}
+${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ' **took the 500**' : ''}. ${b.how} ([transaction](${b.proof}))`).join('\n') : 'Nobody has broken it yet, and [we\'ve tried](https://github.com/Ennyw/Gigsy/blob/main/CHALLENGE.md#what-weve-tried). The first person to do it stays at the top.'}
 
 ## Rules
 

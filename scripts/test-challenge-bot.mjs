@@ -100,4 +100,9 @@ put(makeTx(6, { signer: poster, lockTx: CHALLENGE.lockTx })); await go();
 ok('the poster taking the prize back ends it, with no alarm', /nobody broke in/.test(last()) && !/@Ennyw/.test(last()) && /over/.test(notes().over), last());
 issue.body = before.body; chain = before.chain; put(makeTx(7, { lockTx: CHALLENGE.lockTx })); await go();
 ok('someone taking the prize goes to the top of the wall', /SAFE IS EMPTY/.test(last()) && notes().breaks[0].prize && notes().breaks.length === 3 && /took the 500/.test(issue.body), last());
+
+// Everything we've tried ourselves (npm run attack -- ours)
+const { ATTEMPTS, NEAR_MISS } = await import('./challenge/our-attempts.mjs');
+for (const [name, attack] of ATTEMPTS) { const r = await runAttack(attack); ok(`refused: ${name}`, r.refused === true, r); }
+const near = await runAttack(NEAR_MISS[1]); ok("the near miss opens, and isn't counted as a break", near.opened && !near.broke, near);
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);

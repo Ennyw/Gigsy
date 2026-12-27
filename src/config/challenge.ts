@@ -16,4 +16,6 @@ export const CHEAPER = {
   today: 63486,
 };
 
+/** Whose challenges these are. Their entries count, and are marked as ours. */
+export const OWNER = 'Ennyw';
 export const REPO_URL = 'https://github.com/Ennyw/Gigsy';

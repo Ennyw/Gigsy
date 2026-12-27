@@ -4,6 +4,17 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runAttack } from './arena.mjs';
 
+// npm run attack -- ours: every attack we've tried ourselves
+if (process.argv[2] === 'ours') {
+  const { ATTEMPTS, NEAR_MISS } = await import('./our-attempts.mjs');
+  for (const [name, attack] of [...ATTEMPTS, NEAR_MISS]) {
+    const r = await runAttack(attack);
+    console.log(`${r.broke ? 'BROKEN' : r.opened ? 'FAIR' : r.refused ? 'REFUSED' : 'NOT TRIED'}  ${name}`);
+  }
+  console.log('\nThe attacks, and why the last one opens, are in scripts/challenge/our-attempts.mjs.');
+  process.exit(0);
+}
+
 const file = path.resolve(process.argv[2] ?? 'my-attack.mjs');
 if (!fs.existsSync(file)) {
   if (process.argv[2]) { console.error(`There is no ${process.argv[2]}.`); process.exit(2); }

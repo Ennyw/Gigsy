@@ -36,6 +36,13 @@ The first run makes `my-attack.mjs`, a small attack written with [Lucid Evolutio
 
 You can write anything Lucid can build: your own datums and redeemers, several locks, minting, reference inputs. The comments in the file list what you're given. To keep several attacks, name them: `npm run attack -- my-attack-2.mjs`.
 
+## What we've tried
+
+We've had a go ourselves. Run `npm run attack -- ours` to see it, and read or copy the attacks in [`our-attempts.mjs`](scripts/challenge/our-attempts.mjs).
+
+- **Refused, 14 of them:** taking it with no signature or the wrong one, hiding it next to a lock of our own, a redeemer the contract has never heard of, and nine crooked posters who tried to pay themselves, pay short, pay the wrong person, empty two locks at once, or take the refund early.
+- **The closest we got:** the contract checks that the winner is paid, not that they end up better off. A crooked poster could get the winner to put in 500 ADA of their own, and pay them with that. The winner would have to sign it, so it doesn't count as a break. It's a good reason to read what you sign, and somewhere to start looking.
+
 ## Prove it
 
 Do it for real, on Preprod. A bot reads the blockchain every hour and checks every transaction that takes ADA out of the contract, so there's nothing to fill in.
@@ -47,7 +54,7 @@ Do it for real, on Preprod. A bot reads the blockchain every hour and checks eve
 ## Rules
 
 - The contract is fair game. Gigsy's website and database, other people's bounties, and anyone's accounts, wallets or keys are not.
-- A poster paying a second wallet of their own doesn't count. We know about that one.
+- A poster paying a second wallet of their own doesn't count, and nor does paying a winner with their own ADA. We know about those two.
 - To tell us about a hole privately, [apply to the challenge bounty](https://gigsy-demo.vercel.app/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5).
 - Preprod only. Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
 
