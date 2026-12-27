@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import React from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Code, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
 import { CHALLENGE, REPO_URL } from '../../config/challenge';
 import { LEGENDS, type Legend } from '../../config/fame';
@@ -40,9 +40,6 @@ const RealChallenge = () => {
       how: b.kind === 'chain' ? 'Took the real test ADA.' : 'Broke the real contract on the practice chain.',
     })),
   ];
-  const section = useRef<HTMLDivElement>(null);
-  const { hash } = useLocation();
-  useEffect(() => { if (hash === '#challenge') section.current?.scrollIntoView(); }, [hash]);
   const open = !!CHALLENGE.lockTx;
   const lock = locked?.get(CHALLENGE.lockTx);
   // The chain decides what this says, not us.
@@ -52,11 +49,11 @@ const RealChallenge = () => {
     : 'The safe is empty';
 
   return (
-    <Box as="section" ref={section} id="challenge" scrollMarginTop="110px" mt={{ base: 14, md: 20 }}>
-      <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={4}>Now break the real one</Heading>
+    <Box as="section" id="challenge" scrollMarginTop="110px" mt={{ base: 14, md: 20 }}>
+      <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={4}>Take the real 500 ₳</Heading>
       <Text fontSize="lg" color="muted" maxW="60ch" mb={8}>
-        Everything above is practice, and a good warm-up. This is the same contract on Cardano's Preprod testnet with real test ADA inside. Write your own
-        transaction, take the ADA, and it's yours. If you find a hole, you've helped us fix it before anyone trusts it with real money.
+        For people who write Cardano transactions. It's the same contract, live on the Preprod testnet. Take the ADA out and it's yours, and
+        you've helped us fix a hole before anyone trusts it with real money.
       </Text>
 
       <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} mb={{ base: 5, md: 6 }}>
@@ -108,35 +105,24 @@ const RealChallenge = () => {
       </SimpleGrid>
 
       <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} mt={{ base: 5, md: 6 }}>
-        <Flex direction="column" align="flex-start" justify="space-between" gap={6} bg="white" borderRadius="2xl" p={{ base: 6, md: 8 }}>
-          <Box>
-            <Heading as="h3" fontSize={{ base: '2xl', md: '4xl' }} mb={3}>Or attack it from GitHub</Heading>
-            <Text color="muted">
-              Comment your attack on the challenge thread. A bot runs it against the real contract on a practice chain, tells you what
-              stopped it, and keeps the scores. You can write your own CBOR there too.
-            </Text>
-          </Box>
-          <Button as="a" href={thread} target="_blank" rel="noreferrer" size="lg">Attack from GitHub</Button>
-        </Flex>
         <Box bg="white" borderRadius="2xl" p={{ base: 6, md: 8 }}>
-          <Text fontFamily="heading" fontWeight={700} fontSize="xl" letterSpacing="-0.02em" mb={3}>GitHub leaderboard</Text>
+          <Text fontFamily="heading" fontWeight={700} fontSize="xl" letterSpacing="-0.02em" mb={3}>Leaderboard</Text>
           {board?.players.length ? (
             <Stack as="ol" listStyleType="none" spacing={0}>
               {board.players.slice(0, 5).map((p, i) => (
                 <Flex as="li" key={p.login} align="center" gap={4} py={2.5} borderTop={i ? '1px solid' : undefined} borderColor="line">
-                  <Text fontFamily="heading" fontWeight={900} w="1.6em">{i + 1}</Text>
+                  <Text fontFamily="heading" fontWeight={900} w="1.6em">{i ? i + 1 : '♛'}</Text>
+                  <Box as="img" src={`https://github.com/${p.login}.png?size=56`} alt="" w="28px" h="28px" borderRadius="full" bg="line" />
                   <Link href={`https://github.com/${p.login}`} isExternal flex="1" minW={0} noOfLines={1}>{p.login}</Link>
                   <Text color="muted" fontSize="sm">{p.gaps} of 5 gaps, {p.attacks} {p.attacks === 1 ? 'attack' : 'attacks'}</Text>
                 </Flex>
               ))}
             </Stack>
           ) : (
-            <Text color="muted">{board ? 'Nobody has scored yet, so first place is free.' : <>The scores are on <Link href={thread} isExternal textDecoration="underline">the challenge thread</Link>.</>}</Text>
+            <Text color="muted">{board ? 'Nobody has scored yet, so first place is free. Post an attack on GitHub to take it.' : <>The scores are on <Link href={thread} isExternal textDecoration="underline">the challenge thread</Link>.</>}</Text>
           )}
         </Box>
-      </SimpleGrid>
-
-      <Box id="fame" mt={{ base: 5, md: 6 }} bg="sun" borderRadius="2xl" p={{ base: 6, md: 8 }} scrollMarginTop="110px">
+      <Box id="fame" bg="sun" borderRadius="2xl" p={{ base: 6, md: 8 }} scrollMarginTop="110px">
         <Heading as="h3" fontSize={{ base: '2xl', md: '4xl' }} mb={legends.length ? 5 : 2}>Wall of fame</Heading>
         {legends.length ? (
           <Stack as="ol" listStyleType="none" spacing={4}>
@@ -154,6 +140,7 @@ const RealChallenge = () => {
           <Text fontSize="lg" maxW="60ch">Nobody has broken the real one yet. The first person to do it goes at the top, and stays there.</Text>
         )}
       </Box>
+      </SimpleGrid>
     </Box>
   );
 };

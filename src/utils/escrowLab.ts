@@ -60,6 +60,16 @@ export const everyAttempt = (): Attempt[] => {
   return out;
 };
 
+/** The same attack in the form the bot on the challenge thread reads. */
+export const asComment = (a: Attempt, two = false) => [
+  '/attack',
+  `signs: ${a.signer}`,
+  `for: ${a.move === 'award' ? `award to ${a.winner}` : 'refund'}`,
+  `pays: ${a.paidTo} ${{ all: '100', short: '99.999999', half: '50' }[a.amount]}`,
+  `when: ${a.time}`,
+  `bounties: ${two ? 2 : 1}`,
+].join('\n');
+
 export interface Lab {
   /** `two` spends both practice bounties with the one payment. */
   attempt: (a: Attempt, two?: boolean) => Promise<Verdict>;

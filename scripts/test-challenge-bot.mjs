@@ -80,5 +80,13 @@ ok('a real break-in is announced, named and put on the wall', /SAFE IS EMPTY/.te
 const told = comments.length; await go();
 ok('and announced once', comments.length === told);
 
+{
+  const { asComment, everyAttempt } = await import('../src/utils/escrowLab.ts');
+  const bad = everyAttempt().flatMap((a) => [false, true].map((two) => [a, two])).filter(([a, two]) => {
+    const p = parseAttack(asComment(a, two));
+    return p.signs !== a.signer || p.move !== a.move || (a.move === 'award' && p.winner !== a.winner) || p.pays[0].to !== a.paidTo || p.when !== a.time || p.bounties !== (two ? 2 : 1);
+  });
+  ok('every attack the website can write is one the bot can read', !bad.length, bad[0]);
+}
 ok('the judge itself: a theft gets nowhere', !(await judge(parseAttack(attack()))).opened);
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);

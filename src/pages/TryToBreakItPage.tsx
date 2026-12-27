@@ -3,10 +3,14 @@ import { Box, Button, Container, Flex, Heading, HStack, Link, SimpleGrid, Stack,
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { tokens } from '../theme/enhanced-theme';
 import CrackTheSafes from '../components/challenge/CrackTheSafes';
+import BringYourAgent from '../components/challenge/BringYourAgent';
 import RealChallenge from '../components/challenge/RealChallenge';
+import WaysIn from '../components/challenge/WaysIn';
+import { CHALLENGE, REPO_URL } from '../config/challenge';
 import { AMOUNT, Blank, SIGNER, TIME, WHO, sentence } from '../components/challenge/sentence';
-import { everyAttempt, openLab, REWARD_ADA, rulesFor, type Attempt, type Lab, type Who } from '../utils/escrowLab';
+import { asComment, everyAttempt, openLab, REWARD_ADA, rulesFor, type Attempt, type Lab, type Who } from '../utils/escrowLab';
 
+const THREAD = `${REPO_URL}/issues/${CHALLENGE.thread}`;
 const START: Attempt = { move: 'award', signer: 'thief', winner: 'thief', paidTo: 'thief', amount: 'all', time: 'before' };
 
 const CRIMES: { title: string; body: string; bg: string; a: Attempt | 'two' }[] = [
@@ -91,11 +95,14 @@ const TryToBreakItPage = () => {
   const all = useMemo(everyAttempt, []);
   const [seen, setSeen] = useState<Record<number, boolean>>({});
   const [sweeping, setSweeping] = useState(false);
+  const [posting, setPosting] = useState<'copied' | 'by hand' | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const alive = useRef(true);
   const stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // Links from GitHub point at a section, which isn't there until this page has loaded.
+  useEffect(() => { if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, []);
   useEffect(() => { document.title = 'Try to break it | Gigsy'; return () => { document.title = 'Gigsy'; }; }, []);
   const getLab = () => (lab.current ??= openLab().catch((e) => { lab.current = null; throw e; }));
 
@@ -114,12 +121,19 @@ const TryToBreakItPage = () => {
     }
   }, [all]);
 
+  const post = async () => {
+    let how: 'copied' | 'by hand' = 'copied';
+    try { await navigator.clipboard.writeText(asComment(a, two)); } catch { how = 'by hand'; }
+    setPosting(how);
+    window.open(`${THREAD}#new_comment_field`, '_blank', 'noopener');
+  };
+
   const change = (part: Partial<Attempt>) => {
-    setTwo(false); setResult(null);
+    setPosting(null); setTwo(false); setResult(null);
     setA((old) => { const n = { ...old, ...part }; return n.move === 'refund' ? { ...n, winner: 'poster' } : n; });
   };
   const pick = (c: Attempt | 'two') => {
-    setTwo(c === 'two');
+    setPosting(null); setTwo(c === 'two');
     if (c !== 'two') setA(c); else setA({ ...START, signer: 'poster', winner: 'builder', paidTo: 'builder' });
     run(c);
     stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -157,12 +171,14 @@ const TryToBreakItPage = () => {
   return (
     <Box pb={24} overflowX="hidden">
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
-        <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Try to break it</Heading>
+        <WaysIn />
+
+        <CrackTheSafes />
+
+        <Heading as="h2" id="attack" scrollMarginTop="110px" fontSize={{ base: '4xl', md: '6xl' }} mt={{ base: 14, md: 20 }} mb={4}>Build an attack</Heading>
         <Text fontSize="lg" color="muted" maxW="60ch" mb={{ base: 8, md: 12 }}>
-          There's {REWARD_ADA} ₳ in this safe, and the only guard is Gigsy's real escrow contract, running here in your browser on a
-          practice chain. No wallet and no real money. Be as crooked as you like, then{' '}
-          <Link href="#safes" textDecoration="underline">crack the five faulty safes</Link> or{' '}
-          <Link href="#challenge" textDecoration="underline">take on the real one</Link>.
+          Change the yellow words and send it. It runs here in your browser, against the real contract, on a practice chain. If you like your
+          attack, post it on GitHub and the bot will score it.
         </Text>
 
         <SimpleGrid ref={stage} columns={{ base: 1, lg: 2 }} spacing={{ base: 8, lg: 12 }} alignItems="center" scrollMarginTop="110px">
@@ -193,7 +209,15 @@ const TryToBreakItPage = () => {
             </Box>
             <HStack spacing={4} flexWrap="wrap">
               <Button size="lg" onClick={() => run(two ? 'two' : a)} isLoading={busy} loadingText="Asking the contract">Send it to the contract</Button>
+              <Button size="lg" variant="outline" onClick={post}>Post it on GitHub</Button>
             </HStack>
+            {posting && (
+              <Box bg="mint" borderRadius="xl" p={5}>
+                <Text fontWeight={600} mb={3}>{posting === 'copied' ? 'Copied. Paste it into the comment box on GitHub and press Comment.' : 'Copy this, then paste it into the comment box on GitHub.'}</Text>
+                <Box as="pre" fontSize="13px" bg="white" borderRadius="lg" p={3} mb={3} userSelect="all">{asComment(a, two)}</Box>
+                <Link href={THREAD} isExternal fontWeight={600}>Open the thread again</Link>
+              </Box>
+            )}
             <Box role="status" aria-live="polite" minH="176px">
               {problem ? <Text color="#C4183C">{problem}</Text> : (
                 <Stack as="ul" listStyleType="none" spacing={2}>
@@ -226,7 +250,7 @@ const TryToBreakItPage = () => {
           ))}
         </SimpleGrid>
 
-        <CrackTheSafes />
+        <BringYourAgent />
 
         <RealChallenge />
 
@@ -236,7 +260,7 @@ const TryToBreakItPage = () => {
             <Text color="muted">
               {finished
                 ? `${all.length - opened} refused, ${opened} allowed. Every one it allowed was signed by the poster, and either paid the named winner in full or came after the deadline.`
-                : 'Every way to fill in the sentence at the top of the page, each sent to the real contract. Tap a square to see what it tried.'}
+                : 'Every attack you can build above, each sent to the real contract. Tap a square to see what it tried.'}
             </Text>
             <Button alignSelf="flex-start" size="lg" variant={finished ? 'outline' : 'solid'} onClick={sweep} isLoading={sweeping} loadingText={`${tried} of ${all.length}`} isDisabled={busy}>
               {finished ? 'Run them again' : 'Try every one'}
