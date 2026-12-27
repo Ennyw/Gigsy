@@ -10,6 +10,7 @@ const LINKS: { label: string; to?: string; href?: string }[] = [
   { label: 'Hackathons', to: '/hackathons' },
   { label: 'Post a bounty', to: '/post-bounty' },
   { label: 'How escrow works', to: '/#escrow' },
+  { label: 'Try to break it', to: '/try-to-break-it' },
   { label: 'Get test ADA', href: 'https://docs.cardano.org/cardano-testnets/tools/faucet' },
 ].filter((l) => !IS_MAINNET || l.label !== 'Get test ADA');
 

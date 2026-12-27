@@ -1,8 +1,11 @@
-import { CML, Lucid, Koios } from "@lucid-evolution/lucid";
 import { NETWORK, NETWORK_ID, KOIOS_URL, WRONG_NETWORK_MESSAGE } from "../config/network";
 
 // The network (Preprod by default) and chain API come from src/config/network.ts.
 export { NETWORK };
+
+// Lucid brings over a megabyte of WebAssembly. It is fetched the first time a wallet
+// needs it, so pages can show without waiting for it.
+const loadLucid = () => import("@lucid-evolution/lucid");
 
 export const SUPPORTED_WALLETS = [
   { name: "lace", displayName: "Lace", icon: "/lace.png" },
@@ -17,7 +20,8 @@ export const getInstalledWallets = () => {
 };
 
 /** Lovelace in a CIP-30 getBalance() result (a CBOR-encoded Value). */
-export const lovelaceFromCborValue = (cborHex: string): string => {
+export const lovelaceFromCborValue = async (cborHex: string): Promise<string> => {
+  const { CML } = await loadLucid();
   try {
     return CML.Value.from_cbor_hex(cborHex).coin().toString();
   } catch {
@@ -49,9 +53,10 @@ export const connectWallet = async (walletName: string) => {
     (await walletApi.getUsedAddresses?.())?.[0] ||
     (await walletApi.getUnusedAddresses?.())?.[0];
   if (!hex) throw new Error("The wallet did not share an address.");
+  const { CML } = await loadLucid();
   const address = CML.Address.from_hex(hex).to_bech32();
 
-  const balance = lovelaceFromCborValue(await walletApi.getBalance());
+  const balance = await lovelaceFromCborValue(await walletApi.getBalance());
   return { walletApi, address, balance };
 };
 
@@ -59,6 +64,7 @@ export const connectWallet = async (walletName: string) => {
 export const lucidForWallet = async (walletApi: any) => {
   let lucid;
   try {
+    const { Lucid, Koios } = await loadLucid();
     lucid = await Lucid(new Koios(KOIOS_URL), NETWORK);
   } catch (error) {
     console.error("Lucid could not start:", error);

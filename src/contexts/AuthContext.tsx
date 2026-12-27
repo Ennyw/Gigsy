@@ -144,8 +144,13 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
       setProfileLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+    // Supabase holds its session lock while it runs this callback, so a query made
+    // inside it waits on itself until the timeout. Handle the change just after.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setTimeout(() => handleAuthChange(event, session), 0);
+    });
+
+    const handleAuthChange = async (_event: string, session: Session | null) => {
         console.log(`AuthContext: Auth state changed. Event: ${_event}, User: ${session?.user?.id}, Current Profile User: ${userProfile?.user_id}`);
         
         const user = session?.user ?? null;
@@ -222,8 +227,7 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
           profileFetchInProgressRef.current = null; // Clear flag on sign out
         }
         setLoading(false); 
-      }
-    );
+    };
 
     return () => {
       subscription.unsubscribe();
@@ -315,7 +319,6 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
     
     try {
       console.log("Starting profile update for user:", currentUser.id);
-      console.log("Update data:", JSON.stringify(data, null, 2));
       
       // First update database profile to ensure it's saved
       // Build profile updates object
@@ -334,11 +337,10 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
       if (data.cv_file_name !== undefined) profileUpdates.cv_file_name = data.cv_file_name;
       if (data.cv_content !== undefined) profileUpdates.cv_content = data.cv_content;
       
-      console.log("Profile updates ready:", JSON.stringify(profileUpdates, null, 2));
       
       // Only update profile if there are changes
       if (Object.keys(profileUpdates).length > 0) {
-        console.log("Updating database profile with:", JSON.stringify(profileUpdates, null, 2));
+        console.log("Updating database profile:", Object.keys(profileUpdates).join(", "));
         const updatedProfile = await updateProfile(currentUser.id, profileUpdates);
         
         if (!updatedProfile) {
@@ -346,7 +348,7 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
           return { error: new Error("Profile update failed") };
         }
         
-        console.log("Profile updated successfully in database:", JSON.stringify(updatedProfile, null, 2));
+        console.log("Profile updated in database");
         // Update local state with the updated profile
         setUserProfile(updatedProfile);
       } else {

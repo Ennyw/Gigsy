@@ -99,8 +99,12 @@ try {
   check('cv: other user cannot get a signed URL', !!otherSigned.error || !otherSigned.data?.signedUrl);
   const publicCv = await fetch(a.sb.storage.from('cv-files').getPublicUrl(cvPath).data.publicUrl);
   check('cv: NOT readable by anyone via public URL', publicCv.status !== 200, `public URL returned ${publicCv.status}`);
-  const { error: cvSaveErr } = await a.sb.from('profiles').update({ cv_file_url: cvPath, cv_file_name: 'cv.pdf' }).eq('user_id', a.id);
-  check('cv: path saved on profile', !cvSaveErr, cvSaveErr?.message);
+  const { error: cvSaveErr } = await a.sb.from('profile_cvs').upsert({ user_id: a.id, cv_file_url: cvPath, cv_file_name: 'cv.pdf' });
+  check('cv: details saved', !cvSaveErr, cvSaveErr?.message);
+  for (const [who, sb] of [['another user', b.sb], ['a visitor', anon]]) {
+    const { data: seen } = await sb.from('profile_cvs').select('user_id').eq('user_id', a.id);
+    check(`cv: ${who} cannot read the details`, (seen ?? []).length === 0);
+  }
 
   // ---- parse-cv
   const parse = await fetch(`${URL_}/functions/v1/parse-cv`, {

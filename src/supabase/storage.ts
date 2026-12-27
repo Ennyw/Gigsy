@@ -95,7 +95,7 @@ export const uploadBannerImage = async (userId: string, file: File): Promise<str
 };
 
 // Upload a CV. CVs are private: this returns the storage path (stored in
-// profiles.cv_file_url), not a public URL. Use getCVDownloadUrl / downloadCVFile.
+// profile_cvs.cv_file_url), not a public URL. Use getCVDownloadUrl / downloadCVFile.
 export const uploadCVFile = async (userId: string, file: File): Promise<string | null> => {
   try {
     const fileExt = file.name.split('.').pop();

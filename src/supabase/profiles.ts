@@ -20,7 +20,7 @@ export interface Profile {
   cardano_wallet?: string | null;
   cardano_address?: string | null;
   wallet_identity?: string | null; // set only by the wallet-auth function
-  // CV-related fields
+  // Private: kept in profile_cvs, which only the owner can read, never in profiles.
   cv_file_url?: string | null;
   cv_file_name?: string | null;
   cv_content?: {
@@ -112,6 +112,20 @@ export const getProfileByUserId = async (userId: string): Promise<Profile | null
   return fetchAndCacheProfile(userId);
 };
 
+// The CV lives in its own owner-only table. For anyone else's profile this returns nothing.
+const CV_FIELDS = ['cv_file_url', 'cv_file_name', 'cv_content'] as const;
+type CVFields = Pick<Profile, (typeof CV_FIELDS)[number]>;
+
+const fetchCV = async (userId: string): Promise<CVFields> => {
+  const { data, error } = await supabase
+    .from('profile_cvs')
+    .select(CV_FIELDS.join(', '))
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data ?? {}) as CVFields;
+};
+
 // Helper function to fetch and cache profile
 const fetchAndCacheProfile = async (userId: string): Promise<Profile | null> => {
   console.log('Fetching fresh profile data for', userId);
@@ -127,12 +141,9 @@ const fetchAndCacheProfile = async (userId: string): Promise<Profile | null> => 
       return null;
     }
     
-    // Cache the result
-    if (data) {
-      saveProfileToCache(userId, data as Profile);
-    }
-    
-    return data as Profile;
+    const profile = { ...data, ...(await fetchCV(userId)) } as Profile;
+    saveProfileToCache(userId, profile);
+    return profile;
   } catch (error) {
     console.error('Exception fetching profile:', error);
     return null;
@@ -162,7 +173,6 @@ export const createProfile = async (profile: Omit<Profile, 'id' | 'created_at' |
 
 // Update an existing profile
 export const updateProfile = async (userId: string, updates: Partial<Profile>): Promise<Profile | null> => {
-  console.log(`Attempting to update profile for user ${userId} with:`, JSON.stringify(updates, null, 2));
   
   try {
     // First verify the profile exists
@@ -182,25 +192,41 @@ export const updateProfile = async (userId: string, updates: Partial<Profile>): 
       return null;
     }
     
-    // Perform the update
-    const { data, error } = await supabase
-      .from('profiles')
-      .update(updates)
-      .eq('user_id', userId)
-      .select()
-      .single();
-    
-    if (error) {
-      console.error('Error updating profile:', error);
-      return null;
+    // CV fields go to the private table, everything else to the public profile
+    const cv: Record<string, unknown> = {};
+    const publicFields: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(updates)) {
+      ((CV_FIELDS as readonly string[]).includes(key) ? cv : publicFields)[key] = value;
     }
-    
+
+    if (Object.keys(cv).length) {
+      const { error } = await supabase.from('profile_cvs').upsert({ user_id: userId, ...cv });
+      if (error) {
+        console.error('Error saving CV:', error);
+        return null;
+      }
+    }
+
+    let saved = existingProfile;
+    if (Object.keys(publicFields).length) {
+      const { data, error } = await supabase
+        .from('profiles')
+        .update(publicFields)
+        .eq('user_id', userId)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error updating profile:', error);
+        return null;
+      }
+      saved = data;
+    }
+
     // Update cache with the new profile data
-    if (data) {
-      saveProfileToCache(userId, data as Profile);
-    }
-    
-    return data as Profile;
+    const profile = { ...saved, ...(await fetchCV(userId)) } as Profile;
+    saveProfileToCache(userId, profile);
+    return profile;
   } catch (error) {
     console.error('Exception during profile update:', error);
     return null;
