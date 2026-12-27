@@ -17,6 +17,8 @@ export const write = (s, today) => {
   const less = (n) => `${((1 - n / today) * 100).toFixed(1)}%`;
   return `Every time a bounty is awarded, Gigsy's escrow contract adds **${ada(today)}** to the fee. Make it add less, without making it any less safe.
 
+**This is just for fun.** Preprod is Cardano's test network, so there's no real money to win, only bragging rights.
+
 ${record ? `**The record is ${ada(record.award)}, ${less(record.award)} cheaper, held by ${link(record.login)}.**` : '**Nobody has beaten it yet, so the first safe entry that does takes the record.**'}
 
 ## Enter

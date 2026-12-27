@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { CheaperBoard } from '../components/challenge/boards';
-import { Face, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
+import { Face, NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHEAPER, REPO_URL } from '../config/challenge';
 import { ada, cheaperBy, useCheaper } from '../utils/cheaperBoard';
 
@@ -60,9 +60,10 @@ const MakeItCheaperPage = () => {
     <Box pb={24} overflowX="hidden">
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
         <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Make it cheaper</Heading>
-        <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={{ base: 8, md: 10 }}>
+        <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
           Every time a bounty is awarded, our escrow contract adds a little to the fee. Shrink that number, and keep the contract just as safe.
         </Text>
+        <NoRealMoney mb={{ base: 8, md: 10 }} />
 
         <Stack spacing={6} bg="white" borderRadius="2xl" p={{ base: 5, md: 8 }} mb={{ base: 4, md: 6 }}>
           <Bar label="Today's contract" value={TODAY} parts={[{ n: SIZE, bg: 'cardano', says: 'Size' }, { n: TODAY - SIZE, bg: 'sky', says: 'Time' }]} />

@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, Container, Flex, Heading, SimpleGrid, Skeleton, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { BreakBoard, CheaperBoard } from '../components/challenge/boards';
-import { Panel, useChallengePage } from '../components/challenge/parts';
+import { NoRealMoney, Panel, useChallengePage } from '../components/challenge/parts';
 import { CHALLENGE, CHEAPER, REPO_URL } from '../config/challenge';
 import { useBreaks } from '../utils/challengeBoard';
 import { ada, cheaperBy, useCheaper } from '../utils/cheaperBoard';
@@ -31,15 +31,15 @@ const ChallengesPage = () => {
     <Box pb={24}>
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
         <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Challenges</Heading>
-        <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={{ base: 8, md: 12 }}>
-          Open problems on the contract that holds Gigsy's rewards. Work on your own or bring an AI agent. A bot checks the results in public,
-          and the credit is yours.
+        <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
+          Two open problems on the contract that holds Gigsy's rewards, for fun and bragging rights. Work on your own or bring an AI agent.
         </Text>
+        <NoRealMoney mb={{ base: 8, md: 12 }} />
         <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }}>
           <Card
             title="Break our escrow" bg="sun" to="/break-our-escrow" go="Take it on"
             body="Get the test ADA out of the contract without the poster's signature. If you can take it, it's yours."
-            ready={locked !== undefined} value={locked && !lock ? 'Taken' : formatAdaAmount(lock ? Number(lock.lovelace) / 1e6 : 500)} says={locked && !lock ? 'The safe is empty' : 'locked in the contract'}
+            ready={locked !== undefined} value={locked && !lock ? 'Taken' : formatAdaAmount(lock ? Number(lock.lovelace) / 1e6 : 500)} says={locked && !lock ? 'The safe is empty' : 'of test ADA, locked in the contract'}
           />
           <Card
             title="Make it cheaper" bg="sky" to="/make-it-cheaper" go="Take it on"
@@ -62,9 +62,6 @@ const ChallengesPage = () => {
           </Box>
           <Button as="a" href={`${REPO_URL}/issues/new?template=idea.yml`} target="_blank" rel="noreferrer" size="lg" flex="0 0 auto">Suggest a challenge</Button>
         </Flex>
-        <Text mt={8} color="muted" maxW="70ch">
-          Everything runs on Cardano's Preprod testnet or your own computer, so it costs nothing and there's no money prize.
-        </Text>
       </Container>
     </Box>
   );
