@@ -62,9 +62,13 @@ export const connectWallet = async (walletName: string) => {
   if (!hex) throw new Error("The wallet did not share an address.");
   const { CML } = await loadLucid();
   const address = CML.Address.from_hex(hex).to_bech32();
+  // What identifies the wallet: its stake address, as the wallet-auth function sees it. The payment
+  // address won't do, because many wallets have several and don't always give the same one.
+  const stake: string | undefined = (await walletApi.getRewardAddresses?.())?.[0];
+  const identity = stake ? CML.Address.from_hex(stake).to_bech32() : address;
 
   const balance = await lovelaceFromCborValue(await walletApi.getBalance());
-  return { walletApi, address, balance };
+  return { walletApi, address, balance, identity };
 };
 
 /** A Lucid instance using the chain API and this wallet, for building transactions. */

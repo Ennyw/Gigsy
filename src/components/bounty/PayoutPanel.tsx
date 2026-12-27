@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Collapse, Flex, FormControl, FormLabel, Heading, Input, Link, Stack, Text, useToast } from '@chakra-ui/react';
+import { Link as RouterLink } from 'react-router-dom';
 import { useWallet } from '../../contexts/WalletContext';
 import { updateBounty, type Bounty } from '../../supabase/content';
 import { useBreaks } from '../../utils/challengeBoard';
@@ -77,7 +78,7 @@ const PayoutPanel = ({ bounty, escrowed, rewardLabel, onClosed }: { bounty: Boun
                       <Flex gap={3} align="center" minW={0}>
                         {b.by && <Face login={b.by} size={44} />}
                         <Box minW={0}>
-                          <Text fontWeight={700}>{b.by ? <Link href={`https://github.com/${b.by}`} isExternal>{b.by}</Link> : "Hasn't said who they are"}{i === 0 && <Text as="span" color="muted" fontWeight={500}>, got in first</Text>}</Text>
+                          <Text fontWeight={700}>{b.by ? <Link href={`https://github.com/${b.by}`} isExternal>{b.by}</Link> : "Hasn't said who they are"}{profile && <> (<Link as={RouterLink} to={`/people/${profile.github_login}`} textDecoration="underline">Gigsy profile</Link>)</>}{i === 0 && <Text as="span" color="muted" fontWeight={500}>, got in first</Text>}</Text>
                           <Text fontSize="sm" color="muted">
                             <Link href={b.proof} isExternal textDecoration="underline">See what they did</Link>
                             {b.writeup && <> and <Link href={b.writeup} isExternal textDecoration="underline">how</Link></>}

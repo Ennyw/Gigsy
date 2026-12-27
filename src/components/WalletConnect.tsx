@@ -133,7 +133,7 @@ const WalletConnect: React.FC<WalletConnectProps> = ({
         color="black"
       >
         <VStack align="stretch" spacing={2}>
-          <HStack justify="space-between">
+          <HStack justify="space-between" flexWrap="wrap" rowGap={2}>
             <HStack>
               <Image 
                 src={wallet.icon} 

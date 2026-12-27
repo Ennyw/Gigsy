@@ -54,6 +54,8 @@ jobs:
         run: node scripts/test-github-api.mjs
       - name: Connecting GitHub (database rules)
         run: npm install --no-save @electric-sql/pglite@0.3 && node scripts/test-github-login.mjs
+      - name: Wins on a profile
+        run: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-wins.mjs
       - name: People's own challenges
         run: npm run test:community
       - name: Make it cheaper, judge and bot

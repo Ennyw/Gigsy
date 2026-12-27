@@ -166,6 +166,7 @@ const AuthPage = ({ mode }: { mode: 'signin' | 'signup' }) => {
             Continue with Discord
           </Button>}
         </Stack>
+        {social.github && <Text fontSize="sm" color="muted">Joined with a wallet? Sign in with it first, then connect GitHub on your profile. After that, either one gets you in.</Text>}
         </>)}
 
         <Text fontSize="sm">

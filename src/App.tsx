@@ -36,6 +36,7 @@ const BreakOurEscrowPage = lazy(() => import('./pages/BreakOurEscrowPage'));
 const MakeItCheaperPage = lazy(() => import('./pages/MakeItCheaperPage'));
 const PostChallengePage = lazy(() => import('./pages/PostChallengePage'));
 const ChallengePage = lazy(() => import('./pages/ChallengePage'));
+const PersonPage = lazy(() => import('./pages/PersonPage'));
 const later = (page: React.ReactNode) => <Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading" /></Center>}>{page}</Suspense>;
 
 /** Posting is closed for now (see config/focus.ts), so this goes to the board, which says so. */
@@ -53,6 +54,7 @@ function App() {
               <Route path="/auth/signup" element={<AuthPage mode="signup" />} />
               <Route path="/auth/callback" element={<AuthCallbackPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/people/:who" element={later(<PersonPage />)} />
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/:id" element={<ProjectDetailPage />} />
               <Route path="/grants" element={<GrantsPage />} />
