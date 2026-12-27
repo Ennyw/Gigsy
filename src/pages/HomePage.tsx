@@ -16,6 +16,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { getBounties, getPlatformStats, Bounty, PlatformStats } from '../supabase/content';
 import { bountyReward, bountyToItem, formatAdaAmount } from '../components/bounty/bountyItem';
+import { CHALLENGES_ONLY } from '../config/focus';
 import PinCard, { LedgerItem } from '../components/listing/PinCard';
 import { CardBoard } from '../components/listing/ListingPage';
 import { tokens } from '../theme/enhanced-theme';
@@ -82,6 +83,10 @@ const MORE = [
   { title: 'Grants', to: '/grants', body: 'Funding programmes for ecosystem and public-good work.', bg: tokens.sky },
   { title: 'Hackathons', to: '/hackathons', body: 'Upcoming events with their tracks and prizes.', bg: tokens.sun },
 ];
+
+const INTRO = CHALLENGES_ONLY
+  ? "Bounties are coming soon, once the escrow is ready to hold them. For now, try to break it."
+  : 'Rewards can be locked on-chain before you start, so the money is there when you finish.';
 
 const MotionBox = motion(Box);
 
@@ -245,8 +250,9 @@ const HomePage = () => {
 
   const ctas = (
     <HStack spacing={3} justify="center" flexWrap="wrap">
-      <Button as={RouterLink} to="/bounties" size="lg">Browse bounties</Button>
-      <Button as={RouterLink} to="/post-bounty" size="lg" variant="outline">Post a bounty</Button>
+      {CHALLENGES_ONLY
+        ? <Button as={RouterLink} to="/challenges/new" size="lg">Post a challenge</Button>
+        : <><Button as={RouterLink} to="/bounties" size="lg">Browse bounties</Button><Button as={RouterLink} to="/post-bounty" size="lg" variant="outline">Post a bounty</Button></>}
       <Button as={RouterLink} to="/challenges" size="lg" iconSpacing={3} bg="sun" color="navy" _hover={{ bg: 'navy', color: 'white' }}
         leftIcon={<Box as="span" w="10px" h="10px" borderRadius="full" bg="#D6204A" sx={{
           '@keyframes live': { '0%': { boxShadow: '0 0 0 0 rgba(214,32,74,.55)' }, '70%, 100%': { boxShadow: '0 0 0 9px rgba(214,32,74,0)' } },
@@ -292,7 +298,7 @@ const HomePage = () => {
         })}
         <Stack position="absolute" left="50%" bottom="24px" transform="translateX(-50%)" align="center" spacing={5} zIndex={30} w="min(560px, 90%)" textAlign="center">
           <Text fontSize="lg" color="muted">
-            Rewards can be locked on-chain before you start, so the money is there when you finish.
+            {INTRO}
           </Text>
           {ctas}
           <Text fontSize="sm" color="muted">
@@ -306,7 +312,7 @@ const HomePage = () => {
       {/* Hero: mobile */}
       <Stack spacing={6} px={4} pt={{ base: 8, md: 14 }} pb={4} textAlign="center" maxW="44rem" mx="auto">
         <Heading as="h1" fontSize={{ base: '2.6rem', sm: '5xl', md: '7xl' }} lineHeight="0.95" letterSpacing="-0.045em" sx={{ isolation: 'isolate' }}><HeadlineText stacked /></Heading>
-        <Text fontSize="md" color="muted">Rewards can be locked on-chain before you start, so the money is there when you finish.</Text>
+        <Text fontSize="md" color="muted">{INTRO}</Text>
         {ctas}
       </Stack>
       <Flex gap={4} overflowX="auto" px={4} py={8} sx={{ scrollSnapType: 'x mandatory' }}>
@@ -385,9 +391,9 @@ const HomePage = () => {
             Describe it, set a reward of 2 ADA or more and a deadline, and sign one transaction. Builders see the locked
             amount on your card.
           </Text>
-          <Button as={RouterLink} to="/post-bounty" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>
+          {CHALLENGES_ONLY ? <Button size="lg" bg="sun" color="navy" isDisabled _disabled={{ opacity: 1, cursor: 'default' }}>Coming soon</Button> : <Button as={RouterLink} to="/post-bounty" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>
             Post a bounty
-          </Button>
+          </Button>}
         </Stack>
       </Container>
     </Box>

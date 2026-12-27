@@ -9,7 +9,7 @@ const IDEAS: Record<Kind, { title: string; what: string; win: string }> = {
   'Make it better': { title: 'Shrink my auction', what: 'It does the job, but it costs too much to run. Make it smaller without breaking a test.', win: 'Fewest bytes on the last day.' },
   'Build it': { title: 'One-button NFT mint', what: 'Build a page where anyone can mint a test NFT with one press.', win: 'The one my nan could use.' },
   'Find it': { title: 'Follow the clues', what: 'I hid five words in five transactions. Find the first one at the address below.', win: 'The first person to post the sentence.' },
-  Anything: { title: 'Draw with a transaction', what: 'Make a transaction that looks like a picture on the explorer.', win: 'My favourite on the last day.' },
+  Anything: { title: 'Write the missing guide', what: 'Write the guide I needed when I started with Aiken. Short, clear, and the code has to run.', win: "The one I'd send to a friend." },
 };
 
 const Pick = ({ on, children, ...p }: { on: boolean; children: React.ReactNode; onClick: () => void }) => (
@@ -63,6 +63,7 @@ const PostChallengePage = () => {
           <Grid templateColumns={{ base: '1fr', lg: '1fr 360px' }} gap={{ base: 10, lg: 16 }} alignItems="start">
             <Flex direction="column" gap={8} minW={0}>
               {line('what', 'What do people have to do?', undefined, <Textarea rows={5} value={d.what} onChange={set('what')} placeholder={idea.what} />)}
+              {d.kind === 'Break it' && <Text mt={-5} lineHeight="1.5" fontSize="sm">Only ask people to break something of your own.</Text>}
 
               <Box>
                 <Text fontWeight={600} fontSize="lg" mb={3}>Which network is it on?</Text>

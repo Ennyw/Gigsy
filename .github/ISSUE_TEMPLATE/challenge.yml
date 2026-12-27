@@ -67,7 +67,7 @@ body:
     attributes:
       label: Before you post
       options:
-        - label: It's mine to put up, or I have permission. Nobody has to touch other people's apps, accounts or money, or pay to enter.
+        - label: Anything to break is my own. I'm not asking people to touch somebody else's app, accounts or money, or to pay to enter.
           required: true
         - label: I'm running this, not Gigsy. If I promise a prize, I'll pay it.
           required: true

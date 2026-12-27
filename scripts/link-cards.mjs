@@ -3,8 +3,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const PAGES = {
-  challenges: ['Break the escrow, or make it cheaper', "Two open challenges to make Cardano escrow safer and cheaper for everyone. Test ADA, so no real money, just bragging rights.", 'card-challenges.png', "Yellow card: Break the escrow. 500 test ADA is inside. It isn't real money, just bragging rights."],
-  'break-our-escrow': ['Break the escrow', "Find the holes with test ADA, before someone finds them with real money. No cash prize, just bragging rights.", 'card-challenges.png', "Yellow card: Break the escrow. 500 test ADA is inside. It isn't real money, just bragging rights."],
+  challenges: ['Break the escrow, or make it cheaper', "Two open challenges to make Cardano escrow safer and cheaper for everyone. Test ADA, so no real money, just bragging rights.", 'card-challenges.png', "Yellow card: Break the escrow. 5,000 test ADA is inside. It isn't real money, just bragging rights."],
+  'break-our-escrow': ['Break the escrow', "Find the holes with test ADA, before someone finds them with real money. No cash prize, just bragging rights.", 'card-challenges.png', "Yellow card: Break the escrow. 5,000 test ADA is inside. It isn't real money, just bragging rights."],
   'make-it-cheaper': ['Make escrow cheaper', 'A smaller contract means lower fees for everyone who uses one. No cash prize, just bragging rights.', 'card-cheaper.png', 'Blue card: Make it cheaper.'],
 };
 

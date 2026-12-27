@@ -46,6 +46,6 @@ ${s.breaks.length ? s.breaks.map((b, i) => `${i + 1}. ${nameOf(b)}${b.prize ? ` 
 
 ## Rules
 
-The contract is fair game. The website, the database, other people's bounties, and anyone's accounts or keys are not. Talk about ideas here as much as you like. To report a hole privately, [apply to the challenge bounty](${SITE}/bounties/dab3a3f6-1a24-462f-9bf3-e369029e82f5). Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
+The contract is fair game. The website, the database, other people's bounties, and anyone's accounts or keys are not. Talk about ideas here as much as you like. To report a hole privately, [apply to the challenge bounty](${SITE}/bounties/814a4f2a-af38-4db9-afcf-ebd31ba81ecd). Test ADA has no cash value, so there's no money prize. The contract hasn't been audited: don't use it with real ADA.
 
 <!-- gigsy-scores ${JSON.stringify({ ...s, checked: s.checked.slice(-400) })} -->`;

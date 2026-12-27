@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Box,
   Button,
   Checkbox,
   Container,
@@ -16,6 +17,7 @@ import {
 } from '@chakra-ui/react';
 import { FiSearch } from 'react-icons/fi';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
+import { CHALLENGES_ONLY } from '../../config/focus';
 import PinCard, { LedgerItem } from './PinCard';
 
 export type { LedgerItem } from './PinCard';
@@ -49,6 +51,9 @@ interface ListingPageProps {
   load: () => Promise<LedgerItem[]>;
   extraFilter?: { label: string; param: string; test: (item: LedgerItem) => boolean };
 }
+
+/** Greyed out and out of reach. React 18 has no `inert` prop, so it's set by hand. */
+const shut = (el: HTMLElement | null) => el?.setAttribute('inert', '');
 
 /** Shared layout for the bounties, projects, grants and hackathons boards. */
 const ListingPage = ({ title, intro, noun, postHref, postLabel, emptyText, load, extraFilter }: ListingPageProps) => {
@@ -88,9 +93,17 @@ const ListingPage = ({ title, intro, noun, postHref, postLabel, emptyText, load,
           <Heading as="h1" fontSize={{ base: '4xl', md: '6xl' }}>{title}</Heading>
           <Text color="muted" fontSize="lg" maxW="52ch">{intro}</Text>
         </Stack>
-        <Button as={RouterLink} to={postHref} size="lg" flexShrink={0}>{postLabel}</Button>
+        {CHALLENGES_ONLY ? <Button size="lg" flexShrink={0} isDisabled>Coming soon</Button> : <Button as={RouterLink} to={postHref} size="lg" flexShrink={0}>{postLabel}</Button>}
       </Flex>
 
+      {CHALLENGES_ONLY && (
+        <Flex bg="sun" borderRadius="2xl" p={{ base: 6, md: 7 }} mb={10} gap={5} align={{ md: 'center' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
+          <Text lineHeight="1.55" maxW="62ch"><b>{title} are coming soon.</b> To keep everyone safe, this stays closed until the escrow contract has been put right. You can help with that now.</Text>
+          <Button as={RouterLink} to="/challenges" size="lg" flexShrink={0} alignSelf="flex-start">See the challenges</Button>
+        </Flex>
+      )}
+
+      <Box {...(CHALLENGES_ONLY ? { ref: shut, opacity: 0.45, 'aria-hidden': true } : {})}>
       <Flex gap={3} mb={10} direction={{ base: 'column', md: 'row' }} align={{ base: 'stretch', md: 'center' }}>
         <InputGroup maxW={{ md: '22rem' }}>
           <InputLeftElement pointerEvents="none" color="muted"><FiSearch /></InputLeftElement>
@@ -125,8 +138,8 @@ const ListingPage = ({ title, intro, noun, postHref, postLabel, emptyText, load,
           ) : (
             <>
               <Text fontFamily="heading" fontWeight={700} fontSize="xl" color="cardano">The board is empty.</Text>
-              <Text color="muted" maxW="42ch">{emptyText}</Text>
-              <Button as={RouterLink} to={postHref}>{postLabel}</Button>
+              {!CHALLENGES_ONLY && <Text color="muted" maxW="42ch">{emptyText}</Text>}
+              {!CHALLENGES_ONLY && <Button as={RouterLink} to={postHref}>{postLabel}</Button>}
             </>
           )}
         </Stack>
@@ -136,6 +149,7 @@ const ListingPage = ({ title, intro, noun, postHref, postLabel, emptyText, load,
           <CardBoard items={shown} />
         </>
       )}
+      </Box>
     </Container>
   );
 };

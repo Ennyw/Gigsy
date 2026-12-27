@@ -5,9 +5,9 @@
 ![Network: Preprod](https://img.shields.io/badge/Cardano-Preprod%20testnet-0033AD)
 ![Contract: Aiken, Plutus V3](https://img.shields.io/badge/contract-Aiken%20%C2%B7%20Plutus%20V3-6C47FF)
 
-Gigsy is open challenges on Cardano: break an escrow contract, make it cheaper, or set a challenge of your own. It's an open source project made for fun, not a business.
+Gigsy is an open-source bounty board for Cardano, made for fun and not a business.
 
-**The bounty board is coming soon.** The [demo](https://gigsy-demo.vercel.app) is only challenges for now, while the escrow contract is put right: someone has [found a way round it](https://github.com/Ennyw/Gigsy/issues/16). The rest of this page is about the board, which is all still here. Set `CHALLENGES_ONLY` to `false` in [src/config/focus.ts](src/config/focus.ts) to run it yourself.
+**Only challenges are open for now.** People can [try to break the escrow contract](CHALLENGE.md), make it cheaper, or [set a challenge of their own](https://gigsy-demo.vercel.app/challenges/new). Bounties, projects, grants and hackathons are closed until the contract is put right, because someone has [found a way round it](https://github.com/Ennyw/Gigsy/issues/16). To open them on your own copy, set `CHALLENGES_ONLY` to `false` in [src/config/focus.ts](src/config/focus.ts).
 
 On the board, teams post paid tasks, builders apply on the site, and the reward can be locked in an on-chain escrow before anyone starts, so the money is there when the work is done.
 
@@ -17,7 +17,7 @@ On the board, teams post paid tasks, builders apply on the site, and the reward 
 
 It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
-**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [break the escrow contract](CHALLENGE.md) and take the 500 test ADA inside it, or [make it cheaper](CHEAPER.md) to run. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like.
+**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [break the escrow contract](CHALLENGE.md) and take the 5,000 test ADA inside it, or [make it cheaper](CHEAPER.md) to run. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like.
 
 ## Status
 

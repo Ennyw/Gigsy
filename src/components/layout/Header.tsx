@@ -38,10 +38,7 @@ import { FiCreditCard, FiRefreshCw } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWallet } from '../../contexts/WalletContext';
 
-const NAV_ITEMS = CHALLENGES_ONLY ? [
-  { label: 'Challenges', href: '/challenges' },
-  { label: 'Coming soon', href: '/coming-soon' },
-] : [
+const NAV_ITEMS = [
   { label: 'Bounties', href: '/bounties' },
   { label: 'Projects', href: '/projects' },
   { label: 'Grants', href: '/grants' },
@@ -49,12 +46,13 @@ const NAV_ITEMS = CHALLENGES_ONLY ? [
   { label: 'Challenges', href: '/challenges' },
 ];
 
-const POST_ITEMS = CHALLENGES_ONLY ? [{ label: 'Post a challenge', href: '/challenges/new' }] : [
+const POST_ITEMS = [
+  { label: 'Post a challenge', href: '/challenges/new' },
   { label: 'Post a bounty', href: '/post-bounty' },
   { label: 'Post a project', href: '/post-project' },
   { label: 'Post a grant', href: '/post-grant' },
   { label: 'Post a hackathon', href: '/post-hackathon' },
-];
+].map((i, k) => (CHALLENGES_ONLY && k ? { label: `${i.label} (soon)`, href: i.href, closed: true } : { ...i, closed: false }));
 
 const shortAddress = (address?: string) =>
   address ? `${address.slice(0, 10)}…${address.slice(-6)}` : '';
@@ -75,7 +73,7 @@ export const Wordmark = ({ size = 'md' }: { size?: 'md' | 'lg' }) => (
 const PreprodBar = () => IS_MAINNET ? null : (
   <Box bg="navy" color="white" fontSize="sm" py={2} textAlign="center">
     <Container maxW="1160px" px={{ base: 4, md: 6 }}>
-      {CHALLENGES_ONLY ? "Gigsy's own challenges run on Preprod, Cardano's test network." : 'Gigsy runs on the Cardano Preprod testnet. Rewards are paid in test ADA.'}{' '}
+      Gigsy runs on the Cardano Preprod testnet. Rewards are paid in test ADA.{' '}
       <ChakraLink
         href="https://docs.cardano.org/cardano-testnets/tools/faucet"
         isExternal
@@ -97,7 +95,7 @@ const Header = () => {
   const [walletOpen, setWalletOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const isActive = (href: string) => location.pathname.startsWith(href) || (CHALLENGES_ONLY && href === '/challenges' && location.pathname === '/');
+  const isActive = (href: string) => location.pathname.startsWith(href);
   const displayName =
     userProfile?.username || currentUser?.user_metadata?.name || currentUser?.email?.split('@')[0] || 'Account';
   const avatarUrl = userProfile?.avatar_url || currentUser?.user_metadata?.avatar_url;
@@ -150,18 +148,18 @@ const Header = () => {
             <HStack spacing={2}>
               {currentUser ? (
                 <>
-                  {CHALLENGES_ONLY ? <Button as={RouterLink} to="/challenges/new" size="sm" display={{ base: 'none', md: 'inline-flex' }}>Post a challenge</Button> : <Menu>
+                  <Menu>
                     <MenuButton as={Button} size="sm" rightIcon={<ChevronDownIcon />} display={{ base: 'none', md: 'inline-flex' }}>
                       Post
                     </MenuButton>
                     <MenuList zIndex={1001}>
                       {POST_ITEMS.map((item) => (
-                        <MenuItem key={item.href} as={RouterLink} to={item.href}>
+                        <MenuItem key={item.href} isDisabled={item.closed} {...(item.closed ? {} : { as: RouterLink, to: item.href })}>
                           {item.label}
                         </MenuItem>
                       ))}
                     </MenuList>
-                  </Menu>}
+                  </Menu>
 
                   <Popover isOpen={walletOpen} onClose={() => setWalletOpen(false)} placement="bottom-end">
                     <PopoverTrigger>
@@ -242,8 +240,8 @@ const Header = () => {
                   <Button as={RouterLink} to="/auth/login" size="sm" variant="ghost" display={{ base: 'none', md: 'inline-flex' }}>
                     Sign in
                   </Button>
-                  <Button as={RouterLink} to={CHALLENGES_ONLY ? '/challenges/new' : '/auth/signup'} size="sm" display={{ base: 'none', md: 'inline-flex' }}>
-                    {CHALLENGES_ONLY ? 'Post a challenge' : 'Create account'}
+                  <Button as={RouterLink} to="/auth/signup" size="sm" display={{ base: 'none', md: 'inline-flex' }}>
+                    Create account
                   </Button>
                 </>
               )}
@@ -275,7 +273,7 @@ const Header = () => {
             {currentUser ? (
               <VStack align="stretch" spacing={2}>
                 {POST_ITEMS.map((item) => (
-                  <Button key={item.href} as={RouterLink} to={item.href} variant="ghost" justifyContent="flex-start" onClick={drawer.onClose}>
+                  <Button key={item.href} isDisabled={item.closed} {...(item.closed ? {} : { as: RouterLink, to: item.href })} variant="ghost" justifyContent="flex-start" onClick={drawer.onClose}>
                     {item.label}
                   </Button>
                 ))}
@@ -286,7 +284,7 @@ const Header = () => {
             ) : (
               <VStack align="stretch" spacing={2}>
                 <Button as={RouterLink} to="/auth/login" variant="outline" onClick={drawer.onClose}>Sign in</Button>
-                <Button as={RouterLink} to={CHALLENGES_ONLY ? '/challenges/new' : '/auth/signup'} onClick={drawer.onClose}>{CHALLENGES_ONLY ? 'Post a challenge' : 'Create account'}</Button>
+                <Button as={RouterLink} to="/auth/signup" onClick={drawer.onClose}>Create account</Button>
               </VStack>
             )}
           </DrawerBody>
