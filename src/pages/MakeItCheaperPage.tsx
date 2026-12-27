@@ -3,14 +3,15 @@ import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Stack, T
 import { Link as RouterLink } from 'react-router-dom';
 import { CheaperBoard } from '../components/challenge/boards';
 import { PriceChart, TakeIt } from '../components/challenge/PriceChart';
-import { RaceStage, wantsStill } from '../components/challenge/RaceStage';
+import { RaceStage } from '../components/challenge/RaceStage';
+import { wantsStill } from '../components/challenge/stage';
 import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHEAPER, REPO_URL } from '../config/challenge';
 import { ada, useCheaper } from '../utils/cheaperBoard';
 
 const TODAY = CHEAPER.today, SIZE = 1193 * 44; // lovelace: what its bytes cost, and the rest is running it
 
-const PROMPT = `Help me make the Gigsy escrow cheaper, an open challenge on GitHub.
+const PROMPT = `Help me make an escrow contract cheaper, in an open challenge on GitHub.
 It's a small Cardano contract in Aiken. Today it adds ${ada(TODAY)} to the fee of every award.
 Most of that is its size, so smaller compiled code helps most.
 
@@ -68,7 +69,7 @@ const MakeItCheaperPage = () => {
           <>
         <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Make it cheaper</Heading>
             <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
-              Every time a bounty is awarded, our escrow contract adds a little to the fee. Shrink that number, and keep the contract just as safe.
+              Trades, marketplaces and bounties all rely on escrow. A smaller contract means lower fees for everyone who uses one.
             </Text>
             <NoRealMoney mb={{ base: 8, md: 10 }} />
 
@@ -109,7 +110,8 @@ const MakeItCheaperPage = () => {
               <li><b>Then cheap.</b> The score is what it adds to the fee of an award. Refunds can't cost more than they do now.</li>
               <li><b>Beat the record by 1%</b> or more to take the crown. Everyone keeps their best score on the board.</li>
               <li><b>Practise as much as you like</b> with <Code>npm run cheaper</Code>. It gives the same answer as the bot. You can post five entries a day.</li>
-              <li><b>Found a gap in the judge?</b> Tell us. That's worth credit too.</li>
+              <li><b>Found a gap in the judge?</b> Say so on GitHub. That's worth credit too.</li>
+              <li><b>It's for everyone.</b> Entries are public and open source, so any project can learn from them.</li>
               <li><b>There's no money prize,</b> and passing isn't a security audit, so don't use an entry with real ADA.</li>
             </Stack>
             <Button as={RouterLink} to="/challenges" variant="outline" size="lg" mt={6}>See the other challenge</Button>

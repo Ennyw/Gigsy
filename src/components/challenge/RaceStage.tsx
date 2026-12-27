@@ -1,21 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Flex, Heading, Link, Text } from '@chakra-ui/react';
-import { keyframes } from '@emotion/react';
 import { TakeIt } from './PriceChart';
 import { Face } from './parts';
+import { GREY, NAVY, SUN, clamp, mix, nudge, rise, smooth, useStageSize } from './stage';
 import { CHEAPER, OWNER } from '../../config/challenge';
 import { ada, cheaperBy, type Effort } from '../../utils/cheaperBoard';
 
-/** People who ask their device for less motion get the plain chart instead (see MakeItCheaperPage). */
-export const wantsStill = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-const SUN = '#FFD66B', GREY = '#8E9AC4', NAVY = '#0B1B4D';
 const RACE = 0.68, PULLED_BACK = 0.84; // how far through the scroll the race ends, and the whole of it is in view
-const rise = keyframes`from { transform: translateY(105%); } to { transform: none; }`;
-const nudge = keyframes`0%, 100% { transform: none; } 50% { transform: translateY(7px); }`;
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 const shown = (award: number) => Math.round(award / 100); // the four digits on the counter
 
 interface Leg { from: number; to: number; x0: number; x1: number; a0: number; a1: number }
@@ -47,7 +38,7 @@ Reel.displayName = 'Reel';
 export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread: string }) => {
   const track = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), counter = useRef<HTMLDivElement>(null), caption = useRef<HTMLDivElement>(null), title = useRef<HTMLDivElement>(null);
   const reels = [useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null)];
-  const [size, setSize] = useState({ w: 0, h: 0, top: 0 });
+  const size = useStageSize(stage);
   const [who, setWho] = useState(-1); // the entry that has the record at this point in the race
   const [whole, setWhole] = useState(false); // the camera has pulled back
   const [on, setOn] = useState<number | null>(null);
@@ -63,18 +54,6 @@ export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread:
     const top = Math.max(h * (small ? 0.57 : 0.62), clear), bottom = Math.min(h - 84, Math.max(h * (small ? 0.77 : 0.82), top + 70));
     return { x: (i: number) => pad + (i * (w - 2 * pad)) / (n + 1), y: (a: number) => top + ((high - a) / Math.max(1, high - race.target)) * (bottom - top) };
   }, [size, race, small]);
-
-  useEffect(() => {
-    const measure = () => {
-      const top = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
-      // clientWidth and the small viewport height, so a phone's address bar doesn't make it jump
-      setSize((s) => { const w = stage.current?.clientWidth ?? 0, h = stage.current?.clientHeight ?? 0; return s.w === w && s.h === h && s.top === top ? s : { w, h, top }; });
-    };
-    measure();
-    const watch = new ResizeObserver(measure);
-    if (stage.current) watch.observe(stage.current);
-    return () => watch.disconnect();
-  }, []);
 
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d'), { w, h } = size;
@@ -234,7 +213,7 @@ export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread:
         <Flex position="absolute" zIndex={3} top={{ base: 5, md: 9 }} left={{ base: 4, md: 14 }} right={{ base: 4, md: 14 }} justify="space-between" align="flex-start" gap={6}>
           <Box ref={title}>
             <Heading as="h1" color="white" fontSize={{ base: '3xl', md: '5xl' }}>Make it cheaper</Heading>
-            <Text mt={3} maxW="44ch" fontSize={{ base: 'sm', md: 'lg' }} opacity={0.85} display={{ base: 'none', md: size.h < 640 ? 'none' : 'block' }}>Every award costs a little in fees, and most of it is our contract. Shrink it, keep it safe, take the crown.</Text>
+            <Text mt={3} maxW="44ch" fontSize={{ base: 'sm', md: 'lg' }} opacity={0.85} display={{ base: 'none', md: size.h < 640 ? 'none' : 'block' }}>Trades, marketplaces and bounties all rely on escrow. A smaller contract means lower fees for everyone who uses one.</Text>
             <Text mt={{ base: 2, md: 3 }} fontSize={{ base: 'sm', md: 'md' }} color="#FFC2D4" fontWeight={600}>Just for fun. It's Cardano's test network, so there's no real money to win.</Text>
           </Box>
           <TakeIt as="a" href="#start" display={{ base: 'none', md: 'inline-flex' }} flex="0 0 auto">Take the crown</TakeIt>
@@ -247,10 +226,10 @@ export const RaceStage = ({ efforts: all, thread }: { efforts: Effort[]; thread:
           <Box ref={caption} aria-live="polite" mt={{ base: 2, md: 3 }} minH="70px">
             {holder ? (
               <>
-                {line(<Flex align="center" gap={3}><Face login={holder.login} size={small ? 30 : 44} /><Text as="span" fontFamily="heading" fontWeight={900} fontSize={{ base: '2xl', md: '4xl' }} color="sun">{whole ? '♛ ' : ''}{holder.login}</Text>{holder.login === OWNER && <Text as="span" opacity={0.8}>(us)</Text>}</Flex>, `${who}${whole}`)}
+                {line(<Flex align="center" gap={3}><Face login={holder.login} size={small ? 30 : 44} /><Text as="span" fontFamily="heading" fontWeight={900} fontSize={{ base: '2xl', md: '4xl' }} color="sun">{whole ? '♛ ' : ''}{holder.login}</Text>{holder.login === OWNER && <Text as="span" opacity={0.8}>(host)</Text>}</Flex>, `${who}${whole}`)}
                 {line(<Text fontSize={{ base: 'md', md: 'xl' }} opacity={0.9}>{whole ? `holds the record, ${cheaperBy(holder.award)} off. Get to ${ada(target)} to take it.` : `knocks ${(100 - (holder.award / prior) * 100).toFixed(0)}% off`}</Text>, `s${who}${whole}`, { mt: 1 })}
               </>
-            ) : line(<Text fontSize={{ base: 'lg', md: '2xl' }} fontWeight={600}>{race.older ? 'ADA for every award. The race so far:' : 'ADA for every award. Then people got involved.'}</Text>, 'start')}
+            ) : line(<Text fontSize={{ base: 'lg', md: '2xl' }} fontWeight={600}>{race.older ? 'ADA for every payout. The race so far:' : 'ADA for every payout. Then people got involved.'}</Text>, 'start')}
           </Box>
         </Box>
 

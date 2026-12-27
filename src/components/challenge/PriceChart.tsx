@@ -85,7 +85,7 @@ export const PriceChart = ({ efforts: all, start: startHref }: { efforts: Effort
           <Text fontFamily="heading" fontWeight={900} fontSize={{ base: '4xl', md: '7xl' }} lineHeight="1" letterSpacing="-0.03em" color="sun" aria-label={ada(leader.award)} sx={{ fontVariantNumeric: 'tabular-nums' }}>{ada(price)}</Text>
           <Flex align="center" gap={2} mt={3} flexWrap="wrap">
             <Face login={leader.login} size={26} />
-            <Text><Link href={leader.url} isExternal color="white" fontWeight={700}>{leader.login}</Link>{leader.login === OWNER && ' (us)'} holds the record, {cheaperBy(leader.award)} off</Text>
+            <Text><Link href={leader.url} isExternal color="white" fontWeight={700}>{leader.login}</Link>{leader.login === OWNER && ' (host)'} holds the record, {cheaperBy(leader.award)} off</Text>
           </Flex>
           <Text mt={1} opacity={0.8}>Get to {ada(target)} or less to take it</Text>
         </Box>
@@ -108,7 +108,7 @@ export const PriceChart = ({ efforts: all, start: startHref }: { efforts: Effort
               />
             </Box>
             {ticks.map((v) => <Text key={v} position="absolute" left={0} top={`${y(v * 1e6) + 2}px`} fontSize="xs" opacity={0.65}>{v.toFixed(2)}</Text>)}
-            <Text position="absolute" left={0} top={`${y(first) - 34}px`} fontSize="sm" fontWeight={600}>{before.length ? 'Earlier record' : 'We started at'} {ada(first)}</Text>
+            <Text position="absolute" left={0} top={`${y(first) - 34}px`} fontSize="sm" fontWeight={600}>{before.length ? 'Earlier record' : 'Started at'} {ada(first)}</Text>
 
             {efforts.map((e, i) => {
               const size = e.record ? face : face * 0.72, top1 = e === leader, wide = step > 92;

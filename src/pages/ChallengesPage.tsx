@@ -33,19 +33,19 @@ const ChallengesPage = () => {
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
         <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Challenges</Heading>
         <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
-          Two open problems on the contract that holds Gigsy's rewards, for fun and bragging rights. Work on your own or bring an AI agent.
+          Trades, marketplaces and bounties on Cardano all rely on escrow: a contract that holds the money until everyone's done their part. Help make it safer and cheaper. It's all open source, so any project can use what people find.
         </Text>
         <NoRealMoney mb={{ base: 8, md: 12 }} />
         <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }}>
           <Card
-            title="Break our escrow" bg="sun" to="/break-our-escrow" go="Take it on"
-            body="Get the test ADA out of the contract without the poster's signature. If you can take it, it's yours."
+            title="Break the escrow" bg="sun" to="/break-our-escrow" go="Take it on"
+            body="Get the test ADA out without permission. Every hole found here is one that doesn't have to be found with real money."
             ready={locked !== undefined} value={locked && !lock ? 'Taken' : formatAdaAmount(lock ? Number(lock.lovelace) / 1e6 : 500)} says={locked && !lock ? 'The safe is empty' : 'of test ADA, locked in the contract'}
           />
           <Card
             title="Make it cheaper" bg="sky" to="/make-it-cheaper" go="Take it on"
-            body="Rewrite the contract so it costs less every time a bounty is awarded, and stays just as safe."
-            value={ada(record?.award ?? CHEAPER.today)} says={record ? `for each award, ${cheaperBy(record.award)} cheaper than the ${ada(CHEAPER.today)} we started with` : 'for each award today'}
+            body="Rewrite the contract to cost less and stay just as safe. Smaller contracts mean lower fees for whoever uses them."
+            value={ada(record?.award ?? CHEAPER.today)} says={record ? `for each payout, ${cheaperBy(record.award)} cheaper than the ${ada(CHEAPER.today)} it started at` : 'for each payout today'}
           />
         </SimpleGrid>
 
@@ -55,7 +55,7 @@ const ChallengesPage = () => {
             <Box mb={{ base: 5, md: 6 }}><PriceChart efforts={board.efforts} start={<TakeIt as={RouterLink} to="/make-it-cheaper#start">Take the crown</TakeIt>} /></Box>
           )}
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} alignItems="stretch">
-            <Panel title="Break our escrow"><BreakBoard breaks={breaks} /></Panel>
+            <Panel title="Break the escrow"><BreakBoard breaks={breaks} /></Panel>
             <Panel title="Make it cheaper"><CheaperBoard board={board} /></Panel>
           </SimpleGrid>
         </Box>

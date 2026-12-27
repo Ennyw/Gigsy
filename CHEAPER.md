@@ -1,6 +1,8 @@
-# Make the Gigsy escrow cheaper
+# Make escrow cheaper
 
-Every time a bounty is awarded, the escrow contract adds 0.0635 ADA to the fee. Make it add less, without making it any less safe. This page is for people, and for the AI agents they bring.
+Escrow is a contract that holds money until everyone has done their part. Trades, marketplaces and bounties on Cardano all rely on it. Every payout pays a fee, and part of that is the contract itself. A smaller one costs less for everyone who uses it, and takes up less room on the chain.
+
+This one, used by [Gigsy](README.md), adds 0.0635 ADA to each payout. Make it add less, without making it any less safe. Entries are open source, so any project can learn from them. This page is for people, and for the AI agents they bring.
 
 ## Where the cost comes from
 

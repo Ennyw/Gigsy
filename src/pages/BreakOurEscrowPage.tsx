@@ -2,6 +2,8 @@ import React from 'react';
 import { Box, Button, Code, Container, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
 import { BreakBoard } from '../components/challenge/boards';
+import { BreakStage } from '../components/challenge/BreakStage';
+import { wantsStill } from '../components/challenge/stage';
 import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
 import { CHALLENGE, REPO_URL } from '../config/challenge';
 import { ESCROW_ADDRESS, explorerTx } from '../config/network';
@@ -11,7 +13,7 @@ import { formatAdaAmount } from '../components/bounty/bountyItem';
 
 const CONTRACT = `${REPO_URL}/blob/main/bounty/bounty/validators/escrow.ak`;
 
-const PROMPT = `Help me break the Gigsy escrow, an open challenge the owner invites people to attack.
+const PROMPT = `Help me break an escrow contract, in an open challenge whose owner invites people to attack it.
 500 test ADA is locked in a small Cardano contract on the Preprod testnet.
 
 In a new folder, run:
@@ -50,33 +52,44 @@ const Detail = ({ label, value }: { label: string; value: string }) => {
 };
 
 const BreakOurEscrowPage = () => {
-  useChallengePage('Break our escrow');
+  useChallengePage('Break the escrow');
   const locked = useLockedEscrows(), breaks = useBreaks();
   const lock = locked?.get(CHALLENGE.lockTx);
   // The chain decides what this says, not us.
   const status = locked === null ? "Can't reach the chain" : lock ? formatAdaAmount(Number(lock.lovelace) / 1e6) : 'Empty';
+  const staged = !wantsStill();
   return (
-    <Box pb={24} overflowX="hidden">
+    <Box pb={24} overflowX="clip">
+      {staged && (
+        <BreakStage
+          breaks={breaks ?? []} amount={locked && !lock ? 0 : Math.round(Number(lock?.lovelace ?? 500_000_000) / 1e6)} contract={CONTRACT} thread={`${REPO_URL}/issues/${CHALLENGE.thread}`}
+          until={lock?.deadline ? new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : undefined}
+        />
+      )}
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
-        <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Break our escrow</Heading>
-        <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
-          This contract looks after the rewards on Gigsy. Get the ADA out without the poster's signature and the top of the wall is yours.
-        </Text>
-        <NoRealMoney mb={{ base: 8, md: 10 }} />
+        {!staged && (
+          <>
+            <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Break the escrow</Heading>
+            <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>
+              Escrow holds money between people who don't know each other. Find the holes here, with test ADA, before someone finds them with real money.
+            </Text>
+            <NoRealMoney mb={{ base: 8, md: 10 }} />
 
-        <Flex bg="navy" color="white" borderRadius="2xl" p={{ base: 6, md: 9 }} mb={{ base: 4, md: 6 }} gap={6} align={{ md: 'flex-end' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
-          <Box role="status">
-            <Text opacity={0.8} mb={1}>In the contract right now</Text>
-            <Skeleton isLoaded={locked !== undefined} startColor="whiteAlpha.200" endColor="whiteAlpha.400" borderRadius="lg">
-              <Text fontFamily="heading" fontWeight={900} fontSize={{ base: '5xl', md: '8xl' }} lineHeight="1" letterSpacing="-0.03em">{status}</Text>
-            </Skeleton>
-            {lock?.deadline && <Text opacity={0.8} mt={4}>Test ADA, not real money. Open until {new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</Text>}
-          </Box>
-          <Flex gap={3} flexWrap="wrap">
-            <Button as="a" href="#start" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>Start</Button>
-            <Button as="a" href={CONTRACT} target="_blank" rel="noreferrer" size="lg" variant="outline" bg="transparent" color="white" borderColor="whiteAlpha.500" _hover={{ borderColor: 'white' }}>Read the contract</Button>
-          </Flex>
-        </Flex>
+            <Flex bg="navy" color="white" borderRadius="2xl" p={{ base: 6, md: 9 }} mb={{ base: 4, md: 6 }} gap={6} align={{ md: 'flex-end' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
+              <Box role="status">
+                <Text opacity={0.8} mb={1}>In the contract right now</Text>
+                <Skeleton isLoaded={locked !== undefined} startColor="whiteAlpha.200" endColor="whiteAlpha.400" borderRadius="lg">
+                  <Text fontFamily="heading" fontWeight={900} fontSize={{ base: '5xl', md: '8xl' }} lineHeight="1" letterSpacing="-0.03em">{status}</Text>
+                </Skeleton>
+                {lock?.deadline && <Text opacity={0.8} mt={4}>Test ADA, not real money. Open until {new Date(lock.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</Text>}
+              </Box>
+              <Flex gap={3} flexWrap="wrap">
+                <Button as="a" href="#start" size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }}>Start</Button>
+                <Button as="a" href={CONTRACT} target="_blank" rel="noreferrer" size="lg" variant="outline" bg="transparent" color="white" borderColor="whiteAlpha.500" _hover={{ borderColor: 'white' }}>Read the contract</Button>
+              </Flex>
+            </Flex>
+          </>
+        )}
 
         <Steps steps={[
           { title: 'Find a way', body: 'The contract is one short file. Look for something it forgot to check.' },
@@ -105,8 +118,8 @@ const BreakOurEscrowPage = () => {
               <li><b>Say who you are</b> by putting <Code>github:your-name</Code> in the transaction's message.</li>
               <li><b>Show how you did it</b> in a <Link href={`${REPO_URL}/blob/main/write-ups/README.md`} isExternal textDecoration="underline">pull request</Link>. It gets linked next to your name.</li>
               <li><b>Only the contract is fair game.</b> Leave the website, the database, other people's bounties, and anyone's accounts and keys alone.</li>
-              <li><b>A poster paying a second wallet of their own</b> doesn't count, and nor does paying a winner with their own ADA. We know about those two.</li>
-              <li><b>Want to tell us privately?</b> <Link as={RouterLink} to={CHALLENGE.bounty} textDecoration="underline">Apply to the challenge bounty</Link>. Only we can read it.</li>
+              <li><b>A poster paying a second wallet of their own</b> doesn't count, and nor does paying a winner with their own ADA. Those two are known.</li>
+              <li><b>Rather say it privately?</b> <Link as={RouterLink} to={CHALLENGE.bounty} textDecoration="underline">Apply to the challenge bounty</Link>. Only the host can read it.</li>
               <li><b>There's no money prize.</b> Test ADA has no cash value. The contract hasn't been audited, so don't use it with real ADA.</li>
             </Stack>
             <Button as="a" href={`${REPO_URL}/issues/${CHALLENGE.thread}`} target="_blank" rel="noreferrer" variant="outline" size="lg" mt={6}>Talk about it on GitHub</Button>

@@ -50,7 +50,7 @@ ok('an unsafe one gets the reason and no score', /not safe/.test(await enter('ca
 const copy = comments.find((c) => c.user.login === 'ann').body;
 ok("copying someone's contract does nothing", /already on the board/.test(await enter('cat', 1, { text: copy })));
 ok("our own test contract can't be entered", /our own test/.test(await enter('cat', 1, { text: `/cheaper\n${examples.lean}` })));
-ok('our own entry counts, and is marked as ours', /New record/.test(await enter('Ennyw', 58000)) && /Ennyw\) \(our own entry\)/.test(issue.body));
+ok("the host's entry counts, and is marked", /New record/.test(await enter('Ennyw', 58000)) && /Ennyw\) \(host\)/.test(issue.body));
 ok('an entry with no contract is explained', /couldn't find/.test(await enter('dan', 1, { text: '/cheaper\nhello $(rm -rf /)' })) && !/rm/.test(comments.at(-1).body));
 const n = comments.length; await enter('dan', 1, { text: 'Just chatting' }); ok('chat is left alone', comments.length === n + 1);
 for (let i = 0; i < 8; i++) await enter('eve', 62000 - i, { at: '2027-01-02T00:00:00Z' });
