@@ -341,6 +341,10 @@ const HomePage = () => {
             </Stack>
           ))}
         </SimpleGrid>
+        <Flex mt={10} gap={4} align="center" flexWrap="wrap">
+          <Button as={RouterLink} to="/try-to-break-it" size="lg">Try to break it</Button>
+          <Text color="muted">Play the thief against the real contract. No wallet, no real ADA.</Text>
+        </Flex>
       </Container>
 
       {/* More than bounties */}
