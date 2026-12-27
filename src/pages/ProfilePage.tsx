@@ -45,12 +45,6 @@ import {
   useBreakpointValue,
   Center,
   Skeleton,
-  AlertDialog,
-  AlertDialogBody,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogContent,
-  AlertDialogOverlay,
   useDisclosure,
   Modal,
   ModalOverlay,
@@ -64,7 +58,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
 import WalletConnect from '../components/WalletConnect';
-import { Navigate, Link as RouterLink } from 'react-router-dom';
+import { Navigate, Link as RouterLink, useNavigate } from 'react-router-dom';
 import { 
   FiEdit2, 
   FiCamera, 
@@ -100,7 +94,6 @@ import { getProfileFromCache } from '../supabase/profiles';
 import { getUserContent, Bounty, Project, Grant, Hackathon, getProjects, updateBounty } from '../supabase/content';
 import ContractBadge from '../components/ContractBadge';
 import CVSection from '../components/CVSection';
-import { NETWORK, ADDRESS_PREFIX } from '../config/network';
 
 // iOS-style stat component
 interface StatCardProps {
@@ -256,7 +249,8 @@ const ProfilePage: React.FC = () => {
     profileLoading,
     loading: authLoading
   } = useAuth();
-  const { wallet, walletAddress, getLucid } = useWallet();
+  const navigate = useNavigate();
+  const { wallet, walletAddress } = useWallet();
   const toast = useToast();
   // Wallet accounts have an internal placeholder email (…@wallet.gigsy.invalid); never show it.
   const shownEmail = currentUser?.email && !currentUser.email.endsWith('.invalid')
@@ -284,12 +278,7 @@ const ProfilePage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   
   // Bounty cancellation state
-  const [cancellingBounty, setCancellingBounty] = useState<string | null>(null);
-  const [winnerAddress, setWinnerAddress] = useState('');
-  const [bountyToCancel, setBountyToCancel] = useState<Bounty | null>(null);
-  const { isOpen: isCancelDialogOpen, onOpen: onCancelDialogOpen, onClose: onCancelDialogClose } = useDisclosure();
   const { isOpen: isEditModalOpen, onOpen: onEditModalOpen, onClose: onEditModalClose } = useDisclosure();
-  const cancelRef = useRef<HTMLButtonElement>(null);
   
   const profilePicInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
@@ -734,155 +723,6 @@ const ProfilePage: React.FC = () => {
         return 'gray';
     }
   };
-
-  // Award an escrow-backed bounty to a winner, or refund it after the deadline.
-  const handleEscrowAction = async (bounty: Bounty, action: 'award' | 'refund') => {
-    if (!walletAddress) {
-      toast({ title: 'Connect your wallet first', status: 'warning', duration: 5000, isClosable: true });
-      return;
-    }
-    if (!bounty.is_contract_backed || !bounty.contract_tx_hash) {
-      toast({ title: 'This bounty has no escrow', status: 'error', duration: 5000, isClosable: true });
-      return;
-    }
-
-    try {
-      setCancellingBounty(bounty.id);
-      const lucid = await getLucid();
-      const { awardBounty, refundBounty } = await import('../utils/escrow');
-      const txHash =
-        action === 'award'
-          ? await awardBounty(lucid, walletAddress, bounty.contract_tx_hash, winnerAddress.trim())
-          : await refundBounty(lucid, walletAddress, bounty.contract_tx_hash);
-
-      // Keep the escrow fields: they are the on-chain record of this bounty.
-      await updateBounty(bounty.id, { status: 'closed' });
-
-      toast({
-        title: action === 'award' ? 'Bounty awarded' : 'Bounty refunded',
-        description: `${bounty.contract_amount} ADA ${action === 'award' ? 'sent to the winner' : 'returned to your wallet'}. TX: ${txHash}`,
-        status: 'success',
-        duration: 8000,
-        isClosable: true,
-      });
-      onCancelDialogClose();
-      setBountyToCancel(null);
-      setWinnerAddress('');
-
-      if (currentUser) {
-        setUserContent(await getUserContent(currentUser.id));
-      }
-    } catch (error) {
-      console.error(`Error during escrow ${action}:`, error);
-      toast({
-        title: action === 'award' ? 'Could not award bounty' : 'Could not refund bounty',
-        description: error instanceof Error ? error.message : 'Transaction failed',
-        status: 'error',
-        duration: 7000,
-        isClosable: true,
-      });
-    } finally {
-      setCancellingBounty(null);
-    }
-  };
-
-  // Content card components
-  const BountyCard = ({ bounty }: { bounty: Bounty }) => (
-    <Card mb={4} bg="white" boxShadow="sm" borderRadius="md" overflow="hidden">
-      <CardBody p={4}>
-        <Flex direction={{ base: 'column', md: 'row' }} justifyContent="space-between">
-          <Box flex="1">
-            <Flex mb={2} align="center" justify="space-between">
-              <HStack>
-                <Badge colorScheme={getStatusColor(bounty.status)} fontSize="xs">
-                  {bounty.status}
-                </Badge>
-                {bounty.is_contract_backed && (
-                  <ContractBadge 
-                    isContractBacked={true}
-                    amount={bounty.contract_amount ? `${bounty.contract_amount} ADA` : undefined}
-                  />
-                )}
-                <Text fontSize="sm" color="muted">
-                  Created {formatDate(bounty.created_at)}
-                </Text>
-              </HStack>
-              <HStack spacing={1}>
-                <Link
-                  as={RouterLink}
-                  to={`/bounties/${bounty.id}`}
-                  color="black"
-                  _hover={{ textDecoration: 'none', color: 'gray.600' }}
-                >
-                  <Icon as={FiExternalLink} fontSize="sm" />
-                </Link>
-              </HStack>
-            </Flex>
-
-            <Heading as="h3" size="md" mb={2} noOfLines={2}>
-              <Link
-                as={RouterLink}
-                to={`/bounties/${bounty.id}`}
-                color="black"
-                _hover={{ color: 'gray.700', textDecoration: 'none' }}
-              >
-                {bounty.title}
-              </Link>
-            </Heading>
-
-            <Text fontSize="sm" color="black" noOfLines={2} mb={3}>
-              {bounty.description}
-            </Text>
-
-            <HStack spacing={4} mt={4} justify="space-between">
-              <HStack spacing={4}>
-              {bounty.payment && (
-                <Flex align="center">
-                  <Icon as={FiDollarSign} mr={1} color="black" />
-                  <Text fontSize="sm" color="black">{bounty.payment}</Text>
-                </Flex>
-              )}
-              {bounty.deadline && (
-                <Flex align="center">
-                  <Icon as={FiClock} mr={1} color="black" />
-                  <Text fontSize="sm" color="black">{formatDate(bounty.deadline)}</Text>
-                </Flex>
-              )}
-              {bounty.location && (
-                <Flex align="center">
-                  <Icon as={FiMapPin} mr={1} color="black" />
-                  <Text fontSize="sm" color="black">{bounty.location}</Text>
-                </Flex>
-                )}
-              </HStack>
-              
-              {/* Cancel button for contract-backed bounties */}
-              {bounty.is_contract_backed && bounty.status === 'open' && (
-                <Button
-                  size="sm"
-                  colorScheme="red"
-                  variant="outline"
-                  leftIcon={<Icon as={FiX} />}
-                  onClick={() => {
-                    setBountyToCancel(bounty);
-                    onCancelDialogOpen();
-                  }}
-                  isLoading={cancellingBounty === bounty.id}
-                  loadingText="Working..."
-                  _hover={{
-                    bg: 'red.50',
-                    borderColor: 'red.300'
-                  }}
-                >
-                  Award or refund
-                </Button>
-              )}
-            </HStack>
-          </Box>
-        </Flex>
-      </CardBody>
-    </Card>
-  );
 
   const ProjectCard = ({ project }: { project: Project }) => (
     <Card mb={4} bg="white" boxShadow="sm" borderRadius="md" overflow="hidden">
@@ -1357,11 +1197,8 @@ const ProfilePage: React.FC = () => {
                             amount={bounty.contract_amount ? `${bounty.contract_amount} ADA` : bounty.payment || 'TBD'}
                             date={formatDate(bounty.deadline)}
                             isContractBacked={bounty.is_contract_backed}
-                            onAction={bounty.is_contract_backed && bounty.status === 'open' ? () => {
-                              setBountyToCancel(bounty);
-                              onCancelDialogOpen();
-                            } : undefined}
-                            actionLabel={bounty.is_contract_backed && bounty.status === 'open' ? "Award or refund" : undefined}
+                            onAction={bounty.is_contract_backed && bounty.status === 'open' ? () => navigate(`/bounties/${bounty.id}#winner`) : undefined}
+                            actionLabel={bounty.is_contract_backed && bounty.status === 'open' ? "Pick a winner" : undefined}
                             actionColor="red"
                           />
                         ))}
@@ -1774,89 +1611,6 @@ const ProfilePage: React.FC = () => {
         {/* Hidden file inputs */}
         {profilePicturePicker}
         {bannerPicker}
-
-        {/* Cancel Bounty Confirmation Dialog */}
-        <AlertDialog
-          isOpen={isCancelDialogOpen}
-          leastDestructiveRef={cancelRef}
-          onClose={onCancelDialogClose}
-        >
-          <AlertDialogOverlay>
-            <AlertDialogContent 
-              borderRadius="2xl" 
-              bg="white" 
-              color="black"
-              boxShadow="xl"
-            >
-              <AlertDialogHeader 
-                fontSize="lg" 
-                fontWeight="bold"
-                bg="white"
-                color="black"
-              >
-                Award or refund this bounty
-              </AlertDialogHeader>
-
-              <AlertDialogBody bg="white" color="black">
-                <VStack spacing={4} align="stretch">
-                  <Text color="black">
-                    {bountyToCancel?.contract_amount} ADA is held in escrow for this bounty.
-                  </Text>
-                  <FormControl>
-                    <Text fontSize="sm" fontWeight="600" mb={1}>Award to (winner's {NETWORK} address)</Text>
-                    <Input
-                      placeholder={`${ADDRESS_PREFIX}...`}
-                      value={winnerAddress}
-                      onChange={(e) => setWinnerAddress(e.target.value)}
-                      fontFamily="mono"
-                      fontSize="sm"
-                    />
-                  </FormControl>
-                  <Text fontSize="sm" color="navy">
-                    Or refund it to yourself once the deadline
-                    {bountyToCancel?.deadline ? ` (${formatDate(bountyToCancel.deadline)})` : ''} has passed.
-                    Both close the bounty and cannot be undone.
-                  </Text>
-                </VStack>
-              </AlertDialogBody>
-
-              <AlertDialogFooter bg="white">
-                <Button 
-                  ref={cancelRef} 
-                  onClick={onCancelDialogClose} 
-                  borderRadius="xl"
-                  bg="board"
-                  color="black"
-                  _hover={{ bg: "gray.200" }}
-                >
-                  Close
-                </Button>
-                <Button
-                  onClick={() => bountyToCancel && handleEscrowAction(bountyToCancel, 'refund')}
-                  ml={3}
-                  isLoading={cancellingBounty === bountyToCancel?.id}
-                  borderRadius="xl"
-                  variant="outline"
-                >
-                  Refund to me
-                </Button>
-                <Button
-                  onClick={() => bountyToCancel && handleEscrowAction(bountyToCancel, 'award')}
-                  ml={3}
-                  isDisabled={!winnerAddress.trim().startsWith(ADDRESS_PREFIX)}
-                  isLoading={cancellingBounty === bountyToCancel?.id}
-                  loadingText="Submitting..."
-                  borderRadius="xl"
-                  bg="black"
-                  color="white"
-                  _hover={{ bg: "gray.800" }}
-                >
-                  Award bounty
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialogOverlay>
-        </AlertDialog>
       </Container>
     </Box>
   );

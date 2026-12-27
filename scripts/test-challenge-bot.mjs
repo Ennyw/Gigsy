@@ -127,4 +127,10 @@ const near = await runAttack(NEAR_MISS[1]); ok("the near miss opens, and isn't c
 comment('/check $(x)'); pulls = [pr(54, 'nobody', ['write-ups/n.mjs'], words)]; await go(); await go(); ok('what it told someone is remembered, even in a busy run', said[54].length === 1);
 const throws = (f) => { try { f(); return false; } catch { return true; } };
 ok('damaged scores stop the bot, and are never wiped', throws(() => read('<!-- gigsy-scores {"v":1} `` -->')) && throws(() => read('<!-- gigsy-scores {"v":1, -->')) && read('').seen === 0);
+// Picking who gets paid
+const { walletBehind } = await import('../src/components/bounty/breakers.ts');
+const at = (bech32, cred) => ({ payment_addr: { bech32, cred } }), ME = 'aa', theirs = at('addr_test1qtheirs', 'bb'), lockIn = at('addr_test1wlock', 'cc');
+ok("a break is paid to the wallet that signed it", walletBehind([lockIn, theirs, at('addr_test1qtheirs2', 'bb')], ME) === 'addr_test1qtheirs');
+ok('nobody is paid on a guess', walletBehind([lockIn, theirs, at('addr_test1vother', 'dd')], ME) === null && walletBehind([lockIn], ME) === null && walletBehind(undefined, ME) === null);
+ok("and never the poster's own wallet", walletBehind([lockIn, at('addr_test1qme', ME)], ME) === null);
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);

@@ -9,7 +9,7 @@ import { explorerTx, NETWORK } from '../config/network';
 import { useAuth } from '../contexts/AuthContext';
 import { getApplicationCount } from '../supabase/applications';
 import ApplyPanel from '../components/bounty/ApplyPanel';
-import ApplicantsPanel from '../components/bounty/ApplicantsPanel';
+import PayoutPanel from '../components/bounty/PayoutPanel';
 
 const BountyDetailPage = () => {
   const { item: b, state, reload } = useDetail(getBountyById);
@@ -50,7 +50,7 @@ const BountyDetailPage = () => {
       actionSlot={<ApplyPanel bounty={b} escrowed={reward.escrowed} />}
       secondaryLink={b.application_url ? { label: 'The poster also takes applications here', href: b.application_url } : undefined}
       below={currentUser?.id === b.user_id
-        ? <ApplicantsPanel bounty={b} escrowed={reward.escrowed} rewardLabel={reward.label} onClosed={reload} />
+        ? <PayoutPanel bounty={b} escrowed={reward.escrowed} rewardLabel={reward.label} onClosed={reload} />
         : undefined}
       note={reward.escrowed ? (
         <>

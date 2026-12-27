@@ -154,7 +154,7 @@ export const SplitStage = ({ breaks, known, board, amount }: { breaks: Break[]; 
       <Flex position="relative" zIndex={1} direction={{ base: 'column', lg: 'row' }} h="100%">
         <Side
           ref={left} to="/break-our-escrow" title="Break the escrow" go="Try to break it" open={side === 'break'} shut={side === 'cheap'} onPoint={(on) => setSide(on ? 'break' : null)}
-          number={amount ? amount.toLocaleString('en-GB') : 'Gone'} says={amount ? 'test ADA, still in there' : 'Someone got it out'} brief={size.h < 880} body="Get it out without permission. Every hole found here is one that doesn't have to be found with real money."
+          number={amount ? amount.toLocaleString('en-GB') : 'Gone'} says={amount ? 'test ADA, still in there' : 'The prize has gone'} brief={size.h < 880} body="Get it out without permission. Every hole found here is one that doesn't have to be found with real money."
           leader={first ? <>{first.by && <Face login={first.by} size={30} />}<Text as="span" noOfLines={1}>{first.by ?? 'Someone'} got in first</Text></> : known && 'Nobody has got in yet'}
         />
         <Side
