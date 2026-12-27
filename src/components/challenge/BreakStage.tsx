@@ -17,7 +17,7 @@ const turn = (i: number) => -2.4 + i * 2.4; // evenly scattered: each attack com
 const GAPS = [-0.62, 0.72, 2.05, -1.9]; // where people got in
 const YOU = 2.72;
 
-export const BreakStage = ({ breaks: all, amount, until, contract, thread }: { breaks: Break[]; amount: number; until?: string; contract: string; thread: string }) => {
+export const BreakStage = ({ breaks: all, known, amount, until, contract, thread }: { breaks: Break[]; known: boolean; amount: number; until?: string; contract: string; thread: string }) => {
   const track = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const title = useRef<HTMLDivElement>(null), number = useRef<HTMLDivElement>(null), caption = useRef<HTMLDivElement>(null);
   const size = useStageSize(stage), small = size.w > 0 && size.w < 640, face = small ? 38 : 58;
@@ -171,7 +171,7 @@ export const BreakStage = ({ breaks: all, amount, until, contract, thread }: { b
             {now === -1 && line(<Text fontSize={{ base: 'lg', md: '2xl' }} fontWeight={600}>{amount ? 'test ADA, behind one small contract.' : 'Someone got it out.'}</Text>, 'start')}
             {stopped && <>{line(big(STOPPED[now]), `a${now}`)}{line(<Text fontSize={{ base: 'md', md: 'xl' }} opacity={0.9}>Refused. That's {now + 1} of {STOPPED.length}.</Text>, `r${now}`, { mt: 1 })}</>}
             {person && <>{line(<Flex align="center" gap={3}>{person.by && <Face login={person.by} size={small ? 30 : 44} />}{big(person.by ?? 'Someone', 'sun')}</Flex>, `p${now % 100}`)}{line(<Text fontSize={{ base: 'md', md: 'xl' }} opacity={0.9}>{!inside ? 'takes a run at it.' : person.prize ? 'took the lot.' : 'got through, with test ADA of their own.'}</Text>, `q${now}`, { mt: 1 })}</>}
-            {whole && <>{line(big(!amount ? 'The safe is empty' : all.length ? 'Still in there' : 'Nobody has got in yet', 'sun'), 'whole')}{line(<Text fontSize={{ base: 'md', md: 'xl' }} opacity={0.9}>{all.length ? `${crowd}. ${amount ? 'The main prize is waiting.' : ''}` : 'Every attack so far has bounced off.'}{amount && until ? ` Open until ${until}.` : ''}</Text>, 'more', { mt: 1 })}</>}
+            {whole && <>{line(big(!amount ? 'The safe is empty' : all.length || !known ? 'Still in there' : 'Nobody has got in yet', 'sun'), 'whole')}{line(<Text fontSize={{ base: 'md', md: 'xl' }} opacity={0.9}>{all.length ? `${crowd}. ${amount ? 'The main prize is waiting.' : ''}` : known ? 'Every attack so far has bounced off.' : 'See who has tried below.'}{amount && until ? ` Open until ${until}.` : ''}</Text>, 'more', { mt: 1 })}</>}
           </Box>
         </Box>
 

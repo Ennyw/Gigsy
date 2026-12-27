@@ -64,8 +64,15 @@ const MakeItCheaperPage = () => {
   return (
     <Box pb={24} overflowX="clip">
       {racing ? <RaceStage efforts={board!.efforts} thread={thread} /> : null}
+      {!board && (
+        <Flex bg="navy" color="white" minH={{ base: '70vh', md: 'calc(100vh - 113px)' }} direction="column" px={{ base: 4, md: 14 }} py={{ base: 7, md: 9 }}>
+          <Heading as="h1" color="white" fontSize={{ base: '3xl', md: '5xl' }}>Make it cheaper</Heading>
+          <Text color="blush" fontWeight={600} mt={3}>Just for fun. It's Cardano's test network, so there's no real money to win.</Text>
+          <Text mt="auto" fontSize="lg">Getting the race from <Link href={thread} isExternal color="sun" textDecoration="underline">GitHub</Link>.</Text>
+        </Flex>
+      )}
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 8, md: 14 }}>
-        {!racing && (
+        {board && !racing && (
           <>
         <Heading as="h1" fontSize={{ base: '4xl', md: '7xl' }} mb={4}>Make it cheaper</Heading>
             <Text fontSize={{ base: 'lg', md: 'xl' }} color="muted" maxW="58ch" mb={5}>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { REPO_URL } from '../config/challenge';
+import { fromGitHub } from './github';
 import { explorer, KINDS, LIST_LABEL, NETS, safeLink, onExplorer, type Kind, type Net } from './communityForm';
 import { isLogin } from './thread';
 
-const API = REPO_URL.replace('https://github.com/', 'https://api.github.com/repos/'), BOT = 'github-actions[bot]';
+const BOT = 'github-actions[bot]';
 
 /** A challenge someone set, as the bot lists it (scripts/community/bot.mjs). */
 export interface Community {
@@ -14,7 +14,6 @@ export interface Community {
 export interface Entry { by: string; link: string; note: string }
 export interface Details { what: string; win: string; target: string | null; link: string | null; entries: Entry[] }
 
-const get = (path: string) => fetch(`${API}/${path}`, { headers: { Accept: 'application/vnd.github+json' } }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
 const hidden = (name: string, body: unknown) => { const m = new RegExp(`<!-- ${name} (\\{.*\\}) -->`).exec(String(body ?? '')); return m ? JSON.parse(m[1]) : null; };
 const text = (s: unknown) => (typeof s === 'string' ? s : '');
 
@@ -31,8 +30,8 @@ const tidy = (i: any): Community | null => {
 };
 
 let asked: Promise<Community[]> | null = null;
-const loadAll = () => (asked ??= get(`issues?labels=${LIST_LABEL}&state=all&creator=${encodeURIComponent(BOT)}&per_page=10`)
-  .then((found: any[]) => ((found[0] && hidden('gigsy-community', found[0].body)?.items) || []).map(tidy).filter((i: Community | null): i is Community => !!i && i.status !== 'closed'))
+const loadAll = () => (asked ??= fromGitHub<any[]>(`issues?labels=${LIST_LABEL}&state=all&creator=${encodeURIComponent(BOT)}&per_page=10`)
+  .then((found) => ((found[0] && hidden('gigsy-community', found[0].body)?.items) || []).map(tidy).filter((i: Community | null): i is Community => !!i && i.status !== 'closed'))
   .catch((e) => { asked = null; throw e; }));
 
 /** Every challenge people have set: undefined while loading, null if GitHub can't be reached. */
@@ -49,7 +48,7 @@ export const useDetails = (c?: Community) => {
   useEffect(() => {
     if (!board) return undefined;
     let live = true;
-    get(`issues/comments/${board}`).then((r) => {
+    fromGitHub<any>(`issues/comments/${board}`).then((r) => {
       const h = r.user?.login === BOT ? hidden('gigsy-entries', r.body) : null;
       if (!h) throw new Error('No entries');
       if (live) setD({
