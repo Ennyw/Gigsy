@@ -18,6 +18,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<any>;
   signInWithGoogle: () => Promise<any>;
   signInWithDiscord: () => Promise<any>;
+  signInWithGitHub: () => Promise<any>;
   signInWithCardanoWallet: (walletName: string) => Promise<any>;
   signOut: () => Promise<any>;
   updateUserProfile: (data: { 
@@ -264,6 +265,9 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
     });
   };
 
+  // Sign in with GitHub
+  const signInWithGitHub = () => supabase.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: window.location.origin } });
+
   // Sign in with a Cardano wallet. The wallet signs a one-time challenge and
   // the wallet-auth Edge Function verifies it before issuing a session.
   const signInWithCardanoWallet = async (walletName: string) => {
@@ -397,6 +401,7 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
     signIn,
     signInWithGoogle,
     signInWithDiscord,
+    signInWithGitHub,
     signInWithCardanoWallet,
     signOut,
     updateUserProfile,

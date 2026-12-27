@@ -8,6 +8,7 @@ import { ADDRESS_PREFIX, explorerTx, NETWORK } from '../../config/network';
 import { formatDate } from '../listing/ListingPage';
 import { Face } from '../challenge/parts';
 import ApplicantsPanel from './ApplicantsPanel';
+import { profilesOnGitHub, type GitHubProfile } from '../../supabase/github';
 import { isBreakPrize, walletsBehind } from './breakers';
 
 const short = (a: string) => `${a.slice(0, 14)}…${a.slice(-6)}`;
@@ -18,6 +19,7 @@ const PayoutPanel = ({ bounty, escrowed, rewardLabel, onClosed }: { bounty: Boun
   const toast = useToast();
   const breaks = useBreaks(), challenge = isBreakPrize(bounty.id);
   const [wallets, setWallets] = useState<Record<string, string | null> | null | undefined>(undefined);
+  const [known, setKnown] = useState<Record<string, GitHubProfile>>({});
   const [sure, setSure] = useState<{ to: string; name: string } | null>(null);
   const [other, setOther] = useState(false), [address, setAddress] = useState(''), [busy, setBusy] = useState(false);
   const open = escrowed && bounty.status === 'open', due = bounty.deadline ? endOfDayMs(bounty.deadline) : null, late = due !== null && Date.now() > due;
@@ -27,6 +29,7 @@ const PayoutPanel = ({ bounty, escrowed, rewardLabel, onClosed }: { bounty: Boun
     if (!challenge || !breaks?.length) return undefined;
     let live = true;
     walletsBehind(breaks).then((w) => { if (live) setWallets(w); }).catch(() => { if (live) setWallets(null); });
+    profilesOnGitHub(breaks.flatMap((b) => (b.by ? [b.by] : []))).then((k) => { if (live) setKnown(k); });
     return () => { live = false; };
   }, [challenge, breaks]);
 
@@ -65,7 +68,9 @@ const PayoutPanel = ({ bounty, escrowed, rewardLabel, onClosed }: { bounty: Boun
           {!breaks ? <Text color="muted">Getting the list…</Text> : !breaks.length ? <Text>Nobody has broken it yet.</Text> : (
             <Stack as="ol" listStyleType="none" spacing={4}>
               {breaks.map((b, i) => {
-                const to = wallets?.[b.proof], name = b.by ?? 'whoever broke it';
+                const profile = b.by ? known[b.by.toLowerCase()] : undefined, theirs = profile?.cardano_address;
+                // The wallet that did it, or the one on the profile they've connected to GitHub.
+                const to = wallets?.[b.proof] ?? (theirs?.startsWith(ADDRESS_PREFIX) ? theirs : null), name = b.by ?? 'whoever broke it';
                 return (
                   <Box as="li" key={b.proof} bg="board" borderRadius="xl" p={5}>
                     <Flex gap={4} align={{ base: 'flex-start', md: 'center' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
