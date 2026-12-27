@@ -39,15 +39,18 @@ export const answerWith = (judge) => async (state, c) => {
   const cost = `it's safe: it agreed with the real contract on all ${v.checks} transactions. It costs **${ada(v.award)}** per award (${v.bytes} bytes, ${v.mem} mem, ${v.cpu} cpu)`;
   if (v.award >= CHEAPER.today) return `**${login}**, ${cost}, but today's contract costs ${ada(CHEAPER.today)}, so it isn't cheaper yet.`;
 
+  // The compiled contract doesn't teach anyone much, so ask for the source if it isn't there.
+  const words = c.body.replace(/[0-9a-f]{60,}/gi, ''), source = /https?:\/\//.test(words) || words.replace(/\s+/g, ' ').length > 250;
+  const ask = source ? '' : '\n\nWould you share the source too, so others can learn from it? Add it to your comment, or link to it.';
   state.used = [...state.used, id].slice(-500);
   const record = state.records.at(-1)?.award ?? CHEAPER.today, best = !me.best || v.award < me.best;
   if (best) Object.assign(me, { best: v.award, at: c.created_at, url: c.html_url });
   if (v.award <= record * NEEDED) {
     state.records.push({ login, award: v.award, date: today, url: c.html_url });
-    return `# New record\n\n**${login}**, ${cost}. That's ${cheaper(v.award)} cheaper than today's contract, and the crown is yours.`;
+    return `# New record\n\n**${login}**, ${cost}. That's ${cheaper(v.award)} cheaper than today's contract, and the crown is yours.${ask}`;
   }
   const place = ranked(state).findIndex((p) => p.login === login) + 1;
-  return `**${login}**, ${cost}. That's ${cheaper(v.award)} cheaper than today's contract.\n\n${best ? `You're number ${place} on the board.` : `Your best is still ${ada(me.best)}.`} The record needs ${ada(Math.floor(record * NEEDED))} or less.`;
+  return `**${login}**, ${cost}. That's ${cheaper(v.award)} cheaper than today's contract.\n\n${best ? `You're number ${place} on the board.` : `Your best is still ${ada(me.best)}.`} The record needs ${ada(Math.floor(record * NEEDED))} or less.${ask}`;
 };
 
 export const run = ({ gh, number, judge = judgeApart }) => serve({ gh, number, read, answer: answerWith(judge), write: (s) => write(s, CHEAPER.today) });

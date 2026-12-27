@@ -9,11 +9,16 @@ on:
     types: [created]
   schedule:
     - cron: '11,41 * * * *'
+  # A pull request that shows how someone did it. This runs our own code from main, never theirs.
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+    paths: ['write-ups/**']
   workflow_dispatch:
 
 permissions:
   contents: read
   issues: write
+  pull-requests: write
 
 # One at a time, so two runs can't overwrite each other's scores. Each run answers every
 # comment it hasn't seen, so a run that gets skipped here loses nothing.

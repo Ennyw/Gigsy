@@ -48,8 +48,13 @@ ok('a mistake in the code is explained', /oops/.test((await runAttack(async () =
 
 // ---- The bot
 const issue = { body: '<!-- gigsy-scores {"v":1,"seen":5,"since":null,"players":{"old":{"n":1}},"first":{},"breaks":[],"over":null} -->' }, comments = [];
-let id = 10, chain = {};
+let id = 10, chain = {}, pulls = []; const said = {}, closed = [];
 const gh = async (method, path, body) => {
+  const on = /^(?:pulls|issues)\/(\d+)/.exec(path)?.[1];
+  if (path.startsWith('pulls?')) return pulls.filter((p) => !closed.includes(p.number));
+  if (path.includes('/files')) return pulls.find((p) => p.number === Number(on)).files;
+  if (path.startsWith('pulls/') && method === 'PATCH') { closed.push(Number(on)); return {}; }
+  if (Number(on) >= 50) { (said[on] ??= []).push(body.body); return {}; }
   if (method === 'GET') return path.includes('/comments') ? [...comments] : { ...issue };
   if (method === 'PATCH') issue.body = body.body; else comments.push({ id: ++id, user: { login: 'bot', type: 'Bot' }, body: body.body, created_at: '2027-01-01T00:00:00Z' });
   return {};
@@ -101,8 +106,23 @@ ok('the poster taking the prize back ends it, with no alarm', /nobody broke in/.
 issue.body = before.body; chain = before.chain; put(makeTx(7, { lockTx: CHALLENGE.lockTx })); await go();
 ok('someone taking the prize goes to the top of the wall', /SAFE IS EMPTY/.test(last()) && notes().breaks[0].prize && notes().breaks.length === 3 && /took the 500/.test(issue.body), last());
 
+// ---- Showing how it was done
+ok('a new break is waiting for the how', /Waiting for the how/.test(issue.body) && /show us how/.test(last()));
+const pr = (number, login, files, text = '') => ({ number, body: text, html_url: `https://github.com/Ennyw/Gigsy/pull/${number}`, user: { login, type: 'User' }, files: files.map((filename) => ({ filename })) });
+const words = 'The contract forgot to check something, and this is how I used it to get the ADA out.';
+pulls = [pr(50, 'EVE-x', ['write-ups/eve.mjs'], 'here'), pr(51, 'zed', ['write-ups/zed.mjs'], words), pr(52, 'eve-x', ['src/App.tsx'], words)]; await go();
+ok('a write-up with no words is asked for some', /few lines/.test(said[50]?.[0]) && !closed.includes(50));
+ok('someone with no break is told what to do', /can't match/.test(said[51]?.[0]) && !closed.includes(51));
+ok('other pull requests are left alone', !said[52] && !closed.includes(52));
+await go(); ok('each is told once', said[50].length === 1 && said[51].length === 1);
+pulls[0].body = words; await go();
+ok('a good write-up is linked and closed', closed.join() === '50' && notes().breaks.find((b) => b.by === 'eve-x').writeup.endsWith('/pull/50') && /How it was done\]\(https:\/\/github.com\/Ennyw\/Gigsy\/pull\/50/.test(issue.body), issue.body);
+pulls = [pr(53, 'eve-x', ['write-ups/eve.mjs', 'bounty/bounty/validators/escrow.ak'], words)]; await go(); ok('one that also changes the contract is left for a person', !closed.includes(53) && /left it open/.test(said[53][0]));
+comment('/how I read it carefully.'); await go(); ok("/how needs a break of your own", /can't see a break by you/.test(last()));
+
 // Everything we've tried ourselves (npm run attack -- ours)
 const { ATTEMPTS, NEAR_MISS } = await import('./challenge/our-attempts.mjs');
 for (const [name, attack] of ATTEMPTS) { const r = await runAttack(attack); ok(`refused: ${name}`, r.refused === true, r); }
 const near = await runAttack(NEAR_MISS[1]); ok("the near miss opens, and isn't counted as a break", near.opened && !near.broke, near);
+comment('/check $(x)'); pulls = [pr(54, 'nobody', ['write-ups/n.mjs'], words)]; await go(); await go(); ok('what it told someone is remembered, even in a busy run', said[54].length === 1);
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);
