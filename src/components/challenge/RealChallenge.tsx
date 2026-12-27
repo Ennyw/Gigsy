@@ -2,8 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Box, Button, Code, Flex, Heading, Link, SimpleGrid, Skeleton, Stack, Text, useClipboard } from '@chakra-ui/react';
 import { CHALLENGE, REPO_URL } from '../../config/challenge';
-import { LEGENDS } from '../../config/fame';
+import { LEGENDS, type Legend } from '../../config/fame';
 import { ESCROW_ADDRESS, explorerTx } from '../../config/network';
+import { useBoard } from '../../utils/challengeBoard';
 import { useLockedEscrows } from '../../utils/escrowCheck';
 import { formatAdaAmount } from '../bounty/bountyItem';
 
@@ -30,6 +31,15 @@ const List = ({ title, bg, items }: { title: string; bg: string; items: React.Re
 /** The part that isn't a simulation: test ADA on Preprod, open to anyone's own transactions. */
 const RealChallenge = () => {
   const locked = useLockedEscrows();
+  const board = useBoard();
+  const thread = `${REPO_URL}/issues/${CHALLENGE.thread}`;
+  const legends: Legend[] = [
+    ...LEGENDS,
+    ...(board?.breaks ?? []).map((b) => ({
+      name: b.by ?? 'Someone who has not said who they are', url: b.by ? `https://github.com/${b.by}` : undefined, proof: b.proof,
+      how: b.kind === 'chain' ? 'Took the real test ADA.' : 'Broke the real contract on the practice chain.',
+    })),
+  ];
   const section = useRef<HTMLDivElement>(null);
   const { hash } = useLocation();
   useEffect(() => { if (hash === '#challenge') section.current?.scrollIntoView(); }, [hash]);
@@ -97,11 +107,40 @@ const RealChallenge = () => {
         ]} />
       </SimpleGrid>
 
+      <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} mt={{ base: 5, md: 6 }}>
+        <Flex direction="column" align="flex-start" justify="space-between" gap={6} bg="white" borderRadius="2xl" p={{ base: 6, md: 8 }}>
+          <Box>
+            <Heading as="h3" fontSize={{ base: '2xl', md: '4xl' }} mb={3}>Or attack it from GitHub</Heading>
+            <Text color="muted">
+              Comment your attack on the challenge thread. A bot runs it against the real contract on a practice chain, tells you what
+              stopped it, and keeps the scores. You can write your own CBOR there too.
+            </Text>
+          </Box>
+          <Button as="a" href={thread} target="_blank" rel="noreferrer" size="lg">Attack from GitHub</Button>
+        </Flex>
+        <Box bg="white" borderRadius="2xl" p={{ base: 6, md: 8 }}>
+          <Text fontFamily="heading" fontWeight={700} fontSize="xl" letterSpacing="-0.02em" mb={3}>GitHub leaderboard</Text>
+          {board?.players.length ? (
+            <Stack as="ol" listStyleType="none" spacing={0}>
+              {board.players.slice(0, 5).map((p, i) => (
+                <Flex as="li" key={p.login} align="center" gap={4} py={2.5} borderTop={i ? '1px solid' : undefined} borderColor="line">
+                  <Text fontFamily="heading" fontWeight={900} w="1.6em">{i + 1}</Text>
+                  <Link href={`https://github.com/${p.login}`} isExternal flex="1" minW={0} noOfLines={1}>{p.login}</Link>
+                  <Text color="muted" fontSize="sm">{p.gaps} of 5 gaps, {p.attacks} {p.attacks === 1 ? 'attack' : 'attacks'}</Text>
+                </Flex>
+              ))}
+            </Stack>
+          ) : (
+            <Text color="muted">{board ? 'Nobody has scored yet, so first place is free.' : <>The scores are on <Link href={thread} isExternal textDecoration="underline">the challenge thread</Link>.</>}</Text>
+          )}
+        </Box>
+      </SimpleGrid>
+
       <Box id="fame" mt={{ base: 5, md: 6 }} bg="sun" borderRadius="2xl" p={{ base: 6, md: 8 }} scrollMarginTop="110px">
-        <Heading as="h3" fontSize={{ base: '2xl', md: '4xl' }} mb={LEGENDS.length ? 5 : 2}>Wall of fame</Heading>
-        {LEGENDS.length ? (
+        <Heading as="h3" fontSize={{ base: '2xl', md: '4xl' }} mb={legends.length ? 5 : 2}>Wall of fame</Heading>
+        {legends.length ? (
           <Stack as="ol" listStyleType="none" spacing={4}>
-            {LEGENDS.map((l, i) => (
+            {legends.map((l, i) => (
               <Flex as="li" key={l.proof} gap={4} align="baseline">
                 <Text fontFamily="heading" fontWeight={900} fontSize="2xl">{i + 1}</Text>
                 <Box>
