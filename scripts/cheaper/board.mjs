@@ -49,7 +49,7 @@ your compiledCode, which is one long line of numbers and letters
 
 ${top.length ? `| | Player | Cost per award | Cheaper by |\n| --- | --- | --- | --- |\n${top.map((p, i) => `| ${i + 1} | ${link(p.login)} | [${ada(p.best)}](${p.url}) | ${less(p.best)} |`).join('\n')}` : 'Nobody is on it yet.'}
 ${s.records.length ? `\n**Records so far**\n\n${[...s.records].reverse().map((r) => `- ${ada(r.award)} by ${link(r.login)}, ${r.date}`).join('\n')}\n` : ''}
-Each person gets five entries a day. Passing these checks isn't a security audit, so please don't use an entry with real ADA. There's no money prize.
+Enter as often as you like. Passing these checks isn't a security audit, so please don't use an entry with real ADA. There's no money prize.
 
 <!-- gigsy-cheaper ${JSON.stringify(s)} -->`;
 };

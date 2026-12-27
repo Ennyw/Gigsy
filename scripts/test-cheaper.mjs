@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { findHex, judgeApart } from './cheaper/entry.mjs';
 import { read } from './cheaper/board.mjs';
-import { run } from './cheaper/bot.mjs';
+import { DAILY, run } from './cheaper/bot.mjs';
 const { CHEAPER } = await import('../src/config/challenge.ts');
 const { escrowValidator } = await import('../src/utils/escrow.ts');
 const { default: faulty } = await import('./faulty.json');
@@ -53,8 +53,8 @@ ok("our own test contract can't be entered", /our own test/.test(await enter('ca
 ok("the host's entry counts, and is marked", /New record/.test(await enter('Ennyw', 58000)) && /Ennyw\) \(host\)/.test(issue.body));
 ok('an entry with no contract is explained', /couldn't find/.test(await enter('dan', 1, { text: '/cheaper\nhello $(rm -rf /)' })) && !/rm/.test(comments.at(-1).body));
 const n = comments.length; await enter('dan', 1, { text: 'Just chatting' }); ok('chat is left alone', comments.length === n + 1);
-for (let i = 0; i < 8; i++) await enter('eve', 62000 - i, { at: '2027-01-02T00:00:00Z' });
-ok('five a day, and one polite no', read(issue.body).players.eve.n === 5 && comments.filter((c) => /the limit/.test(c.body)).length === 1);
+for (let i = 0; i < DAILY + 3; i++) await enter('eve', 62000 - i, { at: '2027-01-02T00:00:00Z' });
+ok('plenty a day, then one polite no', DAILY >= 50 && read(issue.body).players.eve.n === DAILY && comments.filter((c) => /the limit/.test(c.body)).length === 1);
 ok('a contract split over lines is put back together', findHex(`/cheaper\n${'ab'.repeat(60)}\n${'cd'.repeat(60)}`)?.length === 240);
 const h = read(issue.body).history;
 ok('every good entry is kept for the chart, in order, and records are marked', h[0].login === 'ann' && h[0].record && h[1].login === 'bob' && !h[1].record && h.every((e) => e.award < CHEAPER.today) && h.filter((e) => e.record).length === read(issue.body).records.length, h);

@@ -42,7 +42,7 @@ The judge compares it with the real contract on more than 250 transactions. One 
 
 ## Enter
 
-Comment on [the thread](https://github.com/Ennyw/Gigsy/issues/20) with `/cheaper` and your `compiledCode`. Each person gets five entries a day. A new record has to be at least 1% cheaper than the last.
+Comment on [the thread](https://github.com/Ennyw/Gigsy/issues/20) with `/cheaper` and your `compiledCode`. Enter as often as you like (the bot only stops at 50 a day, to keep out spam). A new record has to be at least 1% cheaper than the last.
 
 Please add your source code to the same comment, or link to it, so everyone can learn from it.
 
