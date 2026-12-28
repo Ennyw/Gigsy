@@ -87,6 +87,7 @@ const open = async (script) => {
     try {
       if (c.mint) tx = tx.mintAssets({ [`${mintingPolicyToId(guard)}aa`]: 1n }, c.redeemer).attach.MintingPolicy(guard);
       if (c.spend) tx = tx.collectFrom(c.spend.map((l) => locks[l]), c.redeemer).attach.SpendingValidator(guard);
+      for (const [l, redeemer] of c.also ?? []) tx = tx.collectFrom([locks[l]], redeemer);
       if (c.coin) tx = tx.collectFrom([coins[c.spend[0]][c.coin]]);
       if (c.look) tx = tx.readFrom([locks[c.look]]);
       for (const [to, ada, extra] of c.pays ?? []) tx = tx.pay.ToAddress(at(to), { lovelace: typeof ada === 'bigint' ? ada : BigInt(ada) * ADA, ...extra });
@@ -140,6 +141,17 @@ const cases = (arena) => {
     { ...ok, spend: ['a', 'b'] }, { ...ok, spend: ['a', 'b'], pays: [['builder', 100], ['builder', 100]] }, { ...ok, spend: ['a', 'b'], pays: [['builder', 200]] },
     { ...ok, spend: ['a', 'staked'] }, { ...ok, spend: ['staked'] }, { ...back, spend: ['staked'], from: 1000 }, { ...back, spend: ['a', 'staked'], from: 1000 },
     { ...ok, spend: ['a', 'small'] }, { ...ok, spend: ['small', 'big'], pays: [['builder', 7000]] }, { ...back, spend: ['a', 'b'], from: 1000 },
+    // Two at once, and nobody paid enough. One wrong thing must never cancel out another.
+    { ...ok, spend: ['a', 'b'], pays: [] }, { ...ok, spend: ['a', 'b'], pays: [['builder', 99]] }, { ...ok, spend: ['a', 'b'], pays: [['thief', 200]] },
+    { ...ok, spend: ['a', 'b'], signed: ['thief'] }, { ...ok, spend: ['a', 'staked'], pays: [] }, { ...back, spend: ['a', 'b'] }, { ...back, spend: ['a', 'b'], from: 1000, signed: ['thief'] },
+    // Two at once, each told something different, both ways round
+    ...[['a', 'b'], ['b', 'a']].flatMap(([one, two]) => [
+      { ...ok, spend: [one], pays: [], also: [[two, REFUND]], from: 1000 },
+      { ...ok, spend: [one], pays: [['thief', 100]], also: [[two, award('thief')]] },
+      { ...ok, spend: [one], pays: [['builder', 100], ['thief', 100]], also: [[two, award('thief')]] },
+      { ...ok, spend: [one], also: [[two, REFUND]], from: 1000 },
+      { ...ok, spend: [one], redeemer: Data.to(new Constr(2, [])), also: [[two, REFUND]], from: 1000 },
+    ]),
     { ...ok, spend: ['a', 'theirs'], signed: ['poster', 'builder'], redeemer: award('thief'), pays: [['thief', 100]] },
     // The same, with the lock first and last among the inputs
     ...['before', 'after'].flatMap((coin) => [{ ...ok, coin, pays: [['thief', 100]] }, { ...ok, coin, pays: [['builder', 99]] }, { ...ok, coin, signed: ['thief'] }, { ...back, coin }, { ...back, coin, from: 0 }]),
