@@ -3,9 +3,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const PAGES = {
-  challenges: ['Break the escrow, or make it cheaper', "Two open challenges to make Cardano escrow safer and cheaper for everyone. Test ADA, so no real money, just bragging rights.", 'card-challenges.png', "Yellow card: Break the escrow. 5,000 test ADA is inside. It isn't real money, just bragging rights."],
-  'break-our-escrow': ['Break the escrow', "Find the holes with test ADA, before someone finds them with real money. No cash prize, just bragging rights.", 'card-challenges.png', "Yellow card: Break the escrow. 5,000 test ADA is inside. It isn't real money, just bragging rights."],
-  'make-it-cheaper': ['Make escrow cheaper', 'A smaller contract means lower fees for everyone who uses one. No cash prize, just bragging rights.', 'card-cheaper.png', 'Blue card: Make it cheaper.'],
+  challenges: ['Get robbed? Rob it back.', "Post the cheapest escrow contract and take the crown. If someone finds a hole in it, the crown is theirs. Test ADA only, just bragging rights.", 'card-round-2.png', 'Get robbed? Rob it back. A gold crown under a spotlight.'],
+  'round-1': ['How Round 1 went', 'Thirty hours, two break-ins, and an escrow contract that got 80% cheaper to use.', 'card-round-1.png', 'Round 1 results. ramosn won with a payout at 0.0126 ADA, down from 0.0635.'],
 };
 
 const html = readFileSync('build/index.html', 'utf8');

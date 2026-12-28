@@ -6,7 +6,7 @@ import { Constr, Data, Emulator, Lucid, PROTOCOL_PARAMETERS_DEFAULT, credentialT
 import { createScalusEvaluator } from '@lucid-evolution/scalus-uplc';
 import { build, coinOf, contexts, keyOf } from './world.mjs';
 
-const V3 = JSON.parse(fs.readFileSync(new URL('../cheaper/v3-costs.json', import.meta.url), 'utf8'));
+const V3 = JSON.parse(fs.readFileSync(new URL('./v3-costs.json', import.meta.url), 'utf8'));
 const PARAMS = { ...PROTOCOL_PARAMETERS_DEFAULT, maxTxExMem: 16_500_000n, costModels: { ...PROTOCOL_PARAMETERS_DEFAULT.costModels, PlutusV3: V3 } };
 // A contract that always says no, so the library reports what it was shown.
 const NEVER = { type: 'PlutusV3', script: '450101002601' }, HASH = validatorToScriptHash(NEVER);

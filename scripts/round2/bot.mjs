@@ -1,7 +1,7 @@
 // Round 2's bot: answers /cheaper and /break on the thread, and keeps the board.
 // Run by .github/workflows/round-2.yml. The rules about the crown are in crown.mjs.
 import fs from 'node:fs';
-import { github } from '../challenge/thread.mjs';
+import { github } from '../thread.mjs';
 import { judgeApart, robApart } from './apart.mjs';
 import { read, write } from './board.mjs';
 import { howLong, phase, robbed, same, scored, standing, target, thieves, tick } from './crown.mjs';

@@ -206,7 +206,7 @@ export const contexts = (t) => {
 };
 
 // ---- Running it, the way Preprod does today
-const PlutusV3 = JSON.parse(fs.readFileSync(new URL('../cheaper/v3-costs.json', import.meta.url), 'utf8'));
+const PlutusV3 = JSON.parse(fs.readFileSync(new URL('./v3-costs.json', import.meta.url), 'utf8'));
 export const LIMIT = { mem: 16_500_000n, cpu: 10_000_000_000n };
 const vm = new PlutusVM({ plutusVersion: 'PlutusV3', protocolMajorVersion: 11, costModel: PlutusV3, maxBudget: { memory: LIMIT.mem, steps: LIMIT.cpu } });
 export const load = (script) => new Program(script);

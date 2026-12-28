@@ -128,7 +128,7 @@ const Round2Page = () => {
   useChallengePage('Get robbed? Rob it back.');
   const board = useRound2(), yours = useCommunity(), now = useNow(), phase = phaseAt(now);
   // Nothing to see until it's launched.
-  if (!ROUND2.thread) return <Navigate to="/challenges" replace />;
+  if (!ROUND2.thread) return <Navigate to="/round-1" replace />;
   return (
     <Box bg="navy" mb="-1px">
       <Bar now={now} phase={phase} />
@@ -198,7 +198,7 @@ const Round2Page = () => {
               </Box>
             ))}
           </SimpleGrid>
-          <Text mt={6} maxW="75ch" lineHeight="1.55" color="whiteAlpha.900"><b>Please don't use any of this for real.</b> It's all on Preprod, Cardano's test network. Passing the judge isn't a security audit, and there's no money prize. Round 1's results are on <Link href="/make-it-cheaper" color="white" textDecoration="underline">Make it cheaper</Link> and <Link href="/break-our-escrow" color="white" textDecoration="underline">Break the escrow</Link>.</Text>
+          <Text mt={6} maxW="75ch" lineHeight="1.55" color="whiteAlpha.900"><b>Please don't use any of this for real.</b> It's all on Preprod, Cardano's test network. Passing the judge isn't a security audit, and there's no money prize. This all started with <Link href="/round-1" color="white" textDecoration="underline">Round 1</Link>.</Text>
         </Box>
         <SetByYou list={yours} />
       </Container>

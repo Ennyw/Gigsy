@@ -1,9 +1,8 @@
-import { CHALLENGE } from '../../config/challenge';
+import { POSTER_KEY, PRIZES, type Break } from '../../config/round1';
 import { KOIOS_URL } from '../../config/network';
-import type { Break } from '../../utils/challengeBoard';
 
-/** Whether a bounty is the prize of "Break the escrow", now or earlier. */
-export const isBreakPrize = (bountyId: string) => [CHALLENGE.bounty, ...CHALLENGE.earlier].includes(`/bounties/${bountyId}`);
+/** Whether a bounty was a prize in Round 1. */
+export const isBreakPrize = (bountyId: string) => PRIZES.includes(`/bounties/${bountyId}`);
 
 interface TxInput { payment_addr?: { bech32?: string; cred?: string } }
 
@@ -31,5 +30,5 @@ export const walletsBehind = async (breaks: Break[]): Promise<Record<string, str
   });
   if (!r.ok) throw new Error(`Koios ${r.status}`);
   const txs = await r.json() as { tx_hash: string; inputs?: TxInput[] }[];
-  return Object.fromEntries(breaks.map((b) => [b.proof, walletBehind(txs.find((t) => t.tx_hash === hashOf(b))?.inputs, CHALLENGE.posterKey)]));
+  return Object.fromEntries(breaks.map((b) => [b.proof, walletBehind(txs.find((t) => t.tx_hash === hashOf(b))?.inputs, POSTER_KEY)]));
 };

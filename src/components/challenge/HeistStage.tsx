@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Flex, Heading, Text } from '@chakra-ui/react';
-import { TakeIt } from './PriceChart';
-import { Face } from './parts';
+import { Face, TakeIt } from './parts';
 import { NAVY, SUN, clamp, mix, smooth, useStageSize, wantsStill } from './stage';
 import { OWNER, ROUND2 } from '../../config/challenge';
 import { ada, cheaperBy, type Phase, type Reign, type Round2Board } from '../../utils/round2Board';

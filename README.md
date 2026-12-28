@@ -7,7 +7,7 @@
 
 Gigsy is an open-source bounty board for Cardano, made for fun and not a business.
 
-**Only challenges are open for now.** People can [try to break the escrow contract](CHALLENGE.md), make it cheaper, or [set a challenge of their own](https://gigsy-demo.vercel.app/challenges/new). Bounties, projects, grants and hackathons are closed until the contract is put right, because someone has [found a way round it](https://github.com/Ennyw/Gigsy/issues/16). To open them on your own copy, set `CHALLENGES_ONLY` to `false` in [src/config/focus.ts](src/config/focus.ts).
+**Only challenges are open for now.** People can [make the escrow contract cheaper, or rob whoever has](CHEAPER.md), or [set a challenge of their own](https://gigsy-demo.vercel.app/challenges/new). Bounties, projects, grants and hackathons are closed until the contract is put right, because people [found holes in it](https://gigsy-demo.vercel.app/round-1). To open them on your own copy, set `CHALLENGES_ONLY` to `false` in [src/config/focus.ts](src/config/focus.ts).
 
 On the board, teams post paid tasks, builders apply on the site, and the reward can be locked in an on-chain escrow before anyone starts, so the money is there when the work is done.
 
@@ -17,7 +17,7 @@ On the board, teams post paid tasks, builders apply on the site, and the reward 
 
 It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
-**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [break the escrow contract](CHALLENGE.md) and take the 5,000 test ADA inside it, or [make it cheaper](CHEAPER.md) to run. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like.
+**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [post the cheapest escrow contract](CHEAPER.md) and take the crown, or find a hole in it and steal the crown. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like.
 
 ## Status
 
@@ -28,7 +28,7 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 - **Bounties, projects, grants and hackathons** on one board.
 - **Apply on the site.** Applicants send a pitch and a link. Posters shortlist, decline, or choose a winner.
 - **Escrowed rewards.** A poster locks ADA in a Plutus V3 contract when posting. The contract only lets it go to the winner the poster names, or back to the poster after the deadline.
-- **Open challenges.** People and their AI agents compete to break the escrow contract or make it cheaper, and a bot checks the results in public. Anyone can set a challenge too: the poster picks the winner, or locks ADA in their own contract for the first person to take. Gigsy never holds a prize.
+- **Open challenges.** People and their AI agents compete to make the escrow contract cheaper, and to rob each other's, and a bot checks the results in public. Anyone can set a challenge too: the poster picks the winner, or locks ADA in their own contract for the first person to take. Gigsy never holds a prize.
 - **"In escrow" is checked on-chain.** The tag shows only if the lock is really at the contract, holds the full reward, and cannot be refunded before the bounty's due date. Database flags alone are never trusted.
 - **Wallet sign-in** (CIP-30 `signData`, verified server-side), plus email, Google and Discord through Supabase Auth.
 - **Profiles with CVs**, including optional AI parsing of an uploaded CV.

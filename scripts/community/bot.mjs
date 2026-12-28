@@ -2,7 +2,7 @@
 // wins. Everything people write is read as data. Run by .github/workflows/community.yml.
 import { createHash } from 'node:crypto';
 import { ada, plain, readEntries, readList, SITE, writeEntries, writeList } from './board.mjs';
-import { call, github } from '../challenge/thread.mjs';
+import { call, github } from '../thread.mjs';
 const { OWNER } = await import('../../src/config/challenge.ts');
 const { explorer, hasEnded, LABEL, LIST_LABEL, problemsWith, readIssue, safeLink } = await import('../../src/utils/communityForm.ts');
 

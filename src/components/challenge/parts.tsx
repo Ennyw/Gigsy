@@ -64,3 +64,6 @@ export const StartHere = ({ prompt, commands, needs, guide, dark }: { prompt: st
     </Box>
   );
 };
+
+/** The big yellow button. */
+export const TakeIt = (props: React.ComponentProps<typeof Button>) => <Button size="lg" bg="sun" color="navy" _hover={{ bg: 'white' }} {...props} />;

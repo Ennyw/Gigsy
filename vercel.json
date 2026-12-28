@@ -14,7 +14,7 @@
     }
   },
   "rewrites": [
-    { "source": "/:page(challenges|break-our-escrow|make-it-cheaper)", "destination": "/:page.html" },
+    { "source": "/:page(challenges|round-1)", "destination": "/:page.html" },
     { "source": "/challenges/:rest*", "destination": "/challenges.html" },
     { "source": "/((?!static/).*)", "destination": "/index.html" }
   ],

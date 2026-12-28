@@ -29,13 +29,10 @@ import HackathonDetailPage from './pages/HackathonDetailPage';
 // Components
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
-import { ROUND2 } from './config/challenge';
 
 // The challenges, loaded only when someone opens them.
-const ChallengesPage = lazy(() => import('./pages/ChallengesPage'));
+const Round1Page = lazy(() => import('./pages/Round1Page'));
 const Round2Page = lazy(() => import('./pages/Round2Page'));
-const BreakOurEscrowPage = lazy(() => import('./pages/BreakOurEscrowPage'));
-const MakeItCheaperPage = lazy(() => import('./pages/MakeItCheaperPage'));
 const PostChallengePage = lazy(() => import('./pages/PostChallengePage'));
 const ChallengePage = lazy(() => import('./pages/ChallengePage'));
 const PersonPage = lazy(() => import('./pages/PersonPage'));
@@ -69,14 +66,12 @@ function App() {
               <Route path="/post-project" element={posting(<PostProjectPage />, '/projects')} />
               <Route path="/post-grant" element={posting(<PostGrantPage />, '/grants')} />
               <Route path="/post-hackathon" element={posting(<PostHackathonPage />, '/hackathons')} />
-              {/* Round 2 takes over the page once it's launched. */}
-              <Route path="/challenges" element={later(ROUND2.thread ? <Round2Page /> : <ChallengesPage />)} />
-              <Route path="/round-2" element={later(<Round2Page />)} />
+              <Route path="/challenges" element={later(<Round2Page />)} />
+              <Route path="/round-1" element={later(<Round1Page />)} />
+              <Route path="/round-2" element={<Navigate to="/challenges" replace />} />
+              {['/break-our-escrow', '/make-it-cheaper', '/try-to-break-it'].map((p) => <Route key={p} path={p} element={<Navigate to="/round-1" replace />} />)}
               <Route path="/challenges/new" element={later(<PostChallengePage />)} />
               <Route path="/challenges/:number" element={later(<ChallengePage />)} />
-              <Route path="/break-our-escrow" element={later(<BreakOurEscrowPage />)} />
-              <Route path="/make-it-cheaper" element={later(<MakeItCheaperPage />)} />
-              <Route path="/try-to-break-it" element={<Navigate to="/break-our-escrow" replace />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <Footer />

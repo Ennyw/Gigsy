@@ -5,8 +5,7 @@ import { FiCamera, FiLink, FiX } from 'react-icons/fi';
 import { Link as To } from 'react-router-dom';
 import type { Profile } from '../../supabase/profiles';
 import { getUserContent } from '../../supabase/content';
-import { useBreaks } from '../../utils/challengeBoard';
-import { useCheaper } from '../../utils/cheaperBoard';
+import { useRound2 } from '../../utils/round2Board';
 import { useCommunity } from '../../utils/community';
 import { safeLink } from '../../utils/communityForm';
 import { useLockedEscrows } from '../../utils/escrowCheck';
@@ -46,11 +45,11 @@ export interface Editing {
 
 /** Someone's profile: what they've won and posted. With `edit`, everything on it can be clicked and changed. */
 const ProfileView = ({ profile: p, login, edit, children }: { profile: Profile; login: string | null; edit?: Editing; children?: React.ReactNode }) => {
-  const toast = useToast(), breaks = useBreaks(), board = useCheaper(), set = useCommunity(), locked = useLockedEscrows();
+  const toast = useToast(), board = useRound2(), set = useCommunity(), locked = useLockedEscrows();
   const [posts, setPosts] = useState<Awaited<ReturnType<typeof getUserContent>> | null | undefined>(undefined), [skill, setSkill] = useState('');
   useEffect(() => { let live = true; getUserContent(p.user_id).then((c) => { if (live) setPosts(c); }).catch(() => { if (live) setPosts(null); }); return () => { live = false; }; }, [p.user_id]);
 
-  const wins = login ? winsOf(login, breaks, board, set) : [], skills = p.skills ?? [], name = p.username || p.full_name || 'Someone', bio = ownWords(p.bio);
+  const wins = login ? winsOf(login, board, set) : [], skills = p.skills ?? [], name = p.username || p.full_name || 'Someone', bio = ownWords(p.bio);
   const web = p.website ?? '', x = (p.social_links?.twitter ?? '').replace(/^.*(?:x|twitter)\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
   const shown = <T extends { status: string }>(a: T[]) => (edit ? a : a.filter((i) => i.status !== 'draft'));
   const item = (kind: string, i: { id: string; title: string; deadline?: string }, by: string, amount?: string): LedgerItem => ({ id: i.id, href: `/${kind.toLowerCase()}s/${i.id}`, title: i.title, subtitle: by, when: i.deadline ? formatDue(i.deadline) : '', amount: amount || kind, tag: kind, searchText: '' });
@@ -133,7 +132,7 @@ const ProfileView = ({ profile: p, login, edit, children }: { profile: Profile; 
             </SimpleGrid>
           ) : (
             <Flex border="3px dashed" borderColor="line" borderRadius="xl" p={5} gap={4} align={{ md: 'center' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
-              <Text maxW="46ch">{login ? "Nothing yet. Break something, or make it cheaper, and it'll be pinned up here." : 'Connect GitHub and everything you win in the challenges gets pinned up here.'}</Text>
+              <Text maxW="46ch">{login ? "Nothing yet. Take the crown, or rob it, and it'll be pinned up here." : 'Connect GitHub and everything you win in the challenges gets pinned up here.'}</Text>
               <Button as={To} to="/challenges" flexShrink={0} alignSelf="flex-start">Take on a challenge</Button>
             </Flex>
           )}

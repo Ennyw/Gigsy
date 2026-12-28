@@ -66,7 +66,7 @@ export const FIXED = [
   // No datum
   award({}, { datum: 'none', poster: undefined }), refund({}, { datum: 'none', poster: undefined }),
   // Instructions it has never heard of
-  ...[D(0), D(1, 0), D(1, BOB), D(1, BOB, BOB), D(1, 0, 0), D(1, 0, 0, 0), D(1, [0], [0]), D(2), D(2, BOB), D(3), D(0, BOB, 0), D(0, BOB, BOB), D(0, D(0)), D(0, D(1)), D(0, 0), D(0, ''), D(0, []), D(0, { key: 'bob' }), D(7, BOB), D(200), 0, 1, '', [], [BOB], BOB, { map: [] }, { map: [[0, BOB]] },
+  ...[D(0), D(1, 0), D(1, BOB), D(1, BOB, BOB), D(1, 0, 0), D(1, 0, 0, 0), D(1, [0], [0]), D(2), D(2, BOB), D(3), D(0, BOB, 0), D(0, BOB, BOB), D(0, BOB, BOB, BOB), D(0, BOB, 0, 0), D(0, D(0)), D(0, D(1)), D(0, 0), D(0, ''), D(0, []), D(0, { key: 'bob' }), D(7, BOB), D(200), 0, 1, '', [], [BOB], BOB, { map: [] }, { map: [[0, BOB]] },
     D(0, D(0, D(0, { key: 'bob' }))), D(0, D(0, D(0, { key: 'bob' }), D(1), 0)), D(0, D(1, D(0, { key: 'bob' }), D(1))), D(0, D(0, D(2, { key: 'bob' }), D(1))), D(0, D(0, D(0, { key: 'bob' }, 0), D(1)))]
     .flatMap((x) => [award({}, { do: x }), award({ pay: [['bob*', 100]], from: 60 }, { do: x }), refund({}, { do: x })]),
   // Pieces of the transaction itself, where a winner should be

@@ -3,7 +3,7 @@
 import { cheapest, empty, howLong, phase, standing, target, thieves } from './crown.mjs';
 import { ada } from './words.mjs';
 
-export const SITE = 'https://gigsy-demo.vercel.app/round-2';
+export const SITE = 'https://gigsy-demo.vercel.app/challenges';
 const REPO = 'https://github.com/Ennyw/Gigsy/blob/main', OWNER = 'Ennyw';
 const NOTES = /<!-- gigsy-round-2 (\{.*\}) -->/;
 export const read = (body) => {

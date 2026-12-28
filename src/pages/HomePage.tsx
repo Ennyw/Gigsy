@@ -354,8 +354,8 @@ const HomePage = () => {
           ))}
         </SimpleGrid>
         <Flex mt={10} gap={4} align="center" flexWrap="wrap">
-          <Button as={RouterLink} to="/break-our-escrow" size="lg">Try to break it</Button>
-          <Text color="muted">There's test ADA in it right now. Someone has already found a way in. Can you?</Text>
+          <Button as={RouterLink} to="/challenges" size="lg">Try to rob it</Button>
+          <Text color="muted">Two people broke the first version. There's a better one now. Can you find a hole in it?</Text>
         </Flex>
       </Container>
 
