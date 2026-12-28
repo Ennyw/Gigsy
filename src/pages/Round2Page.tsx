@@ -188,7 +188,7 @@ const Round2Page = () => {
           <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={{ base: 5, md: 8 }}>How it ends</Heading>
           <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={{ base: 4, md: 6 }}>
             {[
-              { bg: 'sun', title: 'Entries close', body: `${day(ENDS)}, your time.`, on: phase === 'open' },
+              { bg: 'sun', title: phase === 'soon' || phase === 'open' ? 'Entries are open' : 'Entries are closed', body: `Until ${day(ENDS)}, your time.`, on: phase === 'open' },
               { bg: 'blush', title: '24 hours of robbery', body: 'No more contracts, and no fixing them. If the crown is robbed, it drops to the next one standing.', on: phase === 'attack' },
               { bg: 'mint', title: 'Whoever is left', body: 'The cheapest contract still standing wins, and so does the best thief. What people find goes into the next version.', on: phase === 'over' },
             ].map((s) => (
