@@ -45,10 +45,9 @@
     "test:wallet-auth": "node --test scripts/test-cip8.mjs scripts/test-wallet-auth.mjs",
     "test:e2e-live": "node scripts/e2e-live.mjs",
     "eject": "react-scripts eject",
-    "attack": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/challenge/try.mjs",
-    "cheaper": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/cheaper/try.mjs",
-    "test:cheaper": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-cheaper.mjs",
-    "test:challenge": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-challenge-bot.mjs",
+    "cheaper": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/round2/try.mjs cheaper",
+    "break": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/round2/try.mjs break",
+    "test:round2": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-round2.mjs",
     "test:community": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-community-bot.mjs",
     "test:escrow": "node --import ./scripts/ts-hooks.mjs scripts/test-escrow.mjs",
     "typecheck": "tsc -p tsconfig.check.json"
@@ -81,6 +80,7 @@
     "pdfjs-dist": "^5.2.133",
     "process": "^0.11.10",
     "react-app-rewired": "^2.2.1",
+    "scalus": "1.5.0",
     "stream-browserify": "^3.0.0",
     "stream-http": "^3.2.0",
     "url": "^0.11.4"

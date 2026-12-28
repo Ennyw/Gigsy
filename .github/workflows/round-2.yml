@@ -1,0 +1,39 @@
+name: Round 2
+
+# Answers /cheaper and /break on Round 2's thread, and moves the crown when a thief's hour is up.
+# Comments are read through the API as data, and each contract runs only in an evaluator, in a process
+# that can't see the token. It does nothing until ROUND2.thread is set in src/config/challenge.ts.
+on:
+  issue_comment:
+    types: [created]
+  # GitHub can be late with these. The hour itself is kept to exactly, whenever the bot gets to it.
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# One at a time. Each run answers every comment it hasn't seen, so a skipped run loses nothing.
+concurrency:
+  group: round-2
+
+jobs:
+  bot:
+    if: >-
+      github.repository == 'Ennyw/Gigsy' && (github.event_name != 'issue_comment' ||
+      (contains(github.event.issue.labels.*.name, 'round-2') && github.event.comment.user.type != 'Bot'
+      && (contains(github.event.comment.body, '/cheaper') || contains(github.event.comment.body, '/break'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/round2/bot.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

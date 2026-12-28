@@ -3,8 +3,8 @@ import { Box, Button, Collapse, Flex, FormControl, FormLabel, Heading, Input, Li
 import { Link as RouterLink } from 'react-router-dom';
 import { useWallet } from '../../contexts/WalletContext';
 import { updateBounty, type Bounty } from '../../supabase/content';
-import { useBreaks } from '../../utils/challengeBoard';
 import { endOfDayMs } from '../../utils/escrowCheck';
+import { BREAKS as breaks } from '../../config/round1';
 import { ADDRESS_PREFIX, explorerTx, NETWORK } from '../../config/network';
 import { formatDate } from '../listing/ListingPage';
 import { Face } from '../challenge/parts';
@@ -18,7 +18,7 @@ const short = (a: string) => `${a.slice(0, 14)}…${a.slice(-6)}`;
 const PayoutPanel = ({ bounty, escrowed, rewardLabel, onClosed }: { bounty: Bounty; escrowed: boolean; rewardLabel: string; onClosed: () => void }) => {
   const { walletAddress, getLucid } = useWallet();
   const toast = useToast();
-  const breaks = useBreaks(), challenge = isBreakPrize(bounty.id);
+  const challenge = isBreakPrize(bounty.id);
   const [wallets, setWallets] = useState<Record<string, string | null> | null | undefined>(undefined);
   const [known, setKnown] = useState<Record<string, GitHubProfile>>({});
   const [sure, setSure] = useState<{ to: string; name: string } | null>(null);
@@ -27,12 +27,12 @@ const PayoutPanel = ({ bounty, escrowed, rewardLabel, onClosed }: { bounty: Boun
 
   useEffect(() => { if (window.location.hash === '#winner') document.getElementById('winner')?.scrollIntoView(); }, []);
   useEffect(() => {
-    if (!challenge || !breaks?.length) return undefined;
+    if (!challenge) return undefined;
     let live = true;
     walletsBehind(breaks).then((w) => { if (live) setWallets(w); }).catch(() => { if (live) setWallets(null); });
-    profilesOnGitHub(breaks.flatMap((b) => (b.by ? [b.by] : []))).then((k) => { if (live) setKnown(k); });
+    profilesOnGitHub(breaks.map((b) => b.by)).then((k) => { if (live) setKnown(k); });
     return () => { live = false; };
-  }, [challenge, breaks]);
+  }, [challenge]);
 
   const send = async (to: string | null) => {
     setBusy(true);
@@ -66,22 +66,20 @@ const PayoutPanel = ({ bounty, escrowed, rewardLabel, onClosed }: { bounty: Boun
         <Box bg="white" borderRadius="2xl" p={{ base: 6, md: 8 }}>
           <Heading as="h2" fontSize={{ base: 'xl', md: '2xl' }} mb={2}>{open ? 'Pick who gets it' : 'Who broke it'}</Heading>
           {open && <Text color="muted" mb={5} maxW="62ch">Everyone here broke the contract, first one first. The ADA goes to the wallet that did it.</Text>}
-          {!breaks ? <Text color="muted">Getting the list…</Text> : !breaks.length ? <Text>Nobody has broken it yet.</Text> : (
             <Stack as="ol" listStyleType="none" spacing={4}>
               {breaks.map((b, i) => {
-                const profile = b.by ? known[b.by.toLowerCase()] : undefined, theirs = profile?.cardano_address;
+                const profile = known[b.by.toLowerCase()], theirs = profile?.cardano_address;
                 // The wallet that did it, or the one on the profile they've connected to GitHub.
-                const to = wallets?.[b.proof] ?? (theirs?.startsWith(ADDRESS_PREFIX) ? theirs : null), name = b.by ?? 'whoever broke it';
+                const to = wallets?.[b.proof] ?? (theirs?.startsWith(ADDRESS_PREFIX) ? theirs : null), name = b.by;
                 return (
                   <Box as="li" key={b.proof} bg="board" borderRadius="xl" p={5}>
                     <Flex gap={4} align={{ base: 'flex-start', md: 'center' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
                       <Flex gap={3} align="center" minW={0}>
-                        {b.by && <Face login={b.by} size={44} />}
+                        <Face login={b.by} size={44} />
                         <Box minW={0}>
-                          <Text fontWeight={700}>{b.by ? <Link href={`https://github.com/${b.by}`} isExternal>{b.by}</Link> : "Hasn't said who they are"}{profile && <> (<Link as={RouterLink} to={`/people/${profile.github_login}`} textDecoration="underline">Gigsy profile</Link>)</>}{i === 0 && <Text as="span" color="muted" fontWeight={500}>, got in first</Text>}</Text>
+                          <Text fontWeight={700}><Link href={`https://github.com/${b.by}`} isExternal>{b.by}</Link>{profile && <> (<Link as={RouterLink} to={`/people/${profile.github_login}`} textDecoration="underline">Gigsy profile</Link>)</>}{i === 0 && <Text as="span" color="muted" fontWeight={500}>, got in first</Text>}</Text>
                           <Text fontSize="sm" color="muted">
                             <Link href={b.proof} isExternal textDecoration="underline">See what they did</Link>
-                            {b.writeup && <> and <Link href={b.writeup} isExternal textDecoration="underline">how</Link></>}
                             {to && `. Wallet ${short(to)}`}
                           </Text>
                         </Box>
@@ -94,7 +92,6 @@ const PayoutPanel = ({ bounty, escrowed, rewardLabel, onClosed }: { bounty: Boun
                 );
               })}
             </Stack>
-          )}
         </Box>
       )}
       <ApplicantsPanel bounty={bounty} escrowed={escrowed} rewardLabel={rewardLabel} onClosed={onClosed} />
