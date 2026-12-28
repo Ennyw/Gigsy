@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Flex, Heading, Link, SimpleGrid, Text } from '@chakra-ui/react';
-import { ROUND } from '../../config/challenge';
+import { ROUND, ROUND2 } from '../../config/challenge';
 
 const ends = Date.parse(ROUND.ends);
 const when = new Date(ends).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
@@ -37,7 +37,7 @@ export const RoundBar = () => {
   }, []);
   return (
     <Flex data-round position="sticky" top={`${top}px`} zIndex={20} bg="sun" color="navy" px={{ base: 4, md: 14 }} minH={{ base: '46px', md: '54px' }} align="center" justify="space-between" gap={{ base: 3, md: 6 }}>
-      {left ? <Flex align="center" gap={{ base: 2.5, md: 4 }}><Text fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} whiteSpace="nowrap">Round {ROUND.n} ends in</Text><Clock left={left} /></Flex> : <Text fontWeight={700} fontSize={{ base: 'sm', md: 'md' }}>Round {ROUND.n} is over. Round {ROUND.n + 1} is being built.</Text>}
+      {left ? <Flex align="center" gap={{ base: 2.5, md: 4 }}><Text fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} whiteSpace="nowrap">Round {ROUND.n} ends in</Text><Clock left={left} /></Flex> : <Text fontWeight={700} fontSize={{ base: 'sm', md: 'md' }}>Round {ROUND.n} is over. {ROUND2.thread ? <Link href="/challenges" color="navy" textDecoration="underline">Round 2 is this way</Link> : `Round ${ROUND.n + 1} is being built.`}</Text>}
       <Text display={{ base: 'none', lg: 'block' }} fontWeight={600} ml="auto">It all goes into a better escrow contract. Then Round {ROUND.n + 1}.</Text>
       <Link href="#next" fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} textDecoration="underline" whiteSpace="nowrap" sx={{ '@media (max-width: 374px)': { display: 'none' } }}>What's next</Link>
     </Flex>

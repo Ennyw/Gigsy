@@ -7,7 +7,7 @@ import { RoundBar, NextRound } from '../components/challenge/Round';
 import { RaceStage } from '../components/challenge/RaceStage';
 import { wantsStill } from '../components/challenge/stage';
 import { NoRealMoney, Panel, StartHere, Steps, useChallengePage } from '../components/challenge/parts';
-import { CHEAPER, REPO_URL } from '../config/challenge';
+import { CHEAPER, REPO_URL, ROUND2 } from '../config/challenge';
 import { ada, useCheaper } from '../utils/cheaperBoard';
 
 const TODAY = CHEAPER.today, SIZE = 1193 * 44; // lovelace: what its bytes cost, and the rest is running it
@@ -108,7 +108,7 @@ const MakeItCheaperPage = () => {
           { title: 'Post it', body: 'Paste it on GitHub. A bot judges it again in a minute or two and puts you on the board.' },
         ]} />
 
-        <StartHere prompt={PROMPT} commands={COMMANDS} needs="Needs git, Node 24 and Aiken 1.1.24. The GitHub CLI is only for posting." guide="CHEAPER.md" />
+        {!ROUND2.thread && <StartHere prompt={PROMPT} commands={COMMANDS} needs="Needs git, Node 24 and Aiken 1.1.24. The GitHub CLI is only for posting." guide="CHEAPER.md" />}
 
         <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} mt={{ base: 14, md: 20 }} alignItems="start">
           <Panel title="Leaderboard">

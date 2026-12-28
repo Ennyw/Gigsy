@@ -34,6 +34,17 @@ jobs:
       - name: The faulty copies used in tests match the contract
         working-directory: .
         run: node scripts/build-faulty.mjs --check
+      - name: Round 2's contract
+        working-directory: bounty/round-2
+        run: |
+          aiken fmt --check
+          aiken check -D
+          cp plutus.json /tmp/committed.json
+          aiken build
+          diff /tmp/committed.json plutus.json || { echo "bounty/round-2/plutus.json is out of date. Run 'aiken build' there."; exit 1; }
+      - name: Round 2's test contracts match it
+        working-directory: .
+        run: node scripts/round2/build-examples.mjs --check
 
   app:
     name: App (types, emulator, sign-in, build)
@@ -58,6 +69,8 @@ jobs:
         run: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-wins.mjs
       - name: People's own challenges
         run: npm run test:community
+      - name: Round 2, contract, judge, crown and bot
+        run: npm run test:round2
       - name: Make it cheaper, judge and bot
         run: npm run test:cheaper
       - name: Wallet sign-in signature checks

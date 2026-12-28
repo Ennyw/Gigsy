@@ -29,9 +29,11 @@ import HackathonDetailPage from './pages/HackathonDetailPage';
 // Components
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
+import { ROUND2 } from './config/challenge';
 
 // The challenges, loaded only when someone opens them.
 const ChallengesPage = lazy(() => import('./pages/ChallengesPage'));
+const Round2Page = lazy(() => import('./pages/Round2Page'));
 const BreakOurEscrowPage = lazy(() => import('./pages/BreakOurEscrowPage'));
 const MakeItCheaperPage = lazy(() => import('./pages/MakeItCheaperPage'));
 const PostChallengePage = lazy(() => import('./pages/PostChallengePage'));
@@ -67,7 +69,9 @@ function App() {
               <Route path="/post-project" element={posting(<PostProjectPage />, '/projects')} />
               <Route path="/post-grant" element={posting(<PostGrantPage />, '/grants')} />
               <Route path="/post-hackathon" element={posting(<PostHackathonPage />, '/hackathons')} />
-              <Route path="/challenges" element={later(<ChallengesPage />)} />
+              {/* Round 2 takes over the page once it's launched. */}
+              <Route path="/challenges" element={later(ROUND2.thread ? <Round2Page /> : <ChallengesPage />)} />
+              <Route path="/round-2" element={later(<Round2Page />)} />
               <Route path="/challenges/new" element={later(<PostChallengePage />)} />
               <Route path="/challenges/:number" element={later(<ChallengePage />)} />
               <Route path="/break-our-escrow" element={later(<BreakOurEscrowPage />)} />

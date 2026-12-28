@@ -39,19 +39,20 @@ export const Steps = ({ steps }: { steps: { title: string; body: React.ReactNode
 );
 
 /** How to begin: a prompt for an AI agent, or the commands to do it yourself. */
-export const StartHere = ({ prompt, commands, needs, guide }: { prompt: string; commands: string; needs: string; guide: string }) => {
+export const StartHere = ({ prompt, commands, needs, guide, dark }: { prompt: string; commands: string; needs: string; guide: string; dark?: boolean }) => {
   const [mine, setMine] = useState(false);
   const text = mine ? commands : prompt;
   const { onCopy, hasCopied, setValue } = useClipboard(text);
+  const tab = (on: boolean) => (dark ? on ? { bg: 'white', color: 'navy', _hover: { bg: 'white' } } : { bg: 'transparent', color: 'white', borderColor: 'whiteAlpha.600', _hover: { borderColor: 'white', bg: 'whiteAlpha.200' } } : {});
   useEffect(() => setValue(text), [text, setValue]);
   return (
     <Box as="section" id="start" scrollMarginTop="190px" mt={{ base: 14, md: 20 }}>
-      <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={6}>Start here</Heading>
+      <Heading as="h2" fontSize={{ base: '4xl', md: '6xl' }} mb={6} color={dark ? 'white' : undefined}>Start here</Heading>
       <Flex gap={3} mb={5} flexWrap="wrap" role="group" aria-label="How you want to work">
-        <Button size="lg" variant={mine ? 'outline' : 'solid'} aria-pressed={!mine} onClick={() => setMine(false)}>Bring your AI</Button>
-        <Button size="lg" variant={mine ? 'solid' : 'outline'} aria-pressed={mine} onClick={() => setMine(true)}>Do it yourself</Button>
+        <Button size="lg" variant={mine ? 'outline' : 'solid'} aria-pressed={!mine} {...tab(!mine)} onClick={() => setMine(false)}>Bring your AI</Button>
+        <Button size="lg" variant={mine ? 'solid' : 'outline'} aria-pressed={mine} {...tab(mine)} onClick={() => setMine(true)}>Do it yourself</Button>
       </Flex>
-      <Box bg="navy" color="white" borderRadius="2xl" p={{ base: 5, md: 8 }}>
+      <Box bg={dark ? '#14286A' : 'navy'} color="white" borderRadius="2xl" p={{ base: 5, md: 8 }}>
         <Text mb={5} maxW="62ch" opacity={0.9}>{mine ? 'Run these wherever you keep your projects.' : 'Paste this into Claude Code, Codex or any coding agent. It sets everything up, tests its ideas on your computer, and posts nothing until you say so.'}</Text>
         <Box as="pre" fontSize={{ base: '12.5px', md: '14px' }} lineHeight="1.7" whiteSpace="pre-wrap" sx={{ overflowWrap: 'anywhere' }} fontFamily="ui-monospace, Menlo, Consolas, monospace" mb={6}>{text}</Box>
         <Flex align="center" gap={5} flexWrap="wrap">
@@ -59,7 +60,7 @@ export const StartHere = ({ prompt, commands, needs, guide }: { prompt: string; 
           <Text opacity={0.85} fontSize="sm">{needs}</Text>
         </Flex>
       </Box>
-      <Text color="muted" mt={4}>The full guide is <Link href={`${REPO_URL}/blob/main/${guide}`} isExternal textDecoration="underline">{guide}</Link>.</Text>
+      <Text color={dark ? 'whiteAlpha.900' : 'muted'} mt={4}>The full guide is <Link href={`${REPO_URL}/blob/main/${guide}`} isExternal color={dark ? 'white' : undefined} textDecoration="underline">{guide}</Link>.</Text>
     </Box>
   );
 };
