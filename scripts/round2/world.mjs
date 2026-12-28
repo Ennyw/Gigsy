@@ -105,7 +105,7 @@ export const DEADLINE = 1_800_000_000_000;
 const at = (s) => (Number.isSafeInteger(s) && Math.abs(s) < 1e9 ? DEADLINE + s * 1000 : no('Times are whole seconds from the deadline. 60 is a minute after it, and -60 a minute before.'));
 export const LOCK = 'script:lock';
 const FEE = 300_000n;
-const KNOWN = { tx: ['spend', 'pay', 'signed', 'from', 'until', 'look', 'mint', 'change', 'also'], in: ['lock', 'poster', 'deadline', 'tokens', 'do', 'stake', 'datum', 'wallet', 'script', 'ada'], out: ['ada', 'tokens', 'datum', 'script'] };
+const KNOWN = { tx: ['spend', 'pay', 'signed', 'from', 'until', 'look', 'mint', 'change', 'also'], in: ['lock', 'poster', 'deadline', 'tokens', 'do', 'stake', 'datum', 'wallet', 'script', 'multisig', 'ada'], out: ['ada', 'tokens', 'datum', 'script'] };
 const only = (o, keys, where) => { for (const k of Object.keys(o)) if (!keys.includes(k)) no(`I don't know what "${k.slice(0, 40)}" means in ${where}.`); };
 const array = (x, max, what) => (x === undefined ? [] : Array.isArray(x) && x.length <= max ? x : no(`"${what}" should be a list of up to ${max}.`));
 
@@ -119,14 +119,15 @@ const input = (x) => {
     if (![undefined, 'none', 'hash'].includes(x.datum)) no('A lock has an ordinary datum, or "datum": "hash" to store only its hash, or "datum": "none".');
     const datum = x.datum === 'none' ? null : C(0, B(keyOf(String(x.poster ?? no('Say who the lock\'s "poster" is.')))), I(deadline));
     if (value.get('') < least(value, true)) no('A lock has to hold about 1.5 ADA or more.');
-    return { ours: true, address, value, datum, hashed: x.datum === 'hash', poster: x.poster === undefined ? null : keyOf(String(x.poster)), deadline, do: x.do };
+    return { ours: true, runs: true, address, value, datum, hashed: x.datum === 'hash', poster: x.poster === undefined ? null : keyOf(String(x.poster)), deadline, do: x.do };
   }
-  const name = x.wallet ?? (x.script === undefined ? no('Each thing you spend is a "lock", a "wallet" or a "script".') : (typeof x.script === 'string' ? `script:${x.script}` : x.script));
+  if (x.multisig !== undefined) return { ...input({ script: x.multisig, ada: x.ada, tokens: x.tokens, ...(x.datum !== undefined && { datum: x.datum }) }), runs: false };
+  const name = x.wallet ?? (x.script === undefined ? no('Each thing you spend is a "lock", a "wallet", a "script" or a "multisig".') : (typeof x.script === 'string' ? `script:${x.script}` : x.script));
   const address = who(name), value = holds({ ada: x.ada, tokens: x.tokens });
   if (address.id === who(LOCK).id || (address.script && address.key === keyOf('lock'))) no('Use "lock" to spend from the contract itself.');
   const datum = x.datum === undefined ? null : raw(x.datum);
   if (value.get('') < least(value, datum)) no('Everything on Cardano holds about 1 ADA or more, and a bit more with a datum.');
-  return { ours: false, address, value, datum };
+  return { ours: false, runs: address.script, address, value, datum };
 };
 
 const payment = ([name, x]) => {
@@ -143,9 +144,11 @@ export const build = (tx) => {
   // Whoever is spending can pick which of their coins to use, so they can have any order they like.
   const ins = array(tx.spend, 12, 'spend').map(input), look = array(tx.look, 6, 'look').map(input);
   const mint = tx.mint ? holds({ tokens: tx.mint }) : new Map();
-  const also = array(tx.also, 3, 'also').map((a) => ({ as: ['mint', 'withdraw'].includes(a?.as) ? a.as : no('"also" can use the contract to "mint" or "withdraw".'), do: a.do }));
-  if (!ins.some((i) => i.ours) && !also.length) no('It has to spend at least one lock.');
-  if (also.some((a) => a.as === 'mint')) mint.set(keyOf('lock'), 1n);
+  const also = array(tx.also, 3, 'also').map((a) => ({ as: ['mint', 'withdraw'].includes(a?.as) ? a.as : no('"also" can run a contract to "mint" or "withdraw".'), by: a.by === undefined ? null : who(`script:${a.by}`).key, do: a.by === undefined ? a.do : 0 }));
+  if (also.some((a) => a.by === keyOf('lock'))) no('Leave out "by" to use the contract itself.');
+  if (!ins.some((i) => i.ours) && !also.some((a) => !a.by)) no('It has to spend at least one lock.');
+  for (const a of also) if (a.as === 'mint') mint.set(a.by ?? keyOf('lock'), 1n);
+  if (new Set(also.map((a) => `${a.as} ${a.by}`)).size < also.length) no('It can only use each contract once for each of those.');
 
   const outs = array(tx.pay, 12, 'pay').map((p) => (Array.isArray(p) && p.length === 2 ? payment(p) : no('Each payment is a name and an amount, like ["bob", 100].')));
   const left = new Map();
@@ -188,17 +191,18 @@ const piecesOf = (t, n) => {
 
 /** One ScriptContext for each time the contract runs in this transaction. */
 export const contexts = (t) => {
-  const lock = B(keyOf('lock'));
+  // Everything that runs, ours and other people's. Only ours are asked.
+  const byKey = (as) => t.also.filter((a) => a.as === as).map((a) => ({ ...a, key: a.by ?? keyOf('lock') })).sort((a, b) => (a.key < b.key ? -1 : 1));
   const runs = [
-    ...t.ins.map((i, n) => i.ours && { purpose: C(1, refOf('in', n)), info: C(1, refOf('in', n), i.datum ? some(i.datum) : NONE), red: redeemer(i.do, piecesOf(t, n)) }).filter(Boolean),
-    ...t.also.filter((a) => a.as === 'mint').map((a) => ({ purpose: C(0, lock), info: C(0, lock), red: redeemer(a.do, piecesOf(t, 0)) })),
-    ...t.also.filter((a) => a.as === 'withdraw').map((a) => ({ purpose: C(2, C(1, lock)), info: C(2, C(1, lock)), red: redeemer(a.do, piecesOf(t, 0)) })),
+    ...t.ins.map((i, n) => i.runs && { ours: i.ours, purpose: C(1, refOf('in', n)), info: C(1, refOf('in', n), i.datum ? some(i.datum) : NONE), red: i.ours ? redeemer(i.do, piecesOf(t, n)) : I(0) }).filter(Boolean),
+    ...byKey('mint').map((a) => ({ ours: !a.by, purpose: C(0, B(a.key)), info: C(0, B(a.key)), red: redeemer(a.do, piecesOf(t, 0)) })),
+    ...byKey('withdraw').map((a) => ({ ours: !a.by, purpose: C(2, C(1, B(a.key))), info: C(2, C(1, B(a.key))), red: redeemer(a.do, piecesOf(t, 0)) })),
   ];
   const info = C(0,
     L(t.ins.map((i, n) => C(0, refOf('in', n), outData(i)))), L(t.look.map((i, n) => C(0, refOf('look', n), outData(i)))), L(t.outs.map(outData)),
-    I(t.fee), valueData(t.mint, false), L([]), M(t.also.some((a) => a.as === 'withdraw') ? [[C(1, lock), I(0)]] : []),
+    I(t.fee), valueData(t.mint, false), L([]), M(byKey('withdraw').map((a) => [C(1, B(a.key)), I(0)])),
     timeOf(t), L(t.signed.map(B)), M(runs.map((r) => [r.purpose, r.red])), M([...new Map(t.ins.filter((i) => i.hashed).map((i) => [hashOf(i.datum), i.datum]))].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, d]) => [B(k), d])), B(spare), M([]), L([]), NONE, NONE);
-  return runs.map((r) => C(0, info, r.red, r.info));
+  return runs.filter((r) => r.ours).map((r) => C(0, info, r.red, r.info));
 };
 
 // ---- Running it, the way Preprod does today
@@ -220,12 +224,12 @@ export const run = (program, t, shown = contexts(t)) => {
 
 /** The rules in plain JavaScript, worked out from the description. It never runs a contract, so it's a check on all of them. */
 export const allowed = (t) => {
-  if (t.also.length) return false;
-  const locks = t.ins.filter((i) => i.ours), scripts = t.ins.filter((i) => i.ours || i.address.script).length;
+  if (t.also.some((a) => !a.by)) return false;
+  const locks = t.ins.filter((i) => i.ours), running = t.ins.filter((i) => i.runs).length + t.also.length;
   return locks.length > 0 && locks.every((lock) => {
     if (!lock.datum || !t.signed.includes(lock.poster)) return false;
     const red = redeemer(lock.do, piecesOf(t, t.ins.indexOf(lock)));
     if (red === C(1)) return t.from !== null && t.from > lock.deadline;
-    return scripts === 1 && t.outs.some((o) => !o.datum && !o.script && red === C(0, o.address.data) && !o.address.script && o.address.key !== lock.poster && valueData(o.value) === valueData(lock.value));
+    return running === 1 && t.outs.some((o) => !o.datum && !o.script && red === C(0, o.address.data) && !o.address.script && o.address.key !== lock.poster && valueData(o.value) === valueData(lock.value));
   });
 };

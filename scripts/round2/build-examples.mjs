@@ -17,31 +17,26 @@ const AIKEN = process.env.AIKEN ?? 'aiken';
 const CHANGES = {
   'pays-scripts': ['      expect owner.1st == 0\n', ''],
   'pays-the-poster': ['      expect head_list(owner.2nd) != creator\n', ''],
-  'one-payment-for-two': ['    expect all_from_wallets(others)\n', ''],
+  'one-payment-for-two': ['      expect [_] = un_map_data(head_list(tail_list(tail_list(time))))\n', ''],
+  'only-counts-coins': ['      expect [_] = un_map_data(head_list(tail_list(tail_list(time))))\n', '      expect all_from_wallets(un_list_data(head_list(tx)), 0)\n'],
   'no-signature': ['    expect has(un_list_data(head_list(tail_list(time))), creator)\n', ''],
   'extra-fields': ['expect [winner] = action.2nd', 'let winner = head_list(action.2nd)'],
   'refund-with-extras': ['      expect redeemer == constr_data(1, [])\n', ''],
   'a-moment-early': ['un_i_data(start) > un_i_data(second(datum))', 'un_i_data(start) >= un_i_data(second(datum))'],
-  // Takes the first thing with a datum for the lock, whoever's it is.
-  'any-datum-will-do': ['  if from_wallet(output) {\n    locked(others)', '  if un_constr_data(head_list(tail_list(tail_list(fields(output))))).1st == 0 {\n    locked(others)'],
+  // Takes the first coin from any script for the lock, multisig wallets included.
+  'any-script-will-do': ['  if first(input) == own {', '  if un_constr_data(first(first(second(input)))).1st == 1 {'],
   'pays-with-strings': ['      has(\n        un_list_data(head_list(outputs)),\n        constr_data(0, [winner, value, no_datum, no_script]),\n      )', '      pays(un_list_data(head_list(outputs)), [winner, value])'],
-  // Checks for a second lock without a function of its own.
-  honest: [/      expect all_from|    expect all_from_wallets\(others\)\n/, '    expect list_all(others)\n'],
+  // Counts what's running another way.
+  honest: ['expect [_] = un_map_data(head_list(tail_list(tail_list(time))))', 'expect [] = tail_list(un_map_data(head_list(tail_list(tail_list(time)))))'],
 };
-const HONEST = `
-fn list_all(inputs: List<Data>) -> Bool {
+const COUNTS = `
+fn all_from_wallets(inputs: List<Data>, seen: Int) -> Bool {
   when inputs is {
-    [] -> True
-    [input, ..others] ->
-      if from_wallet(second(input)) {
-        list_all(others)
-      } else {
-        fail
-      }
+    [] -> seen == 1
+    [input, ..others] -> all_from_wallets(others, seen + un_constr_data(first(first(second(input)))).1st)
   }
 }
 `;
-
 const PAYS = `
 fn pays(outputs: List<Data>, to: List<Data>) -> Bool {
   let output = fields(head_list(outputs))
@@ -62,7 +57,7 @@ try {
   for (const [id, [from, to]] of Object.entries(CHANGES)) {
     if (source.split(from).length !== 2) throw new Error(`"${from}" should appear exactly once in escrow.ak`);
     const changed = source.split('// Tests\n')[0].replace(from, to);
-    fs.writeFileSync(path.join(dir, 'validators/escrow.ak'), id === 'honest' ? changed.replace(/\nfn all_from_wallets[\s\S]*?\n}\n/, HONEST) 
+    fs.writeFileSync(path.join(dir, 'validators/escrow.ak'), id === 'only-counts-coins' ? changed + COUNTS 
       : id === 'pays-with-strings' ? changed.replace('      let no_datum: Data = NoDatum\n      let no_script: Data = None\n', '').replace('use cardano/transaction.{NoDatum}\n', '') + PAYS : changed);
     execFileSync(AIKEN, ['build'], { cwd: dir, stdio: 'pipe' });
     built[id] = JSON.parse(fs.readFileSync(path.join(dir, 'plutus.json'), 'utf8')).validators[0].compiledCode;

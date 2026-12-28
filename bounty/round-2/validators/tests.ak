@@ -5,7 +5,9 @@ use aiken/interval
 use cardano/address.{Address, Script, VerificationKey}
 use cardano/assets
 use cardano/script_context.{ScriptContext, Spending}
-use cardano/transaction.{Input, NoDatum, Output, OutputReference, Transaction}
+use cardano/transaction.{
+  Input, Mint, NoDatum, Output, OutputReference, Spend, Transaction,
+}
 use escrow
 use plain.{Award, BountyDatum, BountyRedeemer, Refund}
 
@@ -48,6 +50,12 @@ fn spending(outputs: List<Output>) -> List<Input> {
   )
 }
 
+/// Every lock the transaction spends has a redeemer. What's in it doesn't matter here.
+fn running(locks: List<Int>) {
+  let any: Data = 0
+  list.map(locks, fn(index) { Pair(Spend(ref(index)), any) })
+}
+
 /// An ordinary payout: the poster pays the fee from their own wallet.
 fn payout() -> Transaction {
   Transaction {
@@ -57,6 +65,7 @@ fn payout() -> Transaction {
     ),
     outputs: [holding(wallet(winner), 100), holding(wallet(poster), 4)],
     extra_signatories: [poster],
+    redeemers: running([1]),
   }
 }
 
@@ -121,6 +130,7 @@ test one_payment_settles_one_lock() fail {
         holding(script(contract), 100),
       ],
     ),
+    redeemers: running([1, 2]),
   }
   opens(Award(wallet(winner)), tx)
 }
@@ -136,6 +146,7 @@ test one_payment_settles_one_contract() fail {
         holding(script(winner), 100),
       ],
     ),
+    redeemers: running([1, 2]),
   }
   opens(Award(wallet(winner)), tx)
 }
@@ -177,4 +188,14 @@ test no_refund_without_the_poster() fail {
     Refund,
     Transaction { ..taken_back(deadline + 1), extra_signatories: [winner] },
   )
+}
+
+/// A contract doesn't have to spend anything to run.
+test nothing_else_can_run() fail {
+  let any: Data = 0
+  let tx = Transaction {
+    ..payout(),
+    redeemers: [Pair(Spend(ref(1)), any), Pair(Mint(winner), any)],
+  }
+  opens(Award(wallet(winner)), tx)
 }

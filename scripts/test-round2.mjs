@@ -69,14 +69,14 @@ ok('a contract split over lines is put back together', findHex(`/cheaper\n${OURS
 
 {
   // Everything in CHEAPER.md's table, in one transaction
-  const all = { spend: [{ lock: 100, poster: 'alice', deadline: -60, tokens: { coin: 5 }, stake: 'bob', do: { constr: 0, fields: [{ address: 'bob' }, { the: 'ref' }, 1, 'ab', []] } }, { lock: 5, datum: 'none', do: 'refund' }, { lock: 5, poster: 'carol', datum: 'hash', do: 'refund' }, { wallet: 'alice', ada: 50 }, { script: 'other', ada: 50, datum: { constr: 0, fields: [1] } }],
-    pay: [['bob', '99.999999'], ['dave', { ada: 5, datum: 0, script: true }], ['carol', { ada: 5, tokens: { coin: 2 } }], ['bob+carol', 3], ['script:lock', 2]], signed: ['alice'], from: 60, until: 120, look: [{ wallet: 'bob', ada: 5 }], mint: { coin: 5 }, change: 'bob*', also: [{ as: 'mint', do: 'refund' }] };
+  const all = { spend: [{ lock: 100, poster: 'alice', deadline: -60, tokens: { coin: 5 }, stake: 'bob', do: { constr: 0, fields: [{ address: 'bob' }, { the: 'ref' }, 1, 'ab', []] } }, { lock: 5, datum: 'none', do: 'refund' }, { lock: 5, poster: 'carol', datum: 'hash', do: 'refund' }, { wallet: 'alice', ada: 50 }, { script: 'other', ada: 50, datum: { constr: 0, fields: [1] } }, { multisig: 'dave', ada: 9 }],
+    pay: [['bob', '99.999999'], ['dave', { ada: 5, datum: 0, script: true }], ['carol', { ada: 5, tokens: { coin: 2 } }], ['bob+carol', 3], ['script:lock', 2]], signed: ['alice'], from: 60, until: 120, look: [{ wallet: 'bob', ada: 5 }], mint: { coin: 5 }, change: 'bob*', also: [{ as: 'mint', do: 'refund' }, { as: 'withdraw', by: 'other' }] };
   ok('everything in the guide can be written', cant(all) === null, cant(all));
 }
 
 // ---- The judge
 const honest = await judgeApart(examples.honest);
-ok('an honest, cheaper contract scores', honest.ok && honest.award < ROUND2.today && honest.checks > 50_000, honest);
+ok('an honest contract that does it another way passes', honest.ok && honest.checks > 50_000, honest);
 ok('our own contract passes', judge(OURS, [], 500).ok);
 for (const [name, hex] of Object.entries(examples)) if (name !== 'honest') { const v = judge(hex, [], 0); ok(`caught by the fixed list alone: ${name}`, !v.ok && v.tx, v); }
 {

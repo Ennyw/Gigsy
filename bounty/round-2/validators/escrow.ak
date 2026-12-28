@@ -12,8 +12,8 @@
 ////
 //// What Round 1 taught it:
 ////  - The winner has to be a wallet. Two people got past the first version by "paying" a script.
-////  - An awarded lock must be the only script input. Then one payment can't settle a lock here and
-////    another one in a different contract. It also means the lock doesn't have to be looked up.
+////  - An award must be the only contract the transaction runs. Then one payment can't settle a lock
+////    here and be counted by another contract too. Ryun1 suggested doing it this way.
 ////  - The winner gets everything that was locked, tokens too, not just as much ADA.
 ////  - A search that finds nothing simply fails, fields are read only when they're needed, and
 ////    whole values are compared without taking them apart. Those are where the savings are.
@@ -23,7 +23,7 @@
 
 use aiken/builtin.{
   constr_data, head_list, snd_pair, tail_list, un_constr_data, un_i_data,
-  un_list_data,
+  un_list_data, un_map_data,
 }
 use cardano/script_context.{ScriptContext}
 use cardano/transaction.{NoDatum}
@@ -35,10 +35,11 @@ validator escrow {
     let context = fields(ctx)
     let tx = fields(head_list(context))
     let rest = tail_list(context)
-    let datum = first(second(head_list(tail_list(rest))))
+    let info = head_list(tail_list(rest))
+    let datum = first(second(info))
     let creator = first(datum)
 
-    // [inputs, reference inputs, outputs, fee, mint, certificates, withdrawals, time, signatures, ..]
+    // [inputs, reference inputs, outputs, fee, mint, certificates, withdrawals, time, signatures, redeemers, ..]
     let outputs = tail_list(tail_list(tx))
     let time = tail_list(tail_list(tail_list(tail_list(tail_list(outputs)))))
     expect has(un_list_data(head_list(tail_list(time))), creator)
@@ -50,7 +51,9 @@ validator escrow {
       let owner = un_constr_data(first(winner))
       expect owner.1st == 0
       expect head_list(owner.2nd) != creator
-      let value = locked(un_list_data(head_list(tx)))
+      // Nothing else may run, so nothing else can count this payment as its own.
+      expect [_] = un_map_data(head_list(tail_list(tail_list(time))))
+      let value = locked(un_list_data(head_list(tx)), first(info))
       let no_datum: Data = NoDatum
       let no_script: Data = None
       has(
@@ -87,25 +90,12 @@ fn has(items: List<Data>, item: Data) -> Bool {
   }
 }
 
-/// What the only script input holds. This is running because a lock is being spent, so that's the lock.
-fn locked(inputs: List<Data>) -> Data {
-  let output = second(head_list(inputs))
-  let others = tail_list(inputs)
-  if from_wallet(output) {
-    locked(others)
+/// What the lock holds. `own` is where it came from, so nothing else can be mistaken for it.
+fn locked(inputs: List<Data>, own: Data) -> Data {
+  let input = head_list(inputs)
+  if first(input) == own {
+    second(second(input))
   } else {
-    expect all_from_wallets(others)
-    second(output)
+    locked(tail_list(inputs), own)
   }
-}
-
-fn all_from_wallets(inputs: List<Data>) -> Bool {
-  when inputs is {
-    [] -> True
-    [input, ..others] -> from_wallet(second(input)) && all_from_wallets(others)
-  }
-}
-
-fn from_wallet(output: Data) -> Bool {
-  un_constr_data(first(first(output))).1st == 0
 }

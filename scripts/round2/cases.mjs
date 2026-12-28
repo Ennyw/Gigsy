@@ -54,6 +54,9 @@ export const FIXED = [
   ...both([award({}, { datum: 'hash' }), refund({}, { datum: 'hash' })]), award({ look: [lock({ poster: 'carol' }), { wallet: 'bob', ada: 100, datum: 0 }] }),
   // Next to another contract
   ...both([award({ spend: [lock(), { script: 'other', ada: 100 }] }), refund({ spend: [lock({ do: 'refund' }), { script: 'other', ada: 100 }] })]), award({ spend: [coin, { script: 'alice', ada: 9 }, lock()] }),
+  // Next to a contract that never spends anything, and next to a multisig wallet, which isn't one that runs
+  ...['mint', 'withdraw'].flatMap((as) => [award({ also: [{ as, by: 'other' }] }), refund({ also: [{ as, by: 'other' }] }), award({ also: [{ as, by: 'alice' }] })]),
+  ...both([award({ spend: [lock(), { multisig: 'dave', ada: 60 }] }), refund({ spend: [lock({ do: 'refund' }), { multisig: 'dave', ada: 100 }] }), award({ spend: [lock(), { multisig: 'dave', ada: 101 }], pay: [['bob', 101]] })]),
   // Only one lock, in a crowd, and at an address with a staking half
   award({ spend: [coin, { wallet: 'carol', ada: 5 }, lock(), { wallet: 'dave', ada: 5 }] }), refund({ spend: [coin, coin, coin, lock({ do: 'refund' })] }), award({}, { stake: 'bob' }), refund({}, { stake: 'alice' }),
   // Looking at another lock without spending it
@@ -125,7 +128,7 @@ const CHANGES = [
   (tx, { pick }) => { tx.until = pick([undefined, -60, 0, 60, 5000]); },
   (tx, { pick, roll }) => { const l = pick(theLocks(tx)); tx.spend.splice(roll(tx.spend.length + 1), 0, structuredClone(l)); },
   (tx, { pick, roll }) => { tx.spend.splice(roll(tx.spend.length + 1), 0, lock({ lock: pick(AMOUNTS), poster: pick(NAMES), do: pick(['refund', { award: pick(NAMES) }, structuredClone(theLocks(tx)[0].do)]) })); },
-  (tx, { pick, roll }) => { tx.spend.splice(roll(tx.spend.length + 1), 0, { script: pick([...NAMES, 'other']), ada: pick(AMOUNTS) }); },
+  (tx, { pick, roll }) => { tx.spend.splice(roll(tx.spend.length + 1), 0, { [pick(['script', 'multisig'])]: pick([...NAMES, 'other']), ada: pick(AMOUNTS) }); },
   (tx, { pick, roll }) => { tx.spend.splice(roll(tx.spend.length + 1), 0, { wallet: pick(NAMES), ada: 3 + roll(100) }); },
   (tx, { pick }) => { const l = pick(theLocks(tx)); tx.pay.push([typeof l.do === 'object' && l.do.award ? l.do.award : 'bob', l.lock]); },
   (tx, { pick }) => { const l = pick(theLocks(tx)); if (l.tokens) delete l.tokens; else l.tokens = { coin: 3 }; },
@@ -139,10 +142,10 @@ const CHANGES = [
   (tx, d) => { shuffle(tx.spend, d); shuffle(tx.pay, d); },
   (tx, { pick }) => { const p = pick(tx.pay); if (p) p[1] = { ...(typeof p[1] === 'object' ? p[1] : { ada: p[1] }), ...pick([{ datum: pick(PARTS) }, { datum: looksReal(pick(NAMES)) }, { script: true }]) }; },
   (tx, { pick }) => { const x = pick(tx.spend); if ('lock' in x) { if (x.datum !== 'none') x.datum = 'hash'; } else x.datum = pick([pick(PARTS), looksReal(pick(NAMES)), looksReal(theLocks(tx)[0].poster ?? 'bob')]); },
-  (tx, { pick, roll }) => { tx.spend.splice(roll(tx.spend.length + 1), 0, { [pick(['wallet', 'script'])]: pick(NAMES), ada: pick(AMOUNTS), datum: looksReal(pick([theLocks(tx)[0].poster ?? 'bob', ...NAMES])) }); },
+  (tx, { pick, roll }) => { tx.spend.splice(roll(tx.spend.length + 1), 0, { [pick(['wallet', 'script', 'multisig'])]: pick(NAMES), ada: pick(AMOUNTS), datum: looksReal(pick([theLocks(tx)[0].poster ?? 'bob', ...NAMES])) }); },
   (tx, { pick }) => { tx.change = pick(places(pick(NAMES))); },
   (tx, { pick }) => { const w = pick(NAMES); tx.spend = tx.spend.map((x) => (x.wallet ? { ...x, wallet: w } : x)); },
-  (tx, { pick }) => { tx.also = [{ as: pick(['mint', 'withdraw']), do: pick(['refund', { award: 'bob' }]) }]; },
+  (tx, { pick }) => { tx.also = [{ as: pick(['mint', 'withdraw']), ...pick([{ by: 'other' }, { by: pick(NAMES) }, { do: pick(['refund', { award: 'bob' }]) }]) }]; },
 ];
 /** An endless supply of random transactions that Preprod could really be sent. The same seed always gives the same ones. */
 export function* randomly(seed) {

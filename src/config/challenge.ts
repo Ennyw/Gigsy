@@ -35,7 +35,7 @@ export const ROUND2 = {
   /** When entries close. There are 24 hours of robberies after that. */
   ends: '2027-01-06T20:00:00Z',
   /** What our own contract adds to the fee of a payout, in lovelace (scripts/round2/judge.mjs). */
-  today: 28999,
+  today: 25818,
 };
 
 /** Whose challenges these are. Their entries count, and are marked as ours. */

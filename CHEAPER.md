@@ -13,11 +13,13 @@ It's all on Preprod, Cardano's test network, and just for fun. Nothing here has 
 
 [`bounty/round-2/validators/escrow.ak`](bounty/round-2/validators/escrow.ak) is the real one, written to be cheap. [`plain.ak`](bounty/round-2/validators/plain.ak) next to it has the same rules in ordinary Aiken, so read that first.
 
-- **Award:** `Constr 0 [winner]`. The poster signs. One output pays exactly that address exactly what was locked, tokens included, with no datum. The winner is an ordinary wallet, and not the poster's own key. The lock is the only input that comes from a script.
+- **Award:** `Constr 0 [winner]`. The poster signs. One output pays exactly that address exactly what was locked, tokens included, with no datum. The winner is an ordinary wallet, and not the poster's own key. Nothing else may run in the same transaction: no other lock, and no other contract.
 - **Refund:** `Constr 1 []`. The poster signs, and the transaction can only be valid strictly after the deadline. Several can be taken back at once.
 - **Anything else** fails, including using it to mint or withdraw.
 
-It adds 0.0290 ADA to each payout: 490 bytes at 44 lovelace each, and the rest is running it. Round 1's contract added 0.0635.
+Thanks to [Ryun1](https://github.com/Ryun1) and [odinfree](https://github.com/odinfree), who found four gaps in Round 1's judge. Ryun1 also found the hole that skips the deadline, and suggested the rule that nothing else may run.
+
+It adds 0.0258 ADA to each payout: 443 bytes at 44 lovelace each, and the rest is running it. Round 1's contract added 0.0635.
 
 ## Get set up
 
@@ -85,13 +87,14 @@ Names can be anything, like `alice`. Each one gets a key of its own. Amounts are
 | `"do": { "award": "bob" }` | What the contract is told. Also `"refund"`, or anything you like: `{ "constr": 0, "fields": [{ "address": "bob" }, 1, "ab", []] }`. `{ "the": "datum" }` stands for a piece of the transaction itself: `datum`, `ref`, `output`, `address` and `value` are the lock's own, and `inputs`, `outputs`, `signed` and `time` are the transaction's. |
 | `{ "wallet": "alice", "ada": 50 }` | Somebody's coins |
 | `{ "script": "other", "ada": 50 }` | Coins from another contract, which always says yes. Coins can carry a `"datum"` too, written like the fields above. |
+| `{ "multisig": "dave", "ada": 50 }` | Coins from a multisig wallet. It's a script, but not one that runs. |
 | `pay` | What goes out: `[["bob", 100], ["carol", { "ada": 5, "tokens": { "coin": 2 } }]]`. A payment can also have a `"datum"`, or `"script": true` to store a script. |
 | `signed` | Who signed it |
 | `from`, `until` | When it's valid, in seconds from the usual deadline. `60` is a minute after it. Leave them out for no limit. |
 | `look` | Things it looks at without spending, written like the ones in `spend` |
 | `mint` | Tokens made out of nothing: `{ "coin": 5 }` |
 | `change` | Who gets what's left over. Usually the first wallet in `spend`. |
-| `also` | Uses the contract as something else too: `[{ "as": "mint", "do": "refund" }]`, or `"withdraw"` |
+| `also` | Uses the contract as something else too: `[{ "as": "mint", "do": "refund" }]`, or `"withdraw"`. With `"by": "other"` instead of `"do"`, it's somebody else's contract that runs. |
 
 Addresses:
 

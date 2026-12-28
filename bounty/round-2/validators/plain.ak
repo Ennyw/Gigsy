@@ -6,7 +6,7 @@ use aiken/crypto.{VerificationKeyHash}
 use aiken/interval.{Finite}
 use cardano/address.{Address, Script, VerificationKey}
 use cardano/transaction.{
-  Input, NoDatum, Output, OutputReference, Transaction, ValidityRange,
+  NoDatum, Output, OutputReference, Transaction, ValidityRange,
 }
 
 pub type BountyDatum {
@@ -23,7 +23,7 @@ validator plain {
   spend(
     datum: Option<BountyDatum>,
     redeemer: BountyRedeemer,
-    _own_ref: OutputReference,
+    own_ref: OutputReference,
     tx: Transaction,
   ) {
     expect Some(BountyDatum { creator, deadline }) = datum
@@ -31,8 +31,12 @@ validator plain {
       list.has(tx.extra_signatories, creator),
       when redeemer is {
         Award { winner } -> {
-          // The lock is the only input that comes from a script.
-          expect [lock] = list.filter(tx.inputs, from_script)
+          // Nothing else may run, so nothing else can count this payment as its own.
+          expect [_] = tx.redeemers
+          expect Some(lock) = list.find(
+            tx.inputs,
+            fn(input) { input.output_reference == own_ref },
+          )
           let payment = Output {
             address: winner,
             value: lock.output.value,
@@ -51,13 +55,6 @@ validator plain {
 
   else(_) {
     fail
-  }
-}
-
-fn from_script(input: Input) -> Bool {
-  when input.output.address.payment_credential is {
-    Script(_) -> True
-    VerificationKey(_) -> False
   }
 }
 
