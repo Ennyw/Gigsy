@@ -16,12 +16,17 @@ const TRICKS = {
 const EXTRA = { d4f404a7f92f: 1_492_047 };
 
 const comment = (id) => fromGitHub(`issues/comments/${id}`).then((c) => String(c.body ?? ''));
+// A contract never changes once the bot has judged it, so each one is only ever fetched once.
+const KEEP = (id) => `gigsy-arena:contract:${id}`, kept = (id) => { try { const c = JSON.parse(localStorage.getItem(KEEP(id)) ?? 'null'); return c?.hex && c.bytes ? { ...c, extra: EXTRA[id] ?? 0, trick: TRICKS[id] ?? '' } : null; } catch { return null; } };
 const contracts = {};
 const contract = (e) => (contracts[e.id] ??= (async () => {
-  const reply = await comment(e.reply), hex = /<!-- gigsy-contract ([0-9a-f]+) -->/.exec(reply)?.[1], n = /\((\d+) bytes, (\d+) mem, (\d+) cpu\)/.exec(reply), checks = /all ([\d,]+) transactions/.exec(reply);
+  const old = kept(e.id); if (old) return old;
+  const words = comment(/issuecomment-(\d+)$/.exec(e.url)?.[1]).catch(() => null), reply = await comment(e.reply), hex = /<!-- gigsy-contract ([0-9a-f]+) -->/.exec(reply)?.[1], n = /\((\d+) bytes, (\d+) mem, (\d+) cpu\)/.exec(reply), checks = /all ([\d,]+) transactions/.exec(reply);
   if (!hex || !n) throw new Error(`No contract in ${e.reply}`);
-  const said = await comment(/issuecomment-(\d+)$/.exec(e.url)?.[1]).catch(() => ''), made = /\b(?:made|built|written) with (claude code|codex|cursor|gemini cli|copilot)\b/i.exec(said)?.[1];
-  return { id: e.id, hex, bytes: +n[1], mem: +n[2], cpu: +n[3], cost: e.award, checks: checks ? +checks[1].replace(/,/g, '') : 0, extra: EXTRA[e.id] ?? 0, made: made?.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace('Cli', 'CLI') ?? '', trick: TRICKS[e.id] ?? '' };
+  const said = await words, made = /\b(?:made|built|written) with (claude code|codex|cursor|gemini cli|copilot)\b/i.exec(said ?? '')?.[1];
+  const c = { id: e.id, hex, bytes: +n[1], mem: +n[2], cpu: +n[3], cost: e.award, checks: checks ? +checks[1].replace(/,/g, '') : 0, extra: EXTRA[e.id] ?? 0, made: made?.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace('Cli', 'CLI') ?? '', trick: TRICKS[e.id] ?? '' };
+  if (said !== null) try { localStorage.setItem(KEEP(e.id), JSON.stringify(c)); } catch { /* fine without */ }
+  return c;
 })().catch((x) => { delete contracts[e.id]; throw x; }));
 
 // Gigsy's own copy of the thread can be a minute old, so when somebody has seen something new this asks GitHub itself.
@@ -30,6 +35,8 @@ const fresh = () => fetch(`${REPO_URL.replace('github.com', 'api.github.com/repo
 /** Everyone who has held the crown, oldest first, with the contract under it at the time. */
 export const readRound = async (now = false) => {
   const body = String((await (now ? fresh() : fromGitHub(`issues/${ROUND2.thread}`, true))).body ?? ''), m = /<!-- gigsy-round-2 (\{.*\}) -->/.exec(body), s = m ? JSON.parse(m[1]) : {}, entries = s.entries ?? [], out = [];
+  // All at once. One at a time took ten trips to GitHub before anybody saw anything.
+  await Promise.all(entries.filter((e) => (s.reigns ?? []).some((r) => r.login === e.login && r.award === e.award) || e.id === s.crown?.entry).map((e) => contract(e).catch(() => {})));
   let under = null;
   for (const [i, r] of (s.reigns ?? []).entries()) {
     if (!isLogin(r.login)) continue;
