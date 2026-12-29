@@ -142,7 +142,7 @@ const Round2Page = () => {
         <Flex as="section" align={{ base: 'stretch', md: 'center' }} direction={{ base: 'column', md: 'row' }} gap={{ base: 5, md: 8 }} mt={{ base: 5, md: 6 }} bg="mint" color="navy" borderRadius="2xl" p={{ base: 6, md: 8 }}>
           <Box flex="1" minW={0}>
             <Heading as="h2" fontSize={{ base: '2xl', md: '4xl' }} color="navy">Watch it in the arena</Heading>
-            <Text mt={3} maxW="60ch" lineHeight="1.55">See every contract and robbery fought out live. In between, your own device attacks the crown, and every 500 attacks it survives is a brick with your name on it.</Text>
+            <Text mt={3} maxW="60ch" lineHeight="1.55">See every contract and robbery fought out live. In between, your own device attacks the crown, and your fighter levels up as it goes.</Text>
           </Box>
           <TakeIt as="a" href="/arena" bg="navy" color="white" _hover={{ bg: 'cardano' }} flex="0 0 auto">Open the arena</TakeIt>
         </Flex>
