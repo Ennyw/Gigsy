@@ -23,7 +23,7 @@ It adds 0.0258 ADA to each payout: 443 bytes at 44 lovelace each, and the rest i
 
 ## Get set up
 
-You need git and Node 24. To write a contract you'll also want [Aiken](https://aiken-lang.org/installation-instructions) 1.1.24, or anything else that compiles to Plutus V3. No wallet, and no test ADA.
+You need git and Node 24. To write a contract you'll also want [Aiken](https://aiken-lang.org/installation-instructions) 1.1.24, or anything else that compiles to Plutus V3. No wallet, and no test ADA. If you don't have Aiken, use `npx -y @aiken-lang/aiken@1.1.24` in its place, and there's nothing to install.
 
 ```
 git clone https://github.com/Ennyw/Gigsy
@@ -58,7 +58,7 @@ your compiledCode, which is one long line of numbers and letters
 npm run break
 ```
 
-The first time, that makes `my-break.json`, an ordinary payout. Change it, and run it again. It says **HOLDS** if the crown contract agrees with ours, or **ROBBED** if it doesn't, and then your robbery is in `my-robbery.txt`, ready to post:
+The first time, that makes `my-break.json`, an ordinary payout. Change it, and run it again. It says **HOLDS** if the crown contract agrees with ours, or **ROBBED** if it doesn't, and then your robbery is in `my-robbery.txt`, ready to post. It needs to reach GitHub to get the crown contract, and tells you if it can't.
 
 ```
 /break

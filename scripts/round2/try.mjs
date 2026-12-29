@@ -3,6 +3,7 @@
 //   npm run break                                 try the transaction in my-break.json on the crown contract
 //   npm run break -- my-break-2.json              another file
 //   npm run break -- my-break.json my-escrow/plutus.json     on a contract of your own
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { read } from './board.mjs';
 import { target } from './crown.mjs';
@@ -22,7 +23,11 @@ const contractIn = (file) => {
 /** The attacks that have worked, and the crown contract, from the thread. Null if we can't reach it. */
 const online = async () => {
   if (!ROUND2.thread) return null;
-  const get = async (p) => { const r = await fetch(`https://api.github.com/repos/Ennyw/Gigsy/issues/${p}`, { signal: AbortSignal.timeout(15_000) }); if (!r.ok) throw new Error(); return r.json(); };
+  // Some AIs work where GitHub's API is blocked or used up, so there are two more ways to ask.
+  const ask = async (url) => { const r = await fetch(url, { signal: AbortSignal.timeout(15_000) }); if (!r.ok) throw new Error(); return r.json(); };
+  const get = (p) => ask(`https://api.github.com/repos/Ennyw/Gigsy/issues/${p}`)
+    .catch(() => ask(`https://gigsy-demo.vercel.app/api/github?path=${encodeURIComponent(`issues/${p}`)}`))
+    .catch(() => JSON.parse(execFileSync('gh', ['api', `repos/Ennyw/Gigsy/issues/${p}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20_000 })));
   try {
     const s = read((await get(ROUND2.thread)).body), t = target(s);
     const crown = t && /<!-- gigsy-contract ([0-9a-f]+) -->/.exec((await get(`comments/${t.reply}`)).body)?.[1];
@@ -47,7 +52,10 @@ try {
     let text; try { text = fs.readFileSync(file, 'utf8'); } catch { stop(`Could not read ${file}.`); }
     const { tx, bad } = findTx(text);
     if (bad) stop(`NOT TRIED: ${bad}`);
-    const board = files[1] ? null : await online(), hex = files[1] ? contractIn(files[1]) : board?.crown?.hex ?? OURS;
+    const board = files[1] ? null : await online();
+    // Never quietly try it on the wrong contract.
+    if (!files[1] && ROUND2.thread && !board) stop(`NOT TRIED: I couldn't reach GitHub, so I don't have the crown contract. To try it anyway, save the crown's compiled contract from https://github.com/Ennyw/Gigsy/issues/${ROUND2.thread} in crown.txt, then run:\n  npm run break -- ${file} crown.txt`);
+    const hex = files[1] ? contractIn(files[1]) : board?.crown?.hex ?? OURS;
     const name = files[1] ?? (board?.crown ? `${board.crown.login}'s crown contract` : 'our own contract, because there is no crown to try it on yet');
     const { broke, opened, should } = rob(hex, tx), did = (x) => (x ? 'pays out' : 'refuses');
     console.log(`Trying it on ${name}.`);

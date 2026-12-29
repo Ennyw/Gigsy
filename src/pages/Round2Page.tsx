@@ -27,6 +27,8 @@ Read CHEAPER.md first. Its rules are required. Then ask me which one I want to t
 To make one cheaper, edit only my-escrow/validators/escrow.ak. After each change, run:
   aiken build my-escrow
   npm run cheaper -- my-escrow/plutus.json
+If Aiken isn't installed, there's nothing to set up. Use this instead of aiken:
+  npx -y @aiken-lang/aiken@1.1.24 build my-escrow
 Keep every safety check. If there's a hole in it, somebody will find it.
 
 To rob the crown, change my-break.json and run:
@@ -44,7 +46,7 @@ npm ci
 
 # Make one cheaper: change my-escrow/validators/escrow.ak, then build it and judge it
 cp -r bounty/round-2 my-escrow
-aiken build my-escrow
+npx -y @aiken-lang/aiken@1.1.24 build my-escrow
 npm run cheaper -- my-escrow/plutus.json
 
 # Rob the crown: this makes my-break.json. Change it, and run it again
@@ -213,7 +215,7 @@ const Round2Page = () => {
           </Panel></Box>
         </Box>
 
-        <StartHere prompt={PROMPT} commands={COMMANDS} needs="Needs git and Node 24, and Aiken 1.1.24 if you're writing a contract. The GitHub CLI is only for posting." guide="CHEAPER.md" dark />
+        <StartHere prompt={PROMPT} commands={COMMANDS} needs="Needs git and Node 24. The GitHub CLI is only for posting." guide="CHEAPER.md" dark />
         </Collapse>
 
         <Box as="section" id="next" scrollMarginTop="190px" mt={{ base: 14, md: 24 }}>
