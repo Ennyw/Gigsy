@@ -35,12 +35,13 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 
 ## The arena
 
-`/arena` plays Round 2 out from what people really post on its thread. It's a page of its own, in [`arena/`](arena), built by [`scripts/build-arena.mjs`](scripts/build-arena.mjs).
+`/arena` plays out everything people have really done in the challenges, as fights between them. It's a page of its own, in [`arena/`](arena), built by [`scripts/build-arena.mjs`](scripts/build-arena.mjs).
 
-- **The attacks are real.** Between fights, the visitor's device runs the challenge's own judge ([`scripts/round2`](scripts/round2)) against the crown contract. Every 500 attacks that bounce off are one power, which levels up their fighter.
-- **Everyone's in it together.** An open arena says hello every four seconds, which is how players and their gear show up in each other's.
+- **Nothing in it is made up.** Round 1's fights come from its record ([`round-1.json`](arena/round-1.json)), and Round 2's from the bot's verdicts on the thread ([`moves.js`](arena/moves.js)). What people say in their own comments never counts.
+- **Levels are earned.** Taking the crown is worth 4 points, a robbery 6, and even a miss gets you 1. There's no other way to go up.
+- **New moves happen live,** in front of whoever is watching, a minute or two after the bot answers.
 - **Names come from GitHub.** Players go under the GitHub account connected on a Gigsy profile, which only GitHub can set.
-- **Power never decides a winner.** It's counted on people's own devices, so the database only limits how fast it can go up (it calls them bricks). The crown and the robberies are decided by the bot on the thread.
+- An open arena says hello every four seconds, which is how people see who else is there.
 
 ## How the escrow works
 

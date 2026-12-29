@@ -11,11 +11,12 @@ import EVENTS from './round-1.json';
 import { ROUND2 } from '../src/config/challenge.ts';
 import { came, connect, hello, signIn, trouble, whoAmI } from './me.js';
 import { picture } from './names.js';
+import { LEVEL, POINTS, levelOf, pointsOf, readMoves, round1 } from './moves.js';
 import { readRound } from './thread.js';
 
-// Gigsy's arena: Round 2, played out from what people really post on its thread. Between fights, the
-// visitor's own device attacks the crown contract with the challenge's judge. Every 500 attacks that bounce
-// off are one power, and power levels up their fighter. (The database calls them bricks.)
+// Gigsy's arena: everything people have really done in the challenges, played out as fights between them.
+// Nothing in it is made up. Every fight is an entry or a robbery somebody posted on GitHub, levels come from
+// those and nothing else, and a new one happens live in front of whoever is watching.
 const $ = (i) => document.getElementById(i);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = Math.min(innerWidth, innerHeight) < 600;
 const rnd = (a = 0, b = 1) => a + Math.random() * (b - a), mix = (a, b, t) => a + (b - a) * t, pick = (a) => a[Math.random() * a.length | 0], clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -219,7 +220,7 @@ const act = (p, dt) => { const j = p.j, m = p.m, s = p.since += dt, t = now / 10
   if (p !== holder && !p.busyBody && p.home && p.pose !== 'down') { const d = p.home.clone().sub(p.pos); d.y = 0; const l = d.length(); if (l > .06) { p.pos.addScaledVector(d, Math.min(1, dt * 5.5 / l)); if (p.pose === 'idle' && l > .3) { p.pose = 'run'; p.ry = Math.atan2(d.x, d.z); } } else if (p.pose === 'run') rest(p); if (p.pos.y > 0) p.pos.y = Math.max(0, p.pos.y - dt * 6); }
   let da = p.ry - m.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.g.rotation.y += da * (1 - Math.exp(-dt * 14)); m.g.position.copy(p.pos);
   m.rig.rotation.x = p.spin.x + (p.pose === 'down' ? -1.45 : 0); m.rig.position.y = p.pose === 'down' ? .42 : 1 - j.sq; m.body.rotation.x = j.lean; m.head.rotation.x = j.head - j.lean * .7; m.aL.rotation.set(j.aL.x, j.aL.y, j.aL.z); m.aR.rotation.set(j.aR.x, j.aR.y, j.aR.z); m.lL.rotation.x = j.lL; m.lR.rotation.x = j.lR; m.mask.visible = !!p.mask;
-  m.g.visible = p === holder || p.busyBody || p.star || cam.position.distanceTo(p.pos) > (p === you ? 1.7 : 5.2); // nobody's head blocks the shot
+  m.g.visible = p === holder || p.busyBody || p.star || cam.position.distanceTo(p.pos) > (p === focus || p === you && !focus ? 1.7 : 5.2); // nobody's head blocks the shot
   // The cape streams behind however fast they're going
   p.vel ??= V(); p.was ??= p.pos.clone(); if (dt > 0) p.vel.lerp(p.pos.clone().sub(p.was).divideScalar(dt), 1 - Math.exp(-dt * 10)); p.was.copy(p.pos); const pace = clamp(Math.hypot(p.vel.x, p.vel.z) / 9), a = m.cape.geometry.attributes.position, q = m.cape.rest; for (let i = 0; i < a.count; i++) { const y = -q[i * 3 + 1] / 1.12, x = q[i * 3]; a.setXYZ(i, x * (1 + y * .28), q[i * 3 + 1] * (1 - pace * .45), -y * (.14 + pace * 1.0) - Math.sin(t * (3 + pace * 9) - y * 4 + x * 2) * .07 * y * (1 + pace)); } a.needsUpdate = true;
   if (p.trail && dt > 0) burst(chest(p), 4, [PINK, WHITE], 1.2, { g: 0, life: .5 }); };
@@ -231,8 +232,8 @@ const chase = (p) => () => { const d = dirOf(p), s = V(d.z, 0, -d.x).multiplySca
 const duel = (d) => { const s = V(d.z, 0, -d.x); if (s.z < 0) s.negate(); return (t) => [s.clone().multiplyScalar(6.6 * fit).add(V(Math.sin(t * .8) * .6, 2.6, 1.5)).addScaledVector(d, 1.1), V(0, 2.35, 0), 5.5]; };
 const crownShot = () => [V(2.8 * fit, 2.1, 7.6 * fit), cr.p.clone().lerp(V(0, 2.4, 0), .5), 4.6];
 const hero = (p) => { const from = now; return () => { const a = -.5 + (now - from) / 2600; return [V(Math.sin(a) * 6.2 * fit, 2.7, Math.cos(a) * 6.2 * fit), V(0, 2.55, 0), 3.4]; }; };
-let shot = wide;
-const direct = (dt, t) => { const [p, l, k] = (calm ? wide : shot)(t), e = 1 - Math.exp(-dt * k); at.lerp(p, e); look.lerp(l, 1 - Math.exp(-dt * k * 1.25)); shake *= Math.exp(-dt * 6.5); cam.position.copy(at).add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(shake * .55)); { const r = Math.hypot(cam.position.x, cam.position.z); if (idle && r > 13) cam.position.y = Math.max(cam.position.y, (r - 14.5) * .713 + 3); } /* over the stands, never in them */ cam.lookAt(look); cam.rotation.z += rnd(-1, 1) * shake * .035; };
+let shot = wide, yaw = 0, tip = 0, turnedAt = -1e9, drag = null; const UP = V(0, 1, 0), now2ms = () => performance.now();
+const direct = (dt, t) => { const [p, l, k] = (calm ? wide : shot)(t), e = 1 - Math.exp(-dt * k); at.lerp(p, e); look.lerp(l, 1 - Math.exp(-dt * k * 1.25)); shake *= Math.exp(-dt * 6.5); cam.position.copy(at).add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(shake * .55)); { const r = Math.hypot(cam.position.x, cam.position.z); if (r > 13) cam.position.y = Math.max(cam.position.y, (r - 14.5) * .713 + 3); } /* over the stands, never in them */ if (!drag && now2ms() - turnedAt > 2600) yaw *= Math.exp(-dt * 1.6); if (Math.abs(yaw) > .001 || Math.abs(tip) > .001) { cam.position.sub(look).applyAxisAngle(UP, yaw).add(look); cam.position.y = clamp(cam.position.y + tip, 1.1, 13); const r = Math.hypot(cam.position.x, cam.position.z); if (r > 13) cam.position.y = Math.max(cam.position.y, (r - 14.5) * .713 + 3); if (!drag && now2ms() - turnedAt > 2600) tip *= Math.exp(-dt * 1.6); } cam.lookAt(look); cam.rotation.z += rnd(-1, 1) * shake * .035; };
 
 // ------------------------------------------------------------------ the picture
 const comp = new EffectComposer(R, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: phone ? 2 : 4 })), bloom = new UnrealBloomPass(new T.Vector2(4, 4), .42, .6, .92);
@@ -244,7 +245,7 @@ let last = performance.now(), low = 0, frames = 0; const tmp = V();
 const frame = (t) => { const real = Math.min(50, t - last); last = t; frames++; if (real > 34) { if (!manual && ++low > 70 && dprCap > .8) { dprCap *= .8; low = 0; size(); } } else low = Math.max(0, low - 1);
   if (slow.left > 0) slow.left -= real; const k = slow.left > 0 ? slow.k : 1, ms = paused ? 0 : real * speed * k, dt = ms / 1000, rt = real / 1000; now += ms;
   for (const j of [...jobs]) { if (j.run !== run) { jobs.splice(jobs.indexOf(j), 1); continue; } const e = Math.min(1, (now - j.at) / j.ms); j.fn(e); if (e >= 1) { jobs.splice(jobs.indexOf(j), 1); j.res(); } }
-  if (!paused) tick?.(dt); for (const p of people) act(p, dt); if (holder && !cr.free) { holder.m.head.updateWorldMatrix(true, false); crown.position.set(0, 1.06, 0).applyMatrix4(holder.m.head.matrixWorld); crown.rotation.set(0, holder.m.g.rotation.y, 0); cr.p.copy(crown.position); } else { crown.position.copy(cr.p); if (!jobs.length || cr.spin === 0) crown.position.y += Math.sin(now / 520) * .1; crown.rotation.set(cr.tilt, cr.spin || now / 1400, 0); }
+  if (!paused) tick?.(dt); gearUp(dt); for (const p of people) act(p, dt); if (holder && !cr.free) { holder.m.head.updateWorldMatrix(true, false); crown.position.set(0, 1.06, 0).applyMatrix4(holder.m.head.matrixWorld); crown.rotation.set(0, holder.m.g.rotation.y, 0); cr.p.copy(crown.position); } else { crown.position.copy(cr.p); if (!jobs.length || cr.spin === 0) crown.position.y += Math.sin(now / 520) * .1; crown.rotation.set(cr.tilt, cr.spin || now / 1400, 0); }
   crown.scale.setScalar(cr.free && cr.spin === 0 ? 1.35 : 1);
   // Glass
   const u = shield.u; u.t.value += dt; u.hitT.value += dt * 1.5; if (shatter > 0) { shatter += dt; u.out1.value = clamp(shatter / 1.25); if (shatter > 1.7) reform(); } else if (u.form.value < 1) u.form.value = Math.min(1, u.form.value + dt / 1.1); shield.rotation.y += dt * .05;
@@ -257,7 +258,7 @@ const frame = (t) => { const real = Math.min(50, t - last); last = t; frames++; 
   beams.forEach((b, i) => { const q = now / 1000 * (.35 + i * .03) + i * 2.1; b.rotation.set(Math.sin(q) * .5 - b.position.z * .035, 0, Math.cos(q * .8) * .5 + b.position.x * .035); b.material.uniforms.k.value = .09 + hype * .12; });
   direct(paused ? 0 : rt * Math.min(speed, 2.5) * (slow.left > 0 ? .55 : 1), now / 1000);
   // Names and numbers sit over the 3D
-  const W = innerWidth, H = innerHeight; for (const p of people) { tmp.copy(p.pos).add(V(0, p === holder ? 3.65 : 2.75, 0)).project(cam); const on = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && (p === holder ? !(idle && scene === 3) : p.show && (!idle || p === you || cam.position.distanceTo(p.pos) < cam.position.length() - 1.5)); p.tag.className = 'tag' + (on ? ' on' : '') + (p === holder ? ' king' : ''); p.tag.style.transform = `translate(${(tmp.x + 1) / 2 * W}px,${(1 - tmp.y) / 2 * H}px) translate(-50%,-100%)`; }
+  const W = innerWidth, H = innerHeight; for (const p of people) { tmp.copy(p.pos).add(V(0, p === holder ? 3.65 : 2.75, 0)).project(cam); const on = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && (p === holder ? !(idle && scene === 3) : (p === you || p.show) && (!idle || p === you || cam.position.distanceTo(p.pos) < cam.position.length() - 1.5)); p.tag.className = 'tag' + (on ? ' on' : '') + (p === holder ? ' king' : ''); p.tag.style.transform = `translate(${(tmp.x + 1) / 2 * W}px,${(1 - tmp.y) / 2 * H}px) translate(-50%,-100%)`; }
   for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t > 1.25) { f.d.remove(); floats.splice(i, 1); continue; } tmp.copy(f.p).add(V(0, f.t * .9, 0)).project(cam); const s = f.t < .12 ? mix(2.2, 1, f.t / .12) : 1; f.d.style.transform = `translate(${clamp((tmp.x + 1) / 2 * W, 90, W - 90)}px,${clamp((1 - tmp.y) / 2 * H, 130, H)}px) translate(-50%,-50%) scale(${s}) rotate(-5deg)`; f.d.style.opacity = clamp((1.25 - f.t) * 4); }
   lens.uniforms.z.value = zap; lens.uniforms.t.value = t / 1000 % 10; if (!quiet) comp.render(); if (!manual) requestAnimationFrame(frame); };
 // For filming: moves time on by hand
@@ -266,13 +267,13 @@ let sq = 0; const reel = async (ms, skip) => { manual = true; quiet = !!skip; sc
 const film = async (ms) => { manual = true; for (let i = 0; i < ms; i += 25) { quiet = i + 25 < ms; frame(last + 25); await new Promise((r) => setTimeout(r)); } quiet = false; };
 
 // ------------------------------------------------------------------ Round 1, as it happened
-const tell = (e) => { $('nt').textContent = e.t; $('ns').textContent = `${e.s} ${e.day.split(' ')[0]}, ${e.at}.`; $('nf').hidden = !e.who; if (e.who) $('nf').src = pix[e.who].toDataURL(); const c = $('call'); c.classList.remove('in2'); void c.offsetWidth; c.classList.add('in2'); };
+const tell = (e) => { $('nt').textContent = e.t; $('ns').textContent = e.s; $('nf').hidden = !e.who; if (e.who) $('nf').src = pix[e.who].toDataURL(); const c = $('call'); c.classList.remove('in2'); void c.offsetWidth; c.classList.add('in2'); };
 const price = (n) => { const el = $('pn'), from = Number(el.dataset.n || n); el.dataset.n = n; over(500, (k) => { el.textContent = ada(Math.round(mix(from, n, smooth(k)))); }); };
-const settle1 = (k) => { down(); clear(); tape(null); shield.build(plain); let cost = 63486; for (let i = 0; i < k; i++) { const e = EVENTS[i]; if (e.who && !who(e.who)) add(e.who); if (e.kind === 'break') who(e.who).mask = true; if (e.kind === 'take' || e.kind === 'self') holder = who(e.who); if (e.kind === 'free') holder = null; if (e.price) cost = e.price; if (i === k - 1) tell(e); } for (const p of people) { p.pos.copy(p.home); rest(p); p.m.g.rotation.y = p.ry; } if (holder) { holder.pos.copy(top); holder.ry = 0; pose(holder, 'proud'); cr.free = false; } $('pn').dataset.n = cost; $('pn').textContent = ada(cost); };
-const replay1 = async (from = 0) => { settle1(from); tintFor(from); const mine = run; if (!from) { $('nt').textContent = 'Round 1'; $('ns').textContent = 'Everything here really happened, in this order.'; $('nf').hidden = true; await wait(1500); }
+const settle1 = (k) => { down(); document.body.classList.add('story'); $('r2').hidden = true; clear(); tape(null); shield.build(plain); let cost = 63486; for (let i = 0; i < k; i++) { const e = EVENTS[i]; if (e.who && !who(e.who)) add(e.who); if (e.kind === 'break') who(e.who).mask = true; if (e.kind === 'take' || e.kind === 'self') holder = who(e.who); if (e.kind === 'free') holder = null; if (e.price) cost = e.price; if (i === k - 1) tell(e); } for (const p of people) { p.pos.copy(p.home); rest(p); p.m.g.rotation.y = p.ry; } if (holder) { holder.pos.copy(top); holder.ry = 0; pose(holder, 'proud'); cr.free = false; } $('pn').dataset.n = cost; $('pn').textContent = ada(cost); };
+const replay1 = async (from = 0) => { settle1(from); tintFor(from); seat(); const mine = run; if (!from) { banner('ROUND 1', SUN); say('', 'It starts here', 'A real contract, and one job: make it cheaper. Everything you’re about to see really happened.'); shot = wide; await wait(3600); }
   for (let i = from; i < EVENTS.length && mine === run; i++) { const e = EVENTS[i]; let p = e.who && who(e.who); const before = Number($('pn').dataset.n); people.forEach((q) => { q.show = false; });
     if (e.who && !p) { p = add(e.who); p.pos.copy(p.home).multiplyScalar(1.5).setY(9); p.busyBody = true; p.show = true; shot = chase(p); pose(p, 'jump'); face(p, V()); await leap(p, p.home, 520, 0, 0, (k) => k * k); sfx.land(); jolt(.2); wave(p.home.clone().add(V(0, .03, 0)), COL[e.who][0], 3.6); burst(p.home, 22, [COL[e.who][0], WHITE], 5, { up: .2 }); rest(p); await wait(260); }
-    tell(e); if (p) p.show = true; const saved = e.price && e.kind !== 'free' ? `-${Math.max(1, Math.round((1 - e.price / before) * 100))}%` : '';
+    tell(e); $('pl').textContent = `${e.day.replace(/ \d+ \w+$/, '')}, ${e.at}`; $('hn').textContent = ''; if (p) p.show = true; const saved = e.price && e.kind !== 'free' ? `-${Math.max(1, Math.round((1 - e.price / before) * 100))}%` : '';
     if (e.kind === 'take') { setTimeout(() => {}, 0); wait(holder ? 900 : 600).then(() => price(e.price)); await approach(p, 3.9); ripple(dirOf(p), SUN); await take(p, saved); }
     else if (e.kind === 'self') { shot = hero(p); price(e.price); pose(p, 'crouch'); await wait(150); pose(p, 'upper'); const c = p.pos.clone().add(V(0, 2.4, 0)); burst(c, 36, [SUN, WHITE], 6); flash(c, SUN, 70); number(saved, c.clone().add(V(0, .9, 0))); wave(V(0, DAIS + .03, 0), SUN, 5); sfx.crown(); hype = .7; await leap(p, top, 430, .9, Math.PI * 2); pose(p, 'proud'); await wait(260); }
     else if (e.kind === 'miss') { await blocked(p); rest(p); }
@@ -280,8 +281,10 @@ const replay1 = async (from = 0) => { settle1(from); tintFor(from); const mine =
     else if (e.kind === 'win') { banner('WINNER', SUN); shot = hero(p); sfx.crown(); sfx.roar(); for (let k = 0; k < 6; k++) { hype = 1.6; const c = V(rnd(-5, 5), rnd(5, 8), rnd(-5, 2)); burst(c, 80, [pick([SUN, PINK, SKY]), WHITE], 8, { g: 5, life: 1.3 }); flash(c, SUN, 70); pose(p, 'cheer'); await wait(520); } pose(p, 'proud'); }
     else if (e.kind === 'free') { banner('ROUND 2', SUN); price(e.price); const h = holder; if (h) { h.busyBody = true; crownFly(null); pose(h, 'jump'); leap(h, h.home, 700, 2.2, Math.PI * 2).then(() => rest(h)); } shot = crownShot; reform(); shield.u.tint.value.set('#ffd27a'); hype = 1.4; sfx.roar(); await wait(1900); }
     else if (e.kind === 'note') { shot = p === holder ? hero(p) : chase(p); pose(p, 'cheer'); sfx.ping(); burst(p.pos.clone().add(V(0, 2.8, 0)), 30, [SKY, WHITE], 4, { g: 4 }); await wait(1300); if (p !== holder) rest(p); else pose(p, 'proud'); }
+    credit(e.who, OLD1[e.kind]);
     await wait(e.kind === 'self' ? 60 : e.kind === 'miss' ? 80 : 260); if (i % 4 === 3) { shot = wide; await wait(700); } }
-  if (mine === run) { shot = wide; $('nt').textContent = `${holder.login} has the crown`; $('ns').textContent = 'That was Round 1.'; } };
+  if (mine === run) { shot = wide; await wait(900); } };
+const OLD1 = { take: 'crown', self: 'crown', break: 'robbery', miss: 'safe', note: 'find' };
 // ------------------------------------------------------------------ Round 2: every contract, cost and time is from the thread
 let R2 = []; const OURS = { who: 'Ours', bytes: 443, mem: 72139, cpu: 30007930, cost: ROUND2.today, hex: OURS_HEX }, num = (n) => n.toLocaleString('en-GB'), hexBytes = (h) => h.match(/../g).map((x) => parseInt(x, 16)), clock12 = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' }).replace(' ', '');
 const ago = (ms) => { const s = Math.round(ms / 1000), m = Math.round(s / 60), h = Math.floor(m / 60); return s < 90 ? `${s} seconds` : m < 60 ? `${m} minutes` : `${h} hour${h > 1 ? 's' : ''}${m % 60 ? ` ${m % 60} minutes` : ''}`; };
@@ -291,6 +294,7 @@ const tape = (a, b, shown = 1) => { $('tape').hidden = !a; if (!a) return; $('ta
 const say = (who, t, s) => { $('nt').textContent = t; $('ns').textContent = s; $('nf').hidden = !who; if (who) $('nf').src = (pix[who] ??= made(who)).toDataURL(); const c = $('call'); c.classList.remove('in2'); void c.offsetWidth; c.classList.add('in2'); };
 const status = (t, k) => { $('st').textContent = t; $('sb').style.width = `${(k ?? 0) * 100}%`; };
 const code = (t) => { $('code').textContent = t; }, crownOf = (i) => (i > 0 ? R2[i - 1] : OURS);
+const seat = () => { you = who(myName()) ?? add(myName()); you.tag.textContent = 'You'; you.tag.style.color = '#ff9dbb'; you.pos.copy(you === holder ? top : you.home); sofar = {}; };
 const settle2 = (k) => { down(); clear(); const c = crownOf(k); for (const e of R2.slice(0, k)) if (!who(e.who)) add(e.who); for (const p of people) { p.pos.copy(p.home); rest(p); p.m.g.rotation.y = p.ry; } shield.u.tint.value.set(SKY); shield.build(hexBytes(c.hex)); if (k) { holder = who(c.who); holder.pos.copy(top); holder.ry = 0; pose(holder, 'proud'); cr.free = false; } $('pn').dataset.n = c.cost; $('pn').textContent = ada(c.cost); tape(c); code(c.hex); status(k ? `${c.who} has the crown` : 'Nobody has the crown yet'); if (k) say(c.who, `${c.who}, ${ada(c.cost)}`, `Since ${clock12(c.at)}.`); };
 const testShot = (p) => { const from = now; return () => { const d = dirOf(p), a = Math.atan2(d.x, d.z) + (d.x > 0 ? -1 : 1) * (.55 + (now - from) / 5200), f = Math.max(1, fit * .82); return [p.home.clone().add(V(Math.sin(a) * 6.6 * f, 2.1, Math.cos(a) * 6.6 * f)), p.home.clone().add(V(0, 1.45, 0)), 3.6]; }; };
 const entry = async (i) => { const e = R2[i], old = crownOf(i); let p = who(e.who); people.forEach((q) => { q.show = false; });
@@ -314,7 +318,16 @@ const arrive = async (e) => { people.forEach((q) => { q.show = false; }); let p 
 const robbery = async (i) => { const e = R2[i], p = await arrive(e); tape(null); p.mask = true; say(e.who, `${e.who} goes for ${e.from}`, `They've had the crown for ${ago(e.held)}.`); code('/break'); status('One transaction is all it takes'); await wait(1300); await smash(p, 'ROBBED', '#FF9DBB'); await take(p, '', true); shield.visible = !e.fixBy; say(e.who, `${e.who} robbed ${e.from}`, `They found one transaction that ${e.from}'s contract gets wrong.`); status(e.fixBy ? `An hour to post a fix, until ${clock12(e.fixBy)}` : 'And they posted a fix in time', e.fixBy ? 0 : 1); await wait(3200); if (!e.fixBy) { reform(); shield.build(hexBytes(e.hex)); shield.u.form.value = .002; price(e.cost); code(e.hex); banner('FIXED', '#9fe8b8'); sfx.crown(); await wait(1600); } p.mask = false; };
 /** Nobody fixed it, so it goes to the cheapest contract still standing. */
 const handDown = async (i) => { const e = R2[i], h = holder; if (h) { cr.free = true; cr.p.set(0, DAIS + 1.6, 0); holder = null; h.busyBody = true; await leap(h, h.home, 700, 2.2); rest(h); } shield.visible = true; const p = await arrive(e); tape(e); status('Nobody posted a fix in time'); say(e.who, `The crown goes to ${e.who}`, 'Theirs is the cheapest contract still standing.'); await approach(p, 3.9); shield.u.form.value = .0001; await take(p, '', true); shield.build(hexBytes(e.hex)); shield.u.form.value = .002; price(e.cost); code(e.hex); await wait(2000); };
-const happen = (i) => ({ robbery, standing: handDown }[R2[i].how] ?? entry)(i);
+const happen = async (i) => { const e = R2[i]; $('pl').textContent = `Today’s crown, ${clock12(e.at)}`.replace('Today’s crown', dayOf(e.at)); await ({ robbery, standing: handDown }[e.how] ?? entry)(i); credit(e.who, e.how === 'robbery' ? 'robbery' : e.how === 'standing' ? null : 'crown'); };
+const dayOf = (at) => new Date(at).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Europe/London' });
+/** Somebody who had a go, and didn't get it. */
+const attempt = async (m) => {
+  const p = await arrive(m), robbing = m.kind === 'held', them = holder?.login; $('pl').textContent = `${dayOf(m.at)}, ${clock12(m.at)}`;
+  say(m.who, robbing ? `${m.who} tries to rob ${them === m.who ? 'their own' : them}` : `${m.who} goes for the crown`, robbing ? 'One transaction, straight at the contract.' : m.kind === 'safe' ? `With a contract that costs ${ada(m.cost)}.` : 'With a new contract.'); status(robbing ? 'The judge tries it on both contracts' : 'The judge checks more than 50,000 transactions');
+  await wait(1200); if (p !== holder) { face(p, V()); for (let k = 0; k < 4; k++) { volley(p); await wait(260); } await blocked(p); p.busyBody = false; } else { ripple(V(0, 0, 1), WHITE); await wait(700); }
+  shot = wide; banner(m.kind === 'unsafe' ? 'NOT SAFE' : robbing ? 'IT HOLDS' : 'SO CLOSE', m.kind === 'unsafe' ? '#FF9DBB' : SUN); sfx.roar();
+  say(m.who, robbing ? `${them}'s contract holds` : m.kind === 'unsafe' ? 'Cheap, but not safe' : `Safe${m.place ? `, and number ${m.place}` : ', but not enough'}`, robbing ? 'It gave the right answer.' : m.kind === 'unsafe' ? 'The judge found a transaction it gets wrong.' : m.needs ? `The crown needed ${ada(m.needs)} or less.` : 'It has to beat the crown by 1%.'); status(''); credit(m.who, m.kind); await wait(3200); if (people.includes(p) && p !== holder) rest(p);
+};
 /** How the crown got to whoever has it, in a few seconds. It plays behind the button, so nobody has to wait for it. */
 const recap = async () => {
   const list = R2.slice(-4), first = R2.length - list.length; settle2(first); document.body.classList.add('ready', 'recap'); const mine = run; speed = 1.7; shot = wide; await wait(500);
@@ -326,89 +339,76 @@ const recap = async () => {
   if (mine === run) podium();
 };
 // ------------------------------------------------------------------ you against the champion
-const PER = 500, LEVEL = (n) => 5 * n * (n - 1), levelOf = (b) => Math.floor((1 + Math.sqrt(1 + .8 * Math.max(0, b))) / 2);
-/** What a fighter gets, and at which level. Everything after a few minutes is worth waiting for. */
-const UNLOCKS = [[2, 'Power gloves'], [3, 'Shoulder cannon'], [5, 'Second cannon'], [7, 'AI drone'], [9, 'Jet wings'], [11, 'Second drone'], [14, 'Third drone'], [17, 'Big cannon'], [20, 'Gold armour'], [25, 'Fourth drone'], [30, 'Fifth drone'], [40, 'Sixth drone']];
+/** What a fighter gets, and at which level. Levels only come from real moves, so all of this is earned. */
+const UNLOCKS = [[2, 'Power gloves'], [3, 'Shoulder cannon'], [4, 'Second cannon'], [5, 'AI drone'], [6, 'Jet wings'], [7, 'Second drone'], [8, 'Big cannon'], [10, 'Gold armour'], [12, 'Third drone'], [14, 'Fourth drone'], [17, 'Fifth drone'], [20, 'Sixth drone']];
 const IRON = M('#27345f', { metalness: .75, roughness: .35, envMapIntensity: 1.5 }), PALE = M('#dfe6ff', { metalness: .3, roughness: .4 }), GEAR = {};
 /** Puts a fighter in the gear for their level. What's new pops on. */
 const kit = (p, lv, quietly) => {
-  const old = p.lv ?? 0; if (old === lv || p === holder) return; p.lv = lv; const tier = UNLOCKS.filter(([n]) => n <= lv).length; if (p.tier === tier) return; const was = p.tier ?? 0; p.tier = tier;
+  const old = p.lv ?? 0; if (old === lv) return; p.lv = lv; const tier = UNLOCKS.filter(([n]) => n <= lv).length; if (p.tier === tier) return; const was = p.tier ?? 0; p.tier = tier;
   p.gear ??= { on: {}, guns: [], bots: [], jets: [] }; const { body, aL, aR, g } = p.m, c = p === you ? '#ff5f95' : COL[p.login]?.[0] ?? SUN, lit = (GEAR[c] ??= glow(c, 2.1)), pair = [aL, aR];
   const group = (to, x, y, z) => { const q = new T.Group(); q.position.set(x, y, z); to.add(q); return q; };
   const gun = (to, x, y, z, k = 1) => { const q = group(to, x, y, z); mesh(rb(.34 * k, .34 * k, .62 * k, .08), IRON, { to: q, cast: true }); mesh(new T.CylinderGeometry(.11 * k, .14 * k, .62 * k, 14), PALE, { to: q, cast: true, rx: Math.PI / 2, at: [0, 0, .5 * k] }); mesh(new T.TorusGeometry(.13 * k, .035 * k, 8, 20), lit, { to: q, at: [0, 0, .82 * k] }); mesh(rb(.1 * k, .06 * k, .4 * k, .02), lit, { to: q, at: [0, .19 * k, 0] }); const tip = group(q, 0, 0, .9 * k); p.gear.guns.push({ q, tip, z, kick: 0, k }); return q; };
   const bot = (n) => { const q = group(g, 0, 2.5, 0); mesh(rb(.5, .36, .44, .11), PALE, { to: q, cast: true }); mesh(rb(.4, .15, .06, .03), lit, { to: q, at: [0, .02, .22] }); mesh(new T.CylinderGeometry(.34, .34, .035, 20), IRON, { to: q, at: [0, .27, 0] }); mesh(new T.CylinderGeometry(.045, .045, .2, 8), IRON, { to: q, rx: Math.PI / 2, at: [0, -.16, .26] }); const tip = group(q, 0, -.16, .42); p.gear.guns.push({ q, tip, z: null, kick: 0, k: .7 }); p.gear.bots.push({ q, n }); return q; };
   const make = {
     2: () => pair.map((a) => { const q = group(a, 0, -.52, .02); mesh(rb(.46, .42, .5, .13), IRON, { to: q, cast: true }); mesh(rb(.36, .12, .08, .03), lit, { to: q, at: [0, -.05, .25] }); mesh(rb(.48, .07, .52, .03), lit, { to: q, at: [0, .2, 0] }); return q; }),
-    3: () => [gun(body, .92, .66, 0)], 5: () => [gun(body, -.92, .66, 0)], 17: () => [gun(body, 0, 2.02, -.1, 1.9)],
-    9: () => [-1, 1].map((x) => { const q = group(body, x * .42, .46, -.36); q.rotation.set(-.25, x * .5, x * -.55); mesh(rb(1.25, .4, .09, .04), PALE, { to: q, cast: true, at: [x * .62, .12, 0] }); mesh(rb(1.05, .09, .11, .03), lit, { to: q, at: [x * .62, -.07, 0] }); const f = mesh(new T.ConeGeometry(.13, .7, 12), lit, { to: q, at: [x * .2, -.5, 0] }); f.rotation.x = Math.PI; p.gear.jets.push(f); return q; }),
-    20: () => { for (const x of [...body.children, ...aL.children, ...aR.children, ...p.m.lL.children, ...p.m.lR.children]) if (x.isMesh && x !== p.m.cape) x.material = gold; return []; },
+    3: () => [gun(body, .92, .66, 0)], 4: () => [gun(body, -.92, .66, 0)], 8: () => [gun(body, 0, 2.02, -.1, 1.9)],
+    6: () => [-1, 1].map((x) => { const q = group(body, x * .42, .46, -.36); q.rotation.set(-.25, x * .5, x * -.55); mesh(rb(1.25, .4, .09, .04), PALE, { to: q, cast: true, at: [x * .62, .12, 0] }); mesh(rb(1.05, .09, .11, .03), lit, { to: q, at: [x * .62, -.07, 0] }); const f = mesh(new T.ConeGeometry(.13, .7, 12), lit, { to: q, at: [x * .2, -.5, 0] }); f.rotation.x = Math.PI; p.gear.jets.push(f); return q; }),
+    10: () => { for (const x of [...body.children, ...aL.children, ...aR.children, ...p.m.lL.children, ...p.m.lR.children]) if (x.isMesh && x !== p.m.cape) x.material = gold; return []; },
   };
   for (const [n] of UNLOCKS) { if (n > lv || p.gear.on[n]) continue; const parts = (make[n] ?? (() => [bot(p.gear.bots.length)]))(); p.gear.on[n] = parts; if (!quietly && was < tier) parts.forEach((q) => { q.scale.setScalar(.01); over(480, (k) => q.scale.setScalar(Math.max(.01, 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2))); }); }
 };
 const gearUp = (dt) => { for (const p of people) { const e = p.gear; if (!e) continue; const t = now / 1000 + p.t; for (const b of e.bots) { const a = b.n * 2.4 + 1.1; b.q.position.set(Math.sin(a) * (1.35 + (b.n % 3) * .3), 2.45 + (b.n % 2) * .55 + Math.sin(t * 2.2 + b.n * 1.7) * .13, Math.cos(a) * .7 - .2); b.q.rotation.z = Math.sin(t * 1.7 + b.n) * .12; } for (const f of e.jets) f.scale.y = .8 + Math.random() * .5; for (const u of e.guns) { u.kick *= Math.exp(-dt * 11); if (u.z !== null) u.q.position.z = u.z - u.kick * .3 * u.k; } } };
 /** Fires everything they've got at the shield. */
 const volley = (p) => { const c = p === you ? PINK : COL[p.login]?.[0] ?? PINK, shoot = (a, k) => { if (shots.length > MAXT - 12) return; shots.push({ p: a, v: shield.position.clone().add(V(rnd(-1.2, 1.2), rnd(-1.2, 1.2), 0)).sub(a).normalize().multiplyScalar(24), l: 1, sh: shield, c, k }); }; pose(p, pick(['punchL', 'punchR'])); shoot(chest(p), p === you ? 5 : 3); burst(chest(p), 4, [WHITE], 3, { life: .3 }); for (const u of p.gear?.guns ?? []) { if (Math.random() < .3) continue; u.kick = 1; const a = u.tip.getWorldPosition(new T.Vector3()); shoot(a, 5); if (u.k > 1) for (let q = 0; q < 3; q++) shoot(a.clone().add(V(rnd(-.2, .2), rnd(-.2, .2), 0)), 6); burst(a, 5, [c, WHITE], 3, { life: .25, size: .7 }); } setTimeout(() => { if (idle && p !== holder && !p.busyBody) rest(p); }, 300); };
-// Power falls off the shield and flies to whoever earned it
-const DROPS = 48, dm = new T.InstancedMesh(new RoundedBoxGeometry(.3, .3, .3, 2, .07), new T.MeshBasicMaterial({ toneMapped: false }), DROPS); dm.frustumCulled = false; dm.setColorAt(0, new T.Color()); dm.count = 0; S.add(dm);
-let drops = [], taken = 0, theirs = 0, held = -1e9;
-const drop = (p, c, n = 1) => { if (drops.length >= DROPS) return false; const d = chest(p).sub(shield.position).add(V(rnd(-2, 2), rnd(-1, 2.5), rnd(-2, 2))).normalize(), from = shield.position.clone().addScaledVector(d, SHIELD); ripple(d, c); burst(from, 8, [c, WHITE], 4, { life: .5 }); drops.push({ from, p, c, n, t: 0, r: rnd(0, 6) }); return true; };
-let you = null, plus = 0, plusAt = 0, lastMine = 0, idle = false, visit = 0, rate = 0, engine = null, lastTx = 0, nextJab = 0, scene = 0, broken = null;
-let me = { signedIn: false, login: '' }, top5 = [], banked = 0, loose = 0, savedAt = 0, sending = false;
+let you = null, idle = false, scene = 0, me = { signedIn: false, login: '' }, sofar = {};
+/** Every move so far, and what everybody has earned from them. */
+let moves = [], got = {}; const tally = () => { got = pointsOf([...round1, ...(moves.length ? moves : R2.map((e) => ({ who: e.who, kind: e.how === 'robbery' ? 'robbery' : 'crown' })))]); }, mine = () => got[me.login] ?? 0;
+/** As the story goes along, people pick up the gear they had by then. */
+const credit = (n, kind) => { if (!n || !kind) return; sofar[n] = (sofar[n] ?? 0) + POINTS[kind]; const p = who(n); if (p) kit(p, levelOf(sofar[n])); };
 const now2 = () => R2.at(-1), waiting2 = () => !!now2().fixBy;
-const mine = () => banked + Math.floor(loose / PER), keep = () => `gigsy-arena:${now2().id}`, saved = () => { earlier(); try { return Math.max(0, Number(localStorage.getItem(keep())) || 0); } catch { return 0; } }, save = () => { try { localStorage.setItem(keep(), String(loose)); localStorage.setItem(LIFE, JSON.stringify({ id: now2().id, n: mine(), past })); } catch { /* storage can be off */ } };
-// A level is for every brick you've ever laid here, so it doesn't start again when the crown changes hands.
-const LIFE = 'gigsy-arena:life', earlier = () => { try { const l = JSON.parse(localStorage.getItem(LIFE) ?? 'null'); past = l ? l.past + (l.id === now2().id ? 0 : l.n) : 0; if (!Number.isFinite(past)) past = 0; } catch { past = 0; } }; let past = 0; const everything = () => past + mine();
 // Everybody else who has the arena open right now. `queue` is whose bricks are about to land.
-let crowd = [], here = 0, queue = [], count = {}, gone = {}, heard = 0; const guests = new Set(), MOST = phone ? 7 : 12;
+let crowd = [], here = 0, sending = false, gone = {}, heard = 0; const guests = new Set(), MOST = phone ? 7 : 12;
 const seenSoFar = () => R2.length * 2 + (waiting2() ? 0 : 1);
-/** Says hello: banks this player's bricks if they've connected GitHub, and hears who's here and what they've laid. */
+/** Says hello, and hears who else is here. */
 const settleUp = async () => {
   if (sending || !R2.length) return false;
-  sending = true; const id = now2().id, n = me.login ? Math.floor(loose / PER) : 0, t = await hello(id, n, seenSoFar()); sending = false;
+  sending = true; const id = now2().id, t = await hello(id, 0, seenSoFar()); sending = false;
   if (!t || id !== now2().id) return false;
-  top5 = t.top; here = t.here; crowd = t.players.filter((p) => p.login !== me.login);
-  if (me.login && t.mine !== null) { banked = t.mine; loose -= n * PER; save(); }
-  for (const p of [...t.top, ...crowd]) { if (p.login === me.login) continue; const was = count[p.login]; if (was !== undefined) for (let k = Math.min(30, p.bricks - was); k > 0; k--) queue.push(p.login); count[p.login] = p.bricks; }
-  theirs = t.total - banked; $('here').hidden = false; $('hn').textContent = here < 2 ? 'Just you right now' : `${num(here)} playing now`;
-  if (idle) mingle(); for (const p of crowd) { const f = idle && who(p.login); if (f && f !== you) kit(f, levelOf(p.bricks)); }
+  here = t.here; crowd = t.players.filter((p) => p.login !== me.login); $('here').hidden = false; $('hn').textContent = here < 2 ? 'Just you right now' : `${num(here)} watching now`;
+  if (idle) mingle();
   if (t.seen > seenSoFar() && performance.now() - heard > 45_000) { heard = performance.now(); catchUp(true); }
   return true;
 };
 /** Whoever has just arrived drops in, and whoever has left hops out. */
 const mingle = async (quietly) => {
   const want = crowd.slice(0, MOST).map((p) => p.login), token = run;
-  for (const n of [...guests]) { if (want.includes(n)) { gone[n] = 0; continue; } gone[n] = (gone[n] ?? 0) + 1; const p = who(n); if (gone[n] < 3) continue; guests.delete(n); if (p && p !== holder && p !== you && !R2.some((e) => e.who === n)) { p.busyBody = true; pose(p, 'jump'); leap(p, p.home.clone().multiplyScalar(1.6).setY(9), 700).then(() => { S.remove(p.m.g); p.tag.remove(); const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); spots(); }); } }
+  for (const n of [...guests]) { if (want.includes(n)) { gone[n] = 0; continue; } gone[n] = (gone[n] ?? 0) + 1; const p = who(n); if (gone[n] < 3) continue; guests.delete(n); if (p && p !== holder && p !== you && !got[n]) { p.busyBody = true; pose(p, 'jump'); leap(p, p.home.clone().multiplyScalar(1.6).setY(9), 700).then(() => { S.remove(p.m.g); p.tag.remove(); const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); spots(); }); } }
   const fresh = want.filter((n) => !guests.has(n)); if (!fresh.length) return;
   fresh.forEach((n) => guests.add(n)); await faces(fresh); if (token !== run) { if (!idle) fresh.forEach((n) => guests.delete(n)); return; }
-  fresh.forEach((n, k) => { gone[n] = 0; if (n === holder?.login) return; const old = who(n), p = old ?? add(n); p.show = true; if (quietly) { p.pos.copy(p.home); rest(p); return; } const c = COL[n]?.[0] ?? SUN; p.busyBody = true; if (!old) p.pos.copy(p.home).setY(12); pose(p, 'jump'); leap(p, p.home, 650, old ? 2 : 0, old ? Math.PI * 2 : 0, old ? undefined : (x) => x * x).then(() => { sfx.land(); jolt(.18); wave(p.home.clone().add(V(0, .03, 0)), c, 4); burst(p.home, 34, [c, WHITE], 6, { up: .2 }); pose(p, 'cheer'); hype = Math.max(hype, .8); setTimeout(() => { if (idle && people.includes(p)) rest(p); }, 1500); }); if (!k) { joined = now; say(n, fresh.length > 1 ? `${n} and ${fresh.length - 1} more joined` : `${n} joined`, `${here > 1 ? `${num(here)} of you are` : 'You’re'} attacking ${holder?.login === me.login ? 'your' : `${holder?.login}'s`} contract right now.`); } });
+  fresh.forEach((n, k) => { gone[n] = 0; if (n === holder?.login) return; const old = who(n), p = old ?? add(n); p.show = true; kit(p, levelOf(got[n] ?? 0), true); if (quietly) { p.pos.copy(p.home); rest(p); return; } const c = COL[n]?.[0] ?? SUN; p.busyBody = true; if (!old) p.pos.copy(p.home).setY(12); pose(p, 'jump'); leap(p, p.home, 650, old ? 2 : 0, old ? Math.PI * 2 : 0, old ? undefined : (x) => x * x).then(() => { sfx.land(); jolt(.18); wave(p.home.clone().add(V(0, .03, 0)), c, 4); burst(p.home, 34, [c, WHITE], 6, { up: .2 }); pose(p, 'cheer'); hype = Math.max(hype, .8); setTimeout(() => { if (idle && people.includes(p)) rest(p); }, 1500); }); if (!k) { joined = now; say(n, fresh.length > 1 ? `${n} and ${fresh.length - 1} more joined` : `${n} joined`, got[n] ? `Level ${levelOf(got[n])}. They’ve earned that.` : `${num(here)} of you are here now.`); } });
 };
 let joined = -1e9;
-const down = () => { idle = false; document.body.classList.remove('ready', 'idle', 'recap'); speed = 1; shield.visible = true; storm = null; drops = []; dm.count = 0; tick = null; engine?.rest(true); key.position.set(3, 17, 9); };
-/** Runs the real judge in the background: { rest(bool), check(tx), stop() }. */
-const attack = (got, failed) => { const start = [now2().hex, OURS.hex], seed = `${Date.now()} ${Math.random()}`, crew = [], asked = []; let resting = false, n = 0;
-  const tell2 = () => crew.forEach((w) => w.postMessage({ on: !resting, duty: .4 }));
-  const hire = () => { try { const w = new Worker(window.ATTACKER); w.onmessage = ({ data }) => { if (data.said) asked.shift()?.(data.said); else if (crew.includes(w)) got(data.n, data.r); }; w.onerror = (e) => { e.preventDefault(); failed(); }; w.postMessage({ start: [...start, `${seed} ${n++}`] }); crew.push(w); } catch { failed(); } };
-  hire(); tell2(); return { rest(v) { resting = v; tell2(); }, stop() { crew.splice(0).forEach((w) => w.terminate()); }, check: (tx) => new Promise((ok) => { asked.push(ok); setTimeout(() => ok({ no: 'The judge is still loading. Try again in a moment.' }), 9000); crew[0]?.postMessage({ tx }); }) }; };
-const log = []; const got = (n, r) => { visit += n; loose += n; const t = performance.now(); log.push([t, n]); while (log.length > 2 && t - log[0][0] > 4000) log.shift(); { const span = (t - log[0][0]) / 1000; rate = span > .8 ? (log.reduce((x, y) => x + y[1], 0) - log[0][1]) / span : rate; } if (t - savedAt > 3000) { savedAt = t; save(); }
-  if (r.broke && !broken) { broken = r; found(r); } };
-const found = (r) => { broken = r; engine.rest(true); if (!idle) return; storm = null; const c = now2(); shatter = .001; banner('BROKEN', '#FF9DBB'); sfx.ko(); hype = 1.6; jolt(.5); say(myName(), 'You got through!', `You’ve found a real hole in ${c.who}’s contract. Tap Take the crown, quick, before somebody else does.`); code(`/break ${JSON.stringify(r.tx)}`); $('mytx').value = JSON.stringify(r.tx, null, 2); $('copytx').hidden = false; $('said').textContent = 'This is the one that got through. Copy it and post it, quick.'; $('said').className = 'won'; };
-const phoneWord = phone ? 'phone' : 'computer', nextOf = (lv) => UNLOCKS.find(([n]) => n > lv), myName = () => me.login || 'You', champ = () => now2().who, mineIsUp = () => champ() === me.login;
-let started = false, line = 0;
-/** What's going on, always from your side. */
+const down = () => { idle = false; document.body.classList.remove('ready', 'idle', 'recap', 'story'); speed = 1; shield.visible = true; storm = null; tick = null; focus = null; key.position.set(3, 17, 9); };
+/** The real judge, for trying a move by hand. It only loads when somebody does. */
+let judge = null; const askJudge = (tx) => new Promise((ok) => { const id = now2().id; if (judge?.id !== id) { judge?.w.terminate(); try { judge = { id, w: new Worker(window.ATTACKER) }; judge.w.postMessage({ start: [now2().hex, OURS.hex] }); } catch { ok({ no: 'This browser can’t run the judge.' }); return; } } judge.w.onmessage = ({ data }) => ok(data.said); judge.w.onerror = (e) => { e.preventDefault(); ok({ no: 'This browser can’t run the judge.' }); }; judge.w.postMessage({ tx }); setTimeout(() => ok({ no: 'The judge is still loading. Try again in a moment.' }), 12000); });
+const small = (t) => t.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase()), nextOf = (lv) => UNLOCKS.find(([n]) => n > lv), myName = () => me.login || 'You', champ = () => now2().who, mineIsUp = () => champ() === me.login;
+let started = false, line = 0, focus = null;
+const count = (l, one, many = `${one}s`) => (l.length ? `${l.length} ${l.length === 1 ? one : many}` : '');
+/** What somebody has done to get where they are. */
+const record = (n) => { const all = [...round1, ...moves].filter((m) => m.who === n), of = (...k) => all.filter((m) => k.includes(m.kind)); return [count(of('crown', 'fix'), 'crown'), count(of('robbery'), 'break-in'), count(of('safe', 'unsafe', 'held'), 'near miss', 'near misses'), count(of('find'), 'bug found', 'bugs found')].filter(Boolean).join(', '); };
+/** What's going on right now, and what you could do about it. */
 const talk = () => {
-  if (broken) return; const c = now2(), b = mine(), them = c.who, others = here - 1, k = line++ % 4;
-  if (waiting2()) say(them, `${them} just robbed it`, `They have until ${clock12(c.fixBy)} to post a new contract. Then you can go at it again.`);
-  else if (mineIsUp()) say(me.login, 'You’re holding the crown', `Your contract is taking real attacks${others > 0 ? ` from ${num(others + 1)} devices` : ''}. None have got through.`);
-  else if (k === 1) say(myName(), 'Want to get there first?', 'Lucky hits are very rare. Connect your AI and let it aim one.');
-  else if (k === 2 && others > 0) say(crowd[0]?.login ?? myName(), `${num(others)} other${others === 1 ? '' : 's'} in here with you`, crowd.length ? crowd.slice(0, 5).map((p) => p.login).join(', ') : 'Everybody’s hits are real.');
-  else if (k === 3) { const n = nextOf(levelOf(everything())); say(myName(), n ? `Next up: ${n[1].replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())}` : 'You’ve got it all', n ? `You get it at level ${n[0]}. Every 500 hits that bounce off drops one power.` : 'Every bit of gear there is. Now go and get that crown.'); }
-  else say(them, `Everyone’s after ${them}`, `First to get a hit through robs the crown. Yours are real, and coming from this ${phoneWord}.`);
+  if (focus) return; const c = now2(), them = c.who, last = moves.at(-1), lv = levelOf(mine()), n = nextOf(lv), lines = [
+    () => say(them, `${mineIsUp() ? 'You have' : `${them} has`} the crown`, mineIsUp() ? 'Everyone here is trying to take it off you.' : `Beat ${ada(c.cost)} by 1%, or find a hole in it, and it’s yours.`),
+    () => last && last.who !== them && say(last.who, `${last.who} had the last go`, `${ago(Date.now() - Date.parse(last.at))} ago${last.cost ? `, with ${ada(last.cost)}` : ''}. Yours could be next.`),
+    () => say(myName(), mine() ? `You’re level ${lv}` : 'You haven’t made a move yet', mine() ? `${record(me.login)}.${n ? ` Next up, ${small(n[1])}.` : ''}` : 'Connect your AI and post one. Even a miss gets you power gloves.'),
+    () => { const o = Object.entries(got).filter(([x]) => who(x) && x !== me.login).sort((a, b) => b[1] - a[1])[0]; if (o) say(o[0], 'Tap a fighter', `See what they did to earn their gear. ${o[0]} is level ${levelOf(o[1])}.`); return o; },
+  ];
+  if (waiting2()) { say(them, `${them} just robbed it`, `They have until ${clock12(c.fixBy)} to post a new contract. Then you can go at it again.`); return; }
+  for (let k = 0; k < 4; k++) if (lines[line++ % 4]() !== undefined || line % 4 !== 2) return;
 };
-/** Everybody going for the crown: whoever has attacked, posted or walked in. The furthest along come first. */
-const field = () => {
-  const p = {}, put = (n, b) => { if (n !== champ()) p[n] = Math.max(p[n] ?? 0, b); }; for (const e of R2) put(e.who, 0); for (const x of [...top5, ...crowd]) put(x.login, x.bricks); if (!mineIsUp()) { delete p[me.login]; put(myName(), everything()); }
-  return Object.entries(p).map(([n, b]) => ({ n, b, mine: n === myName() })).sort((x, y) => y.b - x.b || y.mine - x.mine || (x.n < y.n ? -1 : 1));
-};
+/** Everybody going for the crown: whoever has made a move, or is here now. The furthest along come first. */
+const field = () => { const p = { ...got }; for (const x of crowd) p[x.login] ??= 0; delete p[me.login]; p[myName()] = mine(); delete p[champ()]; return Object.entries(p).map(([n, b]) => ({ n, b, mine: n === myName() })).sort((x, y) => y.b - x.b || y.mine - x.mine || (x.n < y.n ? -1 : 1)); };
 const line2 = () => {
   const all = field(), fits = innerWidth > 760 ? 8 : Math.max(3, Math.floor((innerWidth - 120) / 60)), kept = all.slice(0, fits), self = all.find((x) => x.mine); if (self && !kept.includes(self)) kept[kept.length - 1] = self;
   const key = [champ(), all.length, ...kept.map((x) => x.n + (x.b ? levelOf(x.b) : ''))].join(); if (line2.key === key) return; line2.key = key;
@@ -417,60 +417,70 @@ const line2 = () => {
 };
 /** Who's in it at the top, and your level underneath. */
 const card = () => {
-  $('join').textContent = broken ? 'Take the crown' : 'Connect your AI'; const b = everything(), lv = levelOf(b), from = LEVEL(lv), to = LEVEL(lv + 1); line2();
-  $('lv').textContent = `Level ${lv}`; $('lg').textContent = `${num(to - b)} power to level ${lv + 1}`; $('lb').style.width = `${((b - from + (loose % PER) / PER) / (to - from)) * 100}%`;
-  { const n = nextOf(lv); $('lh').textContent = broken ? 'One got through!' : n ? `Next: ${n[1].replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())} at level ${n[0]}` : 'Fully geared up'; } return lv;
+  const b = mine(), lv = levelOf(b), from = LEVEL(lv), to = LEVEL(lv + 1), n = nextOf(lv); line2();
+  $('lv').textContent = `Level ${lv}`; $('lg').textContent = b ? `${num(to - b)} to level ${lv + 1}` : 'Your first move gets you to level 2'; $('lb').style.width = `${((b - from) / (to - from)) * 100}%`;
+  $('lh').textContent = n ? `Next: ${small(n[1])} at level ${n[0]}. Only real moves on GitHub count.` : 'Fully geared up.';
 };
-/** 3, 2, 1. Nothing attacks anything until they say so. */
-const start = async (quick) => {
-  if (started) return; started = true; document.body.classList.remove('ready'); size(); scene = 3; if (you) { you.busyBody = false; pose(you, 'guard'); }
-  if (!waiting2() && !engine) engine = attack(got, () => { say(myName(), 'This browser can’t attack', 'You can still watch, and connect your AI to do it.'); }); if (!broken) engine?.rest(document.hidden);
-  if (!quick) for (const n of ['3', '2', '1']) { banner(n, WHITE); sfx.tap(); jolt(.06); await wait(620); }
-  banner('FIGHT', SUN); sfx.crown(); sfx.roar(); hype = 1.6; jolt(.4); wave(V(0, .1, 0), PINK, 9); joined = held = -1e9; line = 0; talk(); if (you) { pose(you, 'upper'); setTimeout(() => { if (idle && you) rest(you); }, 500); } nextJab = now + 500; fire();
+/** They're in. Their fighter lands, and then the whole story plays, from the first contract to now. */
+const start = async () => { if (started) return; started = true; document.body.classList.remove('ready'); badge(); size(); await welcome(); show(); };
+const show = async () => {
+  await stay(started && show.seen ? 26_000 : 5000); show.seen = true;
+  await replay1(0); await replay2(0); shot = wide; await wait(1200); podium(); show();
 };
-const fire = () => { if (started && !waiting2()) storm = { at: shield, due: 0, rate: 20, c: '#ff86ac' }; };
+/** Waits here for a while. Longer if they're looking round. */
+const stay = async (ms) => { let until = now + ms; stay.more = (n) => { until = Math.max(until, now + n); }; while (now < until) await wait(400); };
+/** Round 2 so far, in order: everyone who took the crown, and everyone who had a go. */
+const story = () => [...R2.map((e, i) => ({ at: e.at, i, key: `${e.who} ${e.at} ${e.id}` })), ...moves.filter((m) => ['safe', 'unsafe', 'held'].includes(m.kind)).map((m) => ({ at: m.at, m, key: m.n }))].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+const replay2 = async () => { settle2(0); seat(); $('r2').hidden = false; document.body.classList.add('story'); sofar = pointsOf(round1); for (const p of people) kit(p, levelOf(sofar[p.login] ?? 0), true); banner('ROUND 2', SUN); sfx.roar(); hype = 1.3; say('', 'Then it got harder', 'Two people broke into the last one, so this contract has every hole closed. Beat it, or rob it.'); shot = wide; await wait(3800); for (const x of story()) { await (x.m ? attempt(x.m) : happen(x.i)); shot = wide; await wait(600); } };
 const orbit = (t) => {
   const a = t * .13, f = Math.max(1, fit * .92), q = innerWidth > 760 ? 1.22 : 1;
+  if (focus && focus !== holder && people.includes(focus)) { const h = focus.home, d = V(h.x, 0, h.z).normalize(), s = V(d.z, 0, -d.x), k = 1 + (focus.tier ?? 0) * .05; return [h.clone().addScaledVector(d, -2.5 * k).addScaledVector(s, 3.5 * k * Math.min(1.2, Math.max(1, fit * .8))).setY(1.9 + k * .3), h.clone().setY((phone ? 1 : 1.25) + k * .35), 4.5]; }
   if (you && (scene === 3 || scene === 4)) { const d = V(you.home.x, 0, you.home.z).normalize(), s = V(d.z, 0, -d.x), g = Math.min(1.35, Math.max(1, fit * .8)), sway = Math.sin(t * .4) * .5;
     if (scene === 4) { const k = 1 + (you.tier ?? 0) * .05; return [you.home.clone().addScaledVector(d, -2.5 * k).addScaledVector(s, 3.5 * k * Math.min(1.2, g) + sway).setY(1.9 + k * .3), you.home.clone().setY((phone ? 1 : 1.25) + k * .35), 3.4]; } // a good look at your gear
     return [you.home.clone().addScaledVector(d, 8.6 * g).addScaledVector(s, 2.6 + sway).setY(5.2), V(0, phone ? .7 : 1, 0).addScaledVector(d, 1.6), 1.8]; }
-  if (scene === 2) return [V(Math.sin(a) * 7.2 * f * q, 2.9, Math.cos(a) * 7.2 * f * q), V(0, 2.3, 0), 1.5];
+  if (scene === 2 || focus) return [V(Math.sin(a) * 7.2 * f * q, 2.9, Math.cos(a) * 7.2 * f * q), V(0, 2.3, 0), 1.5];
   return [V(Math.sin(a) * 12 * f * q, 4.8, Math.cos(a) * 12 * f * q), V(0, 1.5, 0), 1.2]; };
 const ORDER = [3, 0, 4, 3, 0, 2];
-/** Their own fighter drops in, the first time they arrive with their name. */
-const welcome = async () => { landed = false; const n = mine(); banner(me.login.length > 11 ? 'WELCOME' : me.login.toUpperCase(), '#FF9DBB'); say(me.login, `You’re in, ${me.login}`, n ? `Your level came with you.` : 'Everyone can see who you are now.'); sfx.roar(); hype = 1.5; if (!you) { await wait(1600); return; } const s0 = scene; scene = 3; shot = orbit; you.busyBody = true; you.pos.copy(you.home).setY(11); pose(you, 'jump'); await wait(650); await leap(you, you.home, 620, 0, 0, (k) => k * k); sfx.land(); jolt(.35); wave(you.home.clone().add(V(0, .03, 0)), PINK, 5); burst(you.home, 60, [PINK, WHITE], 7, { up: .3 }); pose(you, 'cheer'); await wait(2300); rest(you); scene = s0; };
-const podium = async () => { clear(); down(); const c = now2(); settle2(R2.length); tape(null); if (!me.login) COL.You = ['#ff5f8f', '#ffe3ec']; const name = me.login || 'You'; you = who(name) ?? add(name); if (you === holder) you = null; else { you.show = true; rest(you); } for (const p of people) { p.show = true; if (p !== holder) p.pos.copy(p.home); } if (you) { you.tag.textContent = 'You'; you.tag.style.color = '#ff9dbb'; } run++; jobs = []; const token = run; guests.clear(); queue = []; idle = true; document.body.classList.add('idle'); mingle(true); shield.visible = !waiting2();
-  loose = Math.max(loose, saved()); taken = mine(); visit = 0; lastMine = levelOf(everything()); if (you) kit(you, lastMine, true); for (const p of crowd) { const g = who(p.login); if (g && g !== you) kit(g, levelOf(p.bricks), true); }
-  scene = 3; shot = orbit; if (you) at.copy(you.home).multiplyScalar(2.1).setY(5); document.body.classList.toggle('ready', !started); $('gt').textContent = mineIsUp() ? 'You have the crown' : 'Everyone wants the crown'; $('gp').textContent = waiting2() ? `${c.who} has just robbed it. New contract by ${clock12(c.fixBy)}.` : mineIsUp() ? 'Everybody is trying to break your contract. Join in and see if it holds.' : `${c.who} has it right now. First to break the shield robs it.`; badge(); talk(); card(); size(); if (news) { $('gp').textContent = news; $('ns').textContent = news; news = ''; }
-  if (started && !engine && !waiting2()) engine = attack(got, () => {}); if (started && !broken) { engine?.rest(document.hidden); }
-  pose(holder, 'proud'); if (landed) { await wait(500); await welcome(); if (token !== run) return; start(); } fire(); let clockS = now, turn = 0;
-  tick = (dt) => { if (!idle) return; gearUp(dt); if (storm) storm.rate = broken || rate < 1 ? 0 : clamp(rate / 26, 6, 46) * (Math.sin(now / 2600) > .55 ? 2.2 : 1);
-    // Power on its way to whoever earned it
-    const m = mine(); if (taken > m) taken = m; const mineUp = drops.filter((x) => x.p === you), left = m - taken - mineUp.reduce((a, x) => a + x.n, 0); if (you && left > 0 && mineUp.length < 12) drop(you, PINK, Math.ceil(left / 12)); else if (!you) taken = m;
-    if (queue.length) { const p = who(queue.shift()); if (p && p !== holder && p !== you) drop(p, COL[p.login]?.[0] ?? SUN); }
-    let n = 0; for (const x of [...drops]) { x.t += dt / .75; const k = Math.min(1, x.t), to = chest(x.p); O.position.copy(x.from).lerp(to, k * k); O.position.y += Math.sin(k * Math.PI) * 1.7; O.rotation.set(x.r + k * 6, x.r + k * 8, 0); O.scale.setScalar(1.15 - k * .6); O.updateMatrix(); dm.setMatrixAt(n, O.matrix); dm.setColorAt(n++, tc.set(x.c).multiplyScalar(2)); if (k < 1) continue; drops.splice(drops.indexOf(x), 1); burst(to, 6, [x.c, WHITE], 2.6, { life: .35 }); if (x.p !== you) continue; taken += x.n; sfx.tap(); plus += x.n; if (now - plusAt > 1300) { plusAt = now; number(`+${plus}`, you.pos.clone().add(V(0, 2.9, 0)), PINK); plus = 0; }
-      const lv = levelOf(past + taken); if (lv <= lastMine) continue; const got2 = UNLOCKS.filter(([q]) => q > lastMine && q <= lv).pop(); lastMine = lv; const then = nextOf(lv); banner(`LEVEL ${lv}`, '#FF9DBB'); hype = 1.5; sfx.crown(); sfx.roar(); jolt(.2); kit(you, lv); pose(you, 'cheer'); nextJab = now + 1400; wave(you.pos.clone().add(V(0, .05, 0)), PINK, 5); burst(chest(you), 60, [PINK, WHITE], 7, { up: .3 }); setTimeout(() => { if (idle && you) rest(you); }, 1300);
-      if (got2) { scene = 4; clockS = now - 4200; held = now; say(myName(), got2[1], then ? `Unlocked! Next is ${then[1].replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())}, at level ${then[0]}.` : 'Unlocked! That’s everything.'); } }
-    dm.count = n; dm.instanceMatrix.needsUpdate = true; if (dm.instanceColor) dm.instanceColor.needsUpdate = true;
-    { const a = Math.atan2(cam.position.x, cam.position.z); holder.ry = a + Math.sin(now / 2300) * .25; key.position.set(Math.sin(a + .35) * 9.5, 17, Math.cos(a + .35) * 9.5); }
-    if (now > nextJab && started && !waiting2()) { nextJab = now + rnd(900, 1500) / Math.max(2, people.length - 1); const p = you && Math.random() < .35 ? you : pick(people.filter((q) => q !== holder && !q.busyBody)); if (p && !p.busyBody) { face(p, V()); volley(p); } }
-    if (now - clockS > 8500) { clockS = now; if (started) scene = ORDER[++turn % ORDER.length]; if (now - joined > 5000 && now - held > 3500) talk(); } card(); }; };
-document.addEventListener('visibilitychange', () => { if (engine && !broken) engine.rest(document.hidden || !idle || !started); log.length = 0; if (R2.length) save(); if (document.hidden && me.login) settleUp(); });
+/** Their own fighter drops in. */
+const welcome = async () => {
+  landed = false; const lv = levelOf(mine()), n = me.login; banner(n ? (n.length > 11 ? 'WELCOME' : n.toUpperCase()) : 'YOU’RE IN', '#FF9DBB'); say(myName(), n ? `You’re in, ${n}` : 'You’re in', mine() ? `Level ${lv}, for ${record(n)}.` : 'Here’s how the crown got to where it is. Then it’s your move.'); sfx.roar(); hype = 1.5; if (!you) { await wait(2400); return; }
+  scene = 3; shot = orbit; you.busyBody = true; you.pos.copy(you.home).setY(11); pose(you, 'jump'); await wait(650); await leap(you, you.home, 620, 0, 0, (k) => k * k); sfx.land(); jolt(.35); wave(you.home.clone().add(V(0, .03, 0)), PINK, 5); burst(you.home, 60, [PINK, WHITE], 7, { up: .3 }); pose(you, 'cheer'); if (lv > 1) { await wait(700); scene = 4; } await wait(2300); rest(you);
+};
+/** Where it all stands right now. */
+const podium = () => {
+  settle2(R2.length); const c = now2(), cast = Object.keys(got).filter((n) => n !== c.who && n !== me.login).sort((a, b) => R2.some((e) => e.who === b) - R2.some((e) => e.who === a) || got[b] - got[a]).slice(0, MOST - 1); for (const n of cast) if (!who(n)) add(n);
+  if (!me.login) COL.You = ['#ff5f8f', '#ffe3ec']; seat(); if (you === holder) you = null; for (const p of people) { p.show = true; if (p !== holder) { p.pos.copy(p.home); rest(p); } kit(p, levelOf(got[p.login] ?? 0), true); }
+  run++; jobs = []; guests.clear(); idle = true; document.body.classList.add('idle'); mingle(true); shield.visible = !waiting2();
+  scene = 3; shot = orbit; if (you) at.copy(you.home).multiplyScalar(2.1).setY(5); document.body.classList.toggle('ready', !started); $('gt').textContent = mineIsUp() ? 'You have the crown' : 'Everyone wants the crown'; $('gp').textContent = waiting2() ? `${c.who} has just robbed it. New contract by ${clock12(c.fixBy)}.` : mineIsUp() ? 'Everybody is trying to take it off you.' : `${c.who} has it right now. Every fight in here really happened, on GitHub.`; badge(); line = 0; talk(); card(); size(); if (news) { $('gp').textContent = news; $('ns').textContent = news; news = ''; }
+  pose(holder, 'proud'); let clockS = now, turn = 0, next = now + 1500;
+  tick = (dt) => { if (!idle) return; { const a = Math.atan2(cam.position.x, cam.position.z); holder.ry = a + Math.sin(now / 2300) * .25; key.position.set(Math.sin(a + .35) * 9.5, 17, Math.cos(a + .35) * 9.5); }
+    if (now > next) { next = now + rnd(1400, 2800); const p = pick(people.filter((q) => q !== holder && !q.busyBody)); if (p && p.pose === 'idle') { face(p, V()); pose(p, pick(['guard', 'cheer', 'punchL', 'punchR', 'guard'])); wait(rnd(500, 1100)).then(() => { if (idle && people.includes(p) && !p.busyBody) rest(p); }); } }
+    if (now - clockS > 7000) { clockS = now; if (started) scene = ORDER[++turn % ORDER.length]; if (now - joined > 5000) talk(); } card(); };
+};
+// Drag to look round. Tap a fighter to see what they've done.
+{ const c = $('c'); c.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = (e) => { if (!drag) return; yaw -= (e.clientX - drag.x) * .007; tip = clamp(tip + (e.clientY - drag.y) * .02, -4, 8); drag.x = e.clientX; drag.y = e.clientY; turnedAt = performance.now(); stay.more?.(6000); };
+  c.onpointercancel = () => { drag = null; };
+  c.onpointerup = (e) => { const d = drag; drag = null; if (!d || Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 9 || !idle || !started) return; if (focus) { focus = null; line = 0; talk(); return; }
+    let best = null, near = phone ? 62 : 70; for (const p of people) { tmp.copy(p.pos).add(V(0, 1.5, 0)).project(cam); const l = Math.hypot((tmp.x + 1) / 2 * innerWidth - e.clientX, (1 - tmp.y) / 2 * innerHeight - e.clientY); if (tmp.z < 1 && l < near) { near = l; best = p; } }
+    if (!best) return; focus = best; yaw = tip = 0; stay.more?.(7000); const n = best.login, w = record(n), top3 = [...round1, ...moves].filter((m) => m.who === n && m.cost).sort((a, b) => a.cost - b.cost)[0]; if (best !== holder) { face(best, cam.position); pose(best, 'cheer'); } sfx.crown();
+    say(n, `${best === you ? 'You' : n}, level ${levelOf(got[n] ?? 0)}`, w ? `${w}.${top3 ? ` Best: ${ada(top3.cost)}.` : ''}` : 'No moves yet.'); const token = run; wait(6500).then(() => { if (token === run && focus === best) focus = null; }); }; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { settleUp(); catchUp(); } });
 // ------------------------------------------------------------------ controls
 const tintFor = (k) => shield.u.tint.value.set(EVENTS.slice(0, k).some((e) => e.kind === 'free') ? '#ffd27a' : SKY); let round = 2;
-const mode = (n) => { $('who').hidden = true; $('note').hidden = false; round = n; $('r2').hidden = n !== 2; delete $('pn').dataset.n; $('gate').hidden = $('join').hidden = n !== 2; $('note').textContent = n === 2 ? 'Test network, no real money.' : 'Real entries and break-ins from Round 1, while we fetch Round 2. Test network, no real money.'; size(); if (n !== 2) { replay1(0); return; }
-  let seen = null; try { seen = localStorage.getItem('gigsy-arena:recap'); localStorage.setItem('gigsy-arena:recap', sign(R2)); } catch { /* they'll see it again */ } if (seen === sign(R2) || started || landed || news || matchMedia('(prefers-reduced-motion: reduce)').matches) podium(); else recap(); };
+const mode = (n) => { $('who').hidden = true; $('note').hidden = false; round = n; $('r2').hidden = n !== 2; delete $('pn').dataset.n; $('gate').hidden = $('join').hidden = n !== 2; $('note').textContent = n === 2 ? 'Test network, no real money.' : 'Real entries and break-ins from Round 1, while we fetch Round 2. Test network, no real money.'; size(); if (n !== 2) { document.body.classList.add('story'); replay1(0); return; }
+  let seen = null; try { seen = localStorage.getItem('gigsy-arena:recap'); localStorage.setItem('gigsy-arena:recap', sign(R2)); } catch { /* they'll see it again */ } if (seen === sign(R2) || started || landed || news || matchMedia('(prefers-reduced-motion: reduce)').matches) { podium(); if (landed) start(); } else recap(); };
 // Connecting an AI, or trying a move by hand. The arena carries on behind it.
 const AIS = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', other: 'your AI' }; let ai = 'claude';
 const invite = () => { for (const b of document.querySelectorAll('#ais button')) b.setAttribute('aria-pressed', b.dataset.ai === ai); $('copy').textContent = `Copy the invite for ${AIS[ai]}`; $('paste').textContent = `Then paste it into ${AIS[ai]}${phone ? ' on your computer' : ''}. It does the rest.`; $('ln').textContent = ai === 'other' ? 'Your AI' : AIS[ai]; };
 const how = (hand) => { $('wai').hidden = hand; $('whand').hidden = !hand; $('swap').textContent = hand ? 'Connect an AI instead' : 'No AI? Try a move yourself'; $('enter').firstElementChild.scrollTop = 0; }; $('swap').onclick = () => how($('whand').hidden);
 const shut = () => { $('enter').hidden = true; $('join').focus({ preventScroll: true }); };
-$('join').onclick = () => { $('lf').src = (pix[myName()] ??= made(myName())).toDataURL(); $('lm').textContent = myName(); $('can').textContent = `Looks for a way to rob ${mineIsUp() ? 'the crown' : champ()}`; ai = ai || 'claude'; invite(); how(!!broken); $('enter').hidden = false; $('sheet').focus({ preventScroll: true }); };
+$('join').onclick = () => { stay.more?.(20000); $('lf').src = (pix[myName()] ??= made(myName())).toDataURL(); $('lm').textContent = myName(); $('can').textContent = `Looks for a way to rob ${mineIsUp() ? 'the crown' : champ()}`; ai = ai || 'claude'; invite(); how(false); $('enter').hidden = false; $('sheet').focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll('#ais button')) b.onclick = () => { ai = b.dataset.ai; invite(); };
 $('enter').onclick = (e) => { if (e.target === $('enter')) shut(); }; $('close').onclick = shut;
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('prompt').textContent); $('copy').textContent = 'Copied'; $('paste').textContent = `Now paste it into ${AIS[ai]}${phone ? ' on your computer' : ''}. It does the rest.`; } catch { $('prompt').hidden = false; getSelection().selectAllChildren($('prompt')); $('copy').textContent = 'Selected, now copy it'; } };
 $('mytx').value = `{\n  "spend": [\n    { "lock": 100, "poster": "alice",\n      "do": { "award": "bob" } },\n    { "wallet": "alice", "ada": 50 }\n  ],\n  "pay": [["bob", 100]],\n  "signed": ["alice"]\n}`;
-$('trytx').onclick = async () => { const out = $('said'); let tx; out.className = ''; try { tx = JSON.parse($('mytx').value); } catch { out.textContent = 'That isn’t finished JSON yet. Check the commas, quotes and brackets.'; return; } out.textContent = 'Asking the judge'; if (waiting2()) { out.textContent = 'It has just been robbed, so there’s nothing to break until there’s a new contract.'; return; } if (!engine) engine = attack(got, () => {}); const a = await engine.check(tx), name = now2().who; $('copytx').hidden = true; if (a.no) { out.textContent = a.no; return; } const did = a.opened ? 'let the ADA out' : 'said no'; if (a.opened === a.should) { out.textContent = `It holds. ${name}'s contract ${did}, and that’s the right answer.`; out.className = 'held'; } else { out.textContent = `ROBBED. ${name}'s contract ${did}, and it shouldn’t have. Copy this and post it before somebody else does.`; out.className = 'won'; $('copytx').hidden = false; } };
+$('trytx').onclick = async () => { const out = $('said'); let tx; out.className = ''; try { tx = JSON.parse($('mytx').value); } catch { out.textContent = 'That isn’t finished JSON yet. Check the commas, quotes and brackets.'; return; } out.textContent = 'Asking the judge.'; if (waiting2()) { out.textContent = 'It has just been robbed, so there’s nothing to break until there’s a new contract.'; return; } const a = await askJudge(tx), name = now2().who; $('copytx').hidden = true; if (a.no) { out.textContent = a.no; return; } const did = a.opened ? 'let the ADA out' : 'said no'; if (a.opened === a.should) { out.textContent = `It holds. ${name}'s contract ${did}, and that’s the right answer.`; out.className = 'held'; } else { out.textContent = `ROBBED. ${name}'s contract ${did}, and it shouldn’t have. Copy this and post it before somebody else does.`; out.className = 'won'; $('copytx').hidden = false; } };
 $('go').onclick = () => { if (!idle) podium(); start(); };
 $('copytx').onclick = async () => { const t = `/break\n${$('mytx').value}`; try { await navigator.clipboard.writeText(t); $('copytx').textContent = 'Copied'; } catch { $('mytx').value = t; $('mytx').select(); $('copytx').textContent = 'Selected, now copy it'; } };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('enter').hidden) shut(); });
@@ -484,15 +494,19 @@ const catchUp = async (now = false) => {
   if (busy || document.hidden) return;
   busy = true;
   try {
-    const { reigns } = await readRound(now);
-    if (reigns.length < R2.length || !reigns.length || sign(reigns) === sign(R2)) return;
-    const from = R2.length, watching = idle && round === 2;
-    await faces(reigns.map((e) => e.who));
-    if (from) save(); engine?.stop(); engine = null; broken = null; loose = banked = theirs = 0; top5 = []; count = {};
-    R2 = reigns; loose = saved(); await settleUp();
-    if (!watching) return;
-    if (from && R2.length > from) { settle2(from); shot = wide; banner(R2[from].how === 'robbery' ? 'ROBBERY' : 'NEW CONTRACT', SUN); sfx.roar(); const token = run; await wait(1100); for (let i = from; i < R2.length && token === run; i++) { await happen(i); } if (token !== run) return; }
-    podium();
+    const [{ reigns }, fresh] = await Promise.all([readRound(now), readMoves(now).catch(() => moves)]);
+    if (reigns.length < R2.length || !reigns.length) return;
+    const old = new Set(story().map((x) => x.key)), from = R2.length, was = sign(R2), mine0 = levelOf(mine());
+    await faces([...reigns, ...fresh].map((e) => e.who)); R2 = reigns; moves = fresh; tally();
+    const news2 = story().filter((x) => !old.has(x.key)); if (!news2.length && sign(R2) === was) return;
+    if (round !== 2) { mode(2); return; } if (!started && !idle) return;
+    if (started && from && news2.length) {
+      // It happens now, whatever they were watching
+      settle2(from); seat(); document.body.classList.add('story'); $('r2').hidden = false; sofar = { ...got }; for (const p of people) kit(p, levelOf(got[p.login] ?? 0), true); shot = wide; banner('LIVE', '#7ff0b0'); sfx.crown(); sfx.roar(); hype = 1.6; say(null, 'Just posted on GitHub', 'This is happening right now.'); await wait(2200);
+      for (const x of news2) { await (x.m ? attempt(x.m) : happen(x.i)); }
+      const lv = levelOf(mine()); if (lv > mine0 && who(me.login)) { const p = who(me.login), n = UNLOCKS.filter(([q]) => q > mine0 && q <= lv).pop(); shot = p === holder ? hero(p) : chase(p); banner(`LEVEL ${lv}`, '#FF9DBB'); sfx.crown(); sfx.roar(); pose(p, 'cheer'); burst(chest(p), 60, [PINK, WHITE], 7, { up: .3 }); say(me.login, n ? `${n[1]} unlocked` : `Level ${lv}`, 'You earned that one.'); await wait(3600); }
+    }
+    podium(); if (started) show();
   } catch { /* GitHub is busy. Next time. */ } finally { busy = false; }
 };
 const GITHUB = '<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
@@ -500,22 +514,21 @@ const GITHUB = '<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="tru
 const badge = () => {
   $('who').hidden = !!me.login || !idle; $('note').hidden = !me.login && idle; $('me').textContent = me.login ? `Playing as ${me.login}.` : ''; if (me.login) return;
   $('gh').innerHTML = `${GITHUB}<span>${me.signedIn ? 'Connect GitHub' : 'Sign in with GitHub'}</span>`;
-  $('gh').onclick = async () => { save(); $('gh').disabled = true; $('gh').lastChild.textContent = 'Going to GitHub'; try { await (me.signedIn ? connect() : signIn()); } catch { $('gh').disabled = false; badge(); $('ns').textContent = 'GitHub couldn’t be reached. You can still play, and try again in a minute.'; } };
+  $('gh').onclick = async () => { $('gh').disabled = true; $('gh').lastChild.textContent = 'Going to GitHub'; try { await (me.signedIn ? connect() : signIn()); } catch { $('gh').disabled = false; badge(); $('ns').textContent = 'GitHub couldn’t be reached. You can still play, and try again in a minute.'; } };
 };
 // Coming back with the back button brings the page as it was left.
 addEventListener('pageshow', (e) => { if (e.persisted) { came(); $('gh').disabled = false; badge(); } });
 let news = trouble(), landed = came() && !news;
 // Nothing gets to keep somebody waiting. Whatever is late joins in when it's ready.
 const within = (ms, p, instead) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(instead), ms))]), tardy = setTimeout(() => { $('lt').textContent = 'Fetching the contracts from GitHub'; }, 2500);
-const reading = readRound().catch(() => ({ reigns: [] })), asking = whoAmI(), unsure = { signedIn: false, login: '', late: true };
-const [opening, someone] = await Promise.all([within(9000, reading, { reigns: [] }), within(landed ? 8000 : 3000, asking, unsure)]); clearTimeout(tardy); R2 = opening.reigns; me = someone;
-if (me.late) asking.then(async (m) => { me = m; badge(); if (!m.login) return; await faces([m.login]); await settleUp(); if (idle) podium(); }); landed &&= !!me.login; badge();
-await faces([...(R2.length ? [] : EVENTS.map((e) => e.who)), ...R2.map((e) => e.who), me.login]);
-if (R2.length) faces(EVENTS.map((e) => e.who)); // Round 1's can turn up while Round 2 plays
-if (R2.length) { loose = saved(); await Promise.race([settleUp(), new Promise((ok) => setTimeout(ok, 1200))]); } else { reading.then(async ({ reigns }) => { if (!reigns.length) return; await faces(reigns.map((e) => e.who)); R2 = reigns; loose = saved(); mode(2); }); }
+const reading = Promise.all([readRound(), within(6000, readMoves().catch(() => []), [])]).then(([a, m]) => { moves = m; return a; }).catch(() => ({ reigns: [] })), asking = whoAmI(), unsure = { signedIn: false, login: '', late: true };
+const [opening, someone] = await Promise.all([within(9000, reading, { reigns: [] }), within(landed ? 8000 : 3000, asking, unsure)]); clearTimeout(tardy); R2 = opening.reigns; me = someone; tally();
+if (me.late) asking.then(async (m) => { me = m; badge(); if (!m.login) return; await faces([m.login]); await settleUp(); if (idle) { podium(); if (started) show(); } }); landed &&= !!me.login; badge();
+await faces([...EVENTS, ...R2, ...moves].map((e) => e.who).concat(me.login));
+if (R2.length) { await Promise.race([settleUp(), new Promise((ok) => setTimeout(ok, 1200))]); } else { reading.then(async ({ reigns }) => { if (!reigns.length) return; await faces(reigns.map((e) => e.who)); R2 = reigns; tally(); mode(2); }); }
 if (Date.now() > Date.parse(ROUND2.ends) + 24 * 3600e3) $('join').hidden = true;
 size(); mode(R2.length ? 2 : 1); requestAnimationFrame(frame); $('load').classList.add('off'); setInterval(catchUp, 31_000); // Gigsy's copy is kept for a minute, so this is never more than about 90 seconds behind
 setInterval(() => catchUp(true), 150_000 + Math.random() * 60_000); // and GitHub's own answer now and then. The first to see something new tells everyone else.
 { let miss = 0; const beat = async () => { if (!document.hidden) miss = (await settleUp()) ? 0 : Math.min(miss + 1, 8); setTimeout(beat, 4000 * 1.5 ** miss); }; setTimeout(beat, 4000); }
 // For trying it out: /arena?film lets a script move time on by hand.
-if (new URLSearchParams(location.search).has('film')) window.arena = { give(n) { loose += n * PER; }, get now() { return { idle, visit, rate, loose, banked, theirs, taken, level: lastMine, gear: people.map((p) => `${p.login}:${p.lv ?? 0}`), here, crowd: crowd.map((p) => p.login), top5, people: people.map((p) => p.login), holder: holder?.login, round: R2.length }; }, set scene(v) { scene = v; }, catchUp, settleUp, found, film, reel, mixdown };
+if (new URLSearchParams(location.search).has('film')) window.arena = { get now() { return { idle, started, story: document.body.className, price: $('pn').textContent, say: $('nt').textContent, sub: $('ns').textContent, when: $('pl').textContent, level: $('lv').textContent, got, moves: moves.length, here, crowd: crowd.map((p) => p.login), gear: people.map((p) => `${p.login}:${p.lv ?? 0}`), holder: holder?.login, round: R2.length }; }, set scene(v) { scene = v; }, set speed(v) { speed = v; }, catchUp, settleUp, film, reel, mixdown };
