@@ -24,7 +24,7 @@ header a{color:inherit;text-decoration:none}header h1{font-size:clamp(15px,4.2vw
 #top{position:fixed;top:62px;left:0;right:0;text-align:center;pointer-events:none;z-index:2;text-shadow:0 2px 14px rgba(5,11,38,.9)}#top p{font-weight:600;font-size:14px}#pn{font-size:clamp(38px,5.6vw,68px)}
 #ban{position:fixed;left:0;right:0;top:19%;text-align:center;font-size:clamp(46px,14.5vw,190px);pointer-events:none;opacity:0;z-index:2;text-shadow:0 .05em 0 var(--deep),0 0 .4em rgba(5,11,38,.5)}
 #ban.on{animation:slam 1.35s cubic-bezier(.16,1,.3,1) both}@keyframes slam{0%{opacity:0;transform:scale(2.6) rotate(-5deg)}16%{opacity:1;transform:scale(1) rotate(-3deg)}80%{opacity:1;transform:scale(1.03) rotate(-3deg)}100%{opacity:0;transform:scale(1.1) rotate(-3deg)}}
-#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);z-index:9;transition:opacity .6s;gap:10px;padding:20px}#load.off{opacity:0;pointer-events:none}#load h2{font-size:clamp(30px,8vw,64px)}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);z-index:9;transition:opacity .6s;gap:10px;padding:20px}#load a{color:#fff}#load p{max-width:40ch}#load.off{opacity:0;pointer-events:none}#load h2{font-size:clamp(30px,8vw,64px)}
 </style>
 <canvas id="c" aria-hidden="true"></canvas><div id="tags" aria-hidden="true"></div>
 <header><h1><a href="/challenges">gigsy arena</a></h1><div class="tabs" role="tablist" aria-label="Round"><button role="tab" id="t2" aria-selected="true">Round 2</button><button role="tab" id="t1" aria-selected="false">Round 1</button></div><button class="pill" id="snd" aria-pressed="false">Sound</button></header>
@@ -61,5 +61,7 @@ aiken build my-escrow
 npm run cheaper -- my-escrow/plutus.json</code></div>
 <div id="wai" hidden><p>Paste this into Claude Code, Codex or any coding agent. It works on your computer and posts nothing until you say so.</p><pre id="prompt">@@PROMPT@@</pre><div class="acts"><button id="copy">Copy the prompt</button></div></div>
 <div class="acts"><a href="@@THREAD@@" target="_blank" rel="noopener">Post it on GitHub</a><a href="@@REPO@@/blob/main/CHEAPER.md" target="_blank" rel="noopener">All the rules</a><button id="close">Back to the arena</button></div></div></div>
-<script>window.ATTACKER="@@ATTACKER@@"</script>
+<script>window.ATTACKER="@@ATTACKER@@";
+// Nobody should be left looking at the loading screen.
+(function(){var stuck=function(){var l=document.getElementById("load"),t=document.getElementById("lt");if(l.classList.contains("off"))return;t.innerHTML="The arena needs 3D graphics, and this browser couldn’t start them. Everything that happens is on <a href=\"/challenges\">the challenge page</a> too."};addEventListener("error",stuck);addEventListener("unhandledrejection",stuck)})()</script>
 <script type="module" src="@@APP@@"></script></body></html>
