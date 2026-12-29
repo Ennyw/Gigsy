@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Container, Flex, Heading, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
+import { Box, Collapse, Container, Flex, Heading, Button, Link, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { Navigate } from 'react-router-dom';
 import { SetByYou } from '../components/challenge/community';
-import { HeistStage } from '../components/challenge/HeistStage';
+import { ArenaStage } from '../components/challenge/ArenaStage';
 import { Face, Panel, StartHere, TakeIt, useChallengePage } from '../components/challenge/parts';
 import { OWNER, REPO_URL, ROUND2 } from '../config/challenge';
 import { useCommunity } from '../utils/community';
@@ -34,7 +34,9 @@ To rob the crown, change my-break.json and run:
 Tell me each result, including what failed.
 
 Only when I say so, post it:
-  gh issue comment ${ROUND2.thread} --repo Ennyw/Gigsy --body-file my-entry.txt     (or my-robbery.txt)`;
+  gh issue comment ${ROUND2.thread} --repo Ennyw/Gigsy --body-file my-entry.txt     (or my-robbery.txt)
+If you can't post it from here, show me the whole text, and I'll paste it in myself:
+  ${REPO_URL}/issues/${ROUND2.thread}#new_comment_field`;
 
 const COMMANDS = `git clone ${REPO_URL}
 cd Gigsy
@@ -124,28 +126,43 @@ const Move = ({ id, bg, command, title, children }: { id?: string; bg: string; c
   </Box>
 );
 
+const STEPS = [
+  { bg: 'sun', href: '/arena?go', img: '/film/step-1.jpg', title: 'Enter the arena', body: 'Watch every real fight for the crown so far, and see new ones land live.' },
+  { bg: 'sky', href: '/arena?connect', img: '/film/step-2.jpg', title: 'Connect your AI', body: 'Copy one message into Claude Code, Codex or Cursor. It hunts for a hole, or writes a cheaper contract.' },
+  { bg: 'blush', href: '/arena?go', img: '/film/step-3.jpg', title: 'Take the crown', body: 'Post it when you’re ready, and your fighter goes for it in front of everyone. Even a miss levels you up.' },
+];
+
 const Round2Page = () => {
   useChallengePage('Get robbed? Rob it back.');
+  const asked = () => /^#(rob|start)$/.test(window.location.hash), [rules, setRules] = useState(asked);
+  // Links straight to the details open them first.
+  useEffect(() => { const go = () => { if (asked()) setRules(true); }; window.addEventListener('hashchange', go); return () => window.removeEventListener('hashchange', go); }, []);
+  useEffect(() => { if (!rules || !asked()) return undefined; const t = setTimeout(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView(), 350); return () => clearTimeout(t); }, [rules]);
   const board = useRound2(), yours = useCommunity(), now = useNow(), phase = phaseAt(now);
   // Nothing to see until it's launched.
   if (!ROUND2.thread) return <Navigate to="/round-1" replace />;
   return (
     <Box bg="navy" mb="-1px">
       <Bar now={now} phase={phase} />
-      <HeistStage board={board} phase={phase} now={now} thread={THREAD} />
+      <ArenaStage board={board} phase={phase} now={now} />
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 10, md: 16 }} pb={{ base: 14, md: 24 }}>
+        <Box as="section" color="white" mb={{ base: 14, md: 24 }}>
+          <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={4}>How to play</Heading>
+          <Text fontSize={{ base: 'lg', md: '2xl' }} lineHeight="1.4" maxW="44ch" mb={{ base: 6, md: 9 }}>Whoever writes the cheapest safe contract wears the crown. Find a hole in theirs, and you steal it.</Text>
+          <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={{ base: 4, md: 6 }}>
+            {STEPS.map((s) => (
+              <Box as="li" key={s.title}><Flex as="a" href={s.href} direction="column" h="100%" bg={s.bg} color="navy" borderRadius="2xl" overflow="hidden" transition="transform .35s cubic-bezier(.2,.9,.3,1.3)" _hover={{ transform: 'translateY(-6px)', textDecoration: 'none' }}>
+                <Box as="img" src={s.img} alt="" loading="lazy" w="100%" h={{ base: '190px', md: '220px' }} objectFit="cover" />
+                <Box p={{ base: 5, md: 7 }}><Heading as="h3" color="navy" fontSize="2xl" mb={2}>{s.title}</Heading><Text lineHeight="1.5">{s.body}</Text></Box>
+              </Flex></Box>
+            ))}
+          </SimpleGrid>
+        </Box>
+
         <SimpleGrid as="section" id="board" scrollMarginTop="190px" columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }}>
           <Leaders title="Leading Cheap" bg="sun" empty={`Nobody yet. Get a payout under ${ada(ROUND2.today)} and it's you.`} rows={board && board.cheapest.map((e) => ({ login: e.login, to: e.url, big: ada(e.award), small: `${cheaperBy(e.award)} off` }))} />
           <Leaders title="Leading Thief" bg="blush" empty="Nobody yet. The first robbery puts you here." rows={board && board.thieves.map((t) => ({ login: t.login, big: `${t.n} ${t.n === 1 ? 'robbery' : 'robberies'}`, small: `fastest: ${howLong(t.fastest)}` }))} />
         </SimpleGrid>
-
-        <Flex as="section" align={{ base: 'stretch', md: 'center' }} direction={{ base: 'column', md: 'row' }} gap={{ base: 5, md: 8 }} mt={{ base: 5, md: 6 }} bg="mint" color="navy" borderRadius="2xl" p={{ base: 6, md: 8 }}>
-          <Box flex="1" minW={0}>
-            <Heading as="h2" fontSize={{ base: '2xl', md: '4xl' }} color="navy">Watch it in the arena</Heading>
-            <Text mt={3} maxW="60ch" lineHeight="1.55">See every contract and robbery fought out live. In between, your own device attacks the crown, and your fighter levels up as it goes.</Text>
-          </Box>
-          <TakeIt as="a" href="/arena" bg="navy" color="white" _hover={{ bg: 'cardano' }} flex="0 0 auto">Open the arena</TakeIt>
-        </Flex>
 
         {!!board?.thefts.length && (
           <Box as="section" mt={{ base: 14, md: 24 }} color="white">
@@ -163,6 +180,12 @@ const Round2Page = () => {
           </Box>
         )}
 
+        <Box as="section" mt={{ base: 14, md: 24 }} color="white">
+          <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={4}>Want the details?</Heading>
+          <Text fontSize="lg" maxW="60ch" mb={6}>How entries are judged, what counts as a robbery, and how to do it all by hand.</Text>
+          <Button size="lg" bg="transparent" color="white" border="1px solid" borderColor="whiteAlpha.700" _hover={{ bg: 'white', color: 'navy' }} aria-expanded={rules} onClick={() => setRules(!rules)}>{rules ? 'Hide the details' : 'Show the details'}</Button>
+        </Box>
+        <Collapse in={rules} animateOpacity unmountOnExit>
         <Box as="section" mt={{ base: 14, md: 24 }}>
           <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={{ base: 5, md: 8 }}>Two moves</Heading>
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 5, md: 6 }} alignItems="stretch">
@@ -191,6 +214,7 @@ const Round2Page = () => {
         </Box>
 
         <StartHere prompt={PROMPT} commands={COMMANDS} needs="Needs git and Node 24, and Aiken 1.1.24 if you're writing a contract. The GitHub CLI is only for posting." guide="CHEAPER.md" dark />
+        </Collapse>
 
         <Box as="section" id="next" scrollMarginTop="190px" mt={{ base: 14, md: 24 }}>
           <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={{ base: 5, md: 8 }}>How it ends</Heading>
