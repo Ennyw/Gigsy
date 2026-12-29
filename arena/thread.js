@@ -1,0 +1,44 @@
+// What has happened in Round 2, from the thread the bot keeps. Every contract comes from the bot's own
+// reply to it, because people can change their comments.
+import { REPO_URL, ROUND2 } from '../src/config/challenge.ts';
+import { fromGitHub } from '../src/utils/github.ts';
+import { isLogin } from './names.js';
+
+// What people said they changed, in plain words. Anyone not in here gets their numbers instead.
+const TRICKS = {
+  b692b6d8f552: 'One search does two jobs: checking who signed, then finding the payment.',
+  '5c48a25ad76b': 'Hands the signatures straight to the search, so there’s less to unpack.',
+  '19df422233fb': 'One search does all three jobs, and the last checks share a single step.',
+  '48c067081b08': 'Wrote the rules in SPARK, then trimmed the result by hand.',
+  d4f404a7f92f: 'Threw out the last fixed value. It builds that from bits of the transaction itself.',
+};
+/** Attacks we ran on a contract ourselves, on top of the judge's. */
+const EXTRA = { d4f404a7f92f: 1_492_047 };
+
+const comment = (id) => fromGitHub(`issues/comments/${id}`).then((c) => String(c.body ?? ''));
+const contracts = {};
+const contract = (e) => (contracts[e.id] ??= (async () => {
+  const reply = await comment(e.reply), hex = /<!-- gigsy-contract ([0-9a-f]+) -->/.exec(reply)?.[1], n = /\((\d+) bytes, (\d+) mem, (\d+) cpu\)/.exec(reply), checks = /all ([\d,]+) transactions/.exec(reply);
+  if (!hex || !n) throw new Error(`No contract in ${e.reply}`);
+  const said = await comment(/issuecomment-(\d+)$/.exec(e.url)?.[1]).catch(() => ''), made = /\b(?:made|built|written) with (claude code|codex|cursor|gemini cli|copilot)\b/i.exec(said)?.[1];
+  return { id: e.id, hex, bytes: +n[1], mem: +n[2], cpu: +n[3], cost: e.award, checks: checks ? +checks[1].replace(/,/g, '') : 0, extra: EXTRA[e.id] ?? 0, made: made?.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace('Cli', 'CLI') ?? '', trick: TRICKS[e.id] ?? '' };
+})().catch((x) => { delete contracts[e.id]; throw x; }));
+
+// Gigsy's own copy of the thread can be a minute old, so when somebody has seen something new this asks GitHub itself.
+const fresh = () => fetch(`${REPO_URL.replace('github.com', 'api.github.com/repos')}/issues/${ROUND2.thread}`, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+
+/** Everyone who has held the crown, oldest first, with the contract under it at the time. */
+export const readRound = async (now = false) => {
+  const body = String((await (now ? fresh() : fromGitHub(`issues/${ROUND2.thread}`, true))).body ?? ''), m = /<!-- gigsy-round-2 (\{.*\}) -->/.exec(body), s = m ? JSON.parse(m[1]) : {}, entries = s.entries ?? [], out = [];
+  let under = null;
+  for (const [i, r] of (s.reigns ?? []).entries()) {
+    if (!isLogin(r.login)) continue;
+    const theft = r.how === 'robbery' ? (s.thefts ?? []).find((t) => t.login === r.login && t.at === r.at) : null, last = i === s.reigns.length - 1;
+    // A thief's fix is under the crown from then on. Until there is one, it's the contract they broke.
+    const e = r.award === null ? null : last && s.crown?.entry ? entries.find((x) => x.id === s.crown.entry) : entries.find((x) => x.login === r.login && x.award === r.award);
+    if (!e && !under) continue;
+    if (e) under = await contract(e);
+    out.push({ ...under, who: r.login, at: r.at, how: r.how, from: theft?.from ?? '', held: theft?.held ?? 0, fixBy: last && !s.crown?.entry ? s.crown?.fixBy ?? '' : '' });
+  }
+  return { reigns: out, tries: s.tries ?? 0, empty: !s.crown };
+};

@@ -2,6 +2,7 @@
 
 ```
 bounty/bounty/          Aiken escrow validator (validators/escrow.ak) and its blueprint
+arena/                  The arena: a page of its own, built by scripts/build-arena.mjs
 scripts/                Node checks: test-escrow (Lucid emulator), test-cip8, e2e-live, seed data
 src/
   bounty-contract/      Copy of the compiled blueprint the app uses

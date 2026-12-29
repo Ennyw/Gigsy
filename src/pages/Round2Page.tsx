@@ -3,7 +3,7 @@ import { Box, Container, Flex, Heading, Link, SimpleGrid, Stack, Text } from '@c
 import { Navigate } from 'react-router-dom';
 import { SetByYou } from '../components/challenge/community';
 import { HeistStage } from '../components/challenge/HeistStage';
-import { Face, Panel, StartHere, useChallengePage } from '../components/challenge/parts';
+import { Face, Panel, StartHere, TakeIt, useChallengePage } from '../components/challenge/parts';
 import { OWNER, REPO_URL, ROUND2 } from '../config/challenge';
 import { useCommunity } from '../utils/community';
 import { LAST, ada, cheaperBy, howLong, phaseAt, useRound2, type Phase } from '../utils/round2Board';
@@ -138,6 +138,14 @@ const Round2Page = () => {
           <Leaders title="Leading Cheap" bg="sun" empty={`Nobody yet. Get a payout under ${ada(ROUND2.today)} and it's you.`} rows={board && board.cheapest.map((e) => ({ login: e.login, to: e.url, big: ada(e.award), small: `${cheaperBy(e.award)} off` }))} />
           <Leaders title="Leading Thief" bg="blush" empty="Nobody yet. The first robbery puts you here." rows={board && board.thieves.map((t) => ({ login: t.login, big: `${t.n} ${t.n === 1 ? 'robbery' : 'robberies'}`, small: `fastest: ${howLong(t.fastest)}` }))} />
         </SimpleGrid>
+
+        <Flex as="section" align={{ base: 'stretch', md: 'center' }} direction={{ base: 'column', md: 'row' }} gap={{ base: 5, md: 8 }} mt={{ base: 5, md: 6 }} bg="mint" color="navy" borderRadius="2xl" p={{ base: 6, md: 8 }}>
+          <Box flex="1" minW={0}>
+            <Heading as="h2" fontSize={{ base: '2xl', md: '4xl' }} color="navy">Watch it in the arena</Heading>
+            <Text mt={3} maxW="60ch" lineHeight="1.55">See every contract and robbery fought out live. In between, your own device attacks the crown, and every 500 attacks it survives is a brick with your name on it.</Text>
+          </Box>
+          <TakeIt as="a" href="/arena" bg="navy" color="white" _hover={{ bg: 'cardano' }} flex="0 0 auto">Open the arena</TakeIt>
+        </Flex>
 
         {!!board?.thefts.length && (
           <Box as="section" mt={{ base: 14, md: 24 }} color="white">

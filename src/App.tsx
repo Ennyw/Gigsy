@@ -36,6 +36,13 @@ const Round2Page = lazy(() => import('./pages/Round2Page'));
 const PostChallengePage = lazy(() => import('./pages/PostChallengePage'));
 const ChallengePage = lazy(() => import('./pages/ChallengePage'));
 const PersonPage = lazy(() => import('./pages/PersonPage'));
+/** The arena is a page of its own (arena/), so it has to be loaded from the server. */
+const Arena = () => {
+  const [stuck, setStuck] = React.useState(false);
+  // If the server gave us the app at this address, going there again would only loop.
+  React.useEffect(() => { if (performance.getEntriesByType('navigation')[0]?.name.split(/[?#]/)[0].endsWith('/arena')) setStuck(true); else window.location.replace('/arena'); }, []);
+  return stuck ? <NotFoundPage /> : <Center position="fixed" inset={0} zIndex={2000} bg="#050B26" color="white" fontFamily="heading" fontWeight={900} fontSize="3xl" letterSpacing="-0.045em">gigsy arena</Center>;
+};
 const later = (page: React.ReactNode) => <Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading" /></Center>}>{page}</Suspense>;
 
 /** Posting is closed for now (see config/focus.ts), so this goes to the board, which says so. */
@@ -70,6 +77,7 @@ function App() {
               <Route path="/round-1" element={later(<Round1Page />)} />
               <Route path="/round-2" element={<Navigate to="/challenges" replace />} />
               {['/break-our-escrow', '/make-it-cheaper', '/try-to-break-it'].map((p) => <Route key={p} path={p} element={<Navigate to="/round-1" replace />} />)}
+              <Route path="/arena" element={<Arena />} />
               <Route path="/challenges/new" element={later(<PostChallengePage />)} />
               <Route path="/challenges/:number" element={later(<ChallengePage />)} />
               <Route path="*" element={<NotFoundPage />} />

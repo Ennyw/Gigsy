@@ -14,7 +14,7 @@
     }
   },
   "rewrites": [
-    { "source": "/:page(challenges|round-1)", "destination": "/:page.html" },
+    { "source": "/:page(challenges|round-1|arena)", "destination": "/:page.html" },
     { "source": "/challenges/:rest*", "destination": "/challenges.html" },
     { "source": "/((?!static/).*)", "destination": "/index.html" }
   ],
