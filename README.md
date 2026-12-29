@@ -17,7 +17,7 @@ On the board, teams post paid tasks, builders apply on the site, and the reward 
 
 It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
-**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [post the cheapest escrow contract](CHEAPER.md) and take the crown, or find a hole in it and steal the crown. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like.
+**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [post the cheapest escrow contract](CHEAPER.md) and take the crown, or find a hole in it and steal the crown. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like, and watch it all fought out in [the arena](https://gigsy-demo.vercel.app/arena).
 
 ## Status
 
@@ -32,6 +32,14 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 - **"In escrow" is checked on-chain.** The tag shows only if the lock is really at the contract, holds the full reward, and cannot be refunded before the bounty's due date. Database flags alone are never trusted.
 - **Wallet sign-in** (CIP-30 `signData`, verified server-side), plus email, Google and Discord through Supabase Auth.
 - **Profiles with CVs**, including optional AI parsing of an uploaded CV.
+
+## The arena
+
+`/arena` plays Round 2 out from what people really post on its thread. It's a page of its own, in [`arena/`](arena), built by [`scripts/build-arena.mjs`](scripts/build-arena.mjs).
+
+- **The attacks are real.** Between fights, the visitor's device runs the challenge's own judge ([`scripts/round2`](scripts/round2)) against the crown contract. Every 500 attacks it survives is a brick.
+- **Names come from GitHub.** Bricks go under the GitHub account connected on a Gigsy profile, which only GitHub can set.
+- **Bricks never decide a winner.** They're counted on people's own devices, so the database only limits how fast they can be laid. The crown and the robberies are decided by the bot on the thread.
 
 ## How the escrow works
 

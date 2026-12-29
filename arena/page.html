@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The arena | Gigsy</title>
+<meta name="description" content="Attack the crown contract yourself, live, and build the tower under it. Cardano's test network only, just for fun.">
+<meta property="og:site_name" content="Gigsy"><meta property="og:type" content="website"><meta property="og:title" content="The arena"><meta property="og:description" content="Attack the crown contract yourself, live, and build the tower under it. Cardano's test network only, just for fun."><meta property="og:url" content="https://gigsy-demo.vercel.app/arena"><meta property="og:image" content="https://gigsy-demo.vercel.app/card-round-2.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Get robbed? Rob it back. A gold crown under a spotlight."><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&family=Inter:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--navy:#0B1B4D;--deep:#050B26;--blue:#0052FF;--sun:#FFD66B;--pink:#FFC2D4;--sky:#B9E4FF;--pale:#EDF0FC}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--deep);color:#fff;font:500 16px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,.u{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.045em;line-height:1.05;margin:0}
+button,input{font:600 16px/1.2 Inter,system-ui,sans-serif;color:inherit}button{cursor:pointer;border:0;min-height:44px}p{margin:0}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}#tags>*{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
+.tag{font-weight:700;font-size:13px;text-shadow:0 1px 3px #000,0 0 8px #000;opacity:0;transition:opacity .25s}.tag.on{opacity:1}.tag.king{color:var(--sun);font-size:15px}
+.dmg{font:900 clamp(30px,7vw,64px)/1 Unbounded,sans-serif;letter-spacing:-.05em;color:var(--sun);text-shadow:0 3px 0 #7a4a00,0 0 26px rgba(255,170,40,.7)}
+header{position:fixed;inset:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 14px;z-index:3}
+header a{color:inherit;text-decoration:none}header h1{font-size:clamp(15px,4.2vw,21px);margin-right:auto;white-space:nowrap}
+.pill{background:rgba(5,11,38,.72);border-radius:99px;padding:0 14px;flex:none}.tabs{display:flex;background:rgba(5,11,38,.72);border-radius:99px;padding:3px;flex:none}.tabs button{background:none;border-radius:99px;padding:0 clamp(11px,3.4vw,18px)}.tabs [aria-selected=true]{background:#fff;color:var(--navy)}#snd[aria-pressed=true]{background:var(--sun);color:var(--navy)}
+#top{position:fixed;top:62px;left:0;right:0;text-align:center;pointer-events:none;z-index:2;text-shadow:0 2px 14px rgba(5,11,38,.9)}#top p{font-weight:600;font-size:14px}#pn{font-size:clamp(38px,5.6vw,68px)}
+#ban{position:fixed;left:0;right:0;top:19%;text-align:center;font-size:clamp(46px,14.5vw,190px);pointer-events:none;opacity:0;z-index:2;text-shadow:0 .05em 0 var(--deep),0 0 .4em rgba(5,11,38,.5)}
+#ban.on{animation:slam 1.35s cubic-bezier(.16,1,.3,1) both}@keyframes slam{0%{opacity:0;transform:scale(2.6) rotate(-5deg)}16%{opacity:1;transform:scale(1) rotate(-3deg)}80%{opacity:1;transform:scale(1.03) rotate(-3deg)}100%{opacity:0;transform:scale(1.1) rotate(-3deg)}}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);z-index:9;transition:opacity .6s;gap:10px;padding:20px}#load.off{opacity:0;pointer-events:none}#load h2{font-size:clamp(30px,8vw,64px)}
+</style>
+<canvas id="c" aria-hidden="true"></canvas><div id="tags" aria-hidden="true"></div>
+<header><h1><a href="/challenges">gigsy arena</a></h1><div class="tabs" role="tablist" aria-label="Round"><button role="tab" id="t2" aria-selected="true">Round 2</button><button role="tab" id="t1" aria-selected="false">Round 1</button></div><button class="pill" id="snd" aria-pressed="false">Sound</button></header>
+<div id="top"><p id="pl">A payout costs</p><div class="u" id="pn"></div></div><div id="ban" class="u" aria-hidden="true"></div>
+<div id="load"><h2>gigsy arena</h2><p id="lt">Letting the crowd in</p></div>
+<style>
+.dock{position:fixed;inset:auto 0 0;z-index:3;padding:0 14px max(10px,env(safe-area-inset-bottom))}.dock::before{content:"";position:absolute;inset:-60px 0 0;background:linear-gradient(transparent,rgba(5,11,38,.95) 40%);z-index:-1;pointer-events:none}.in{max-width:1180px;margin:auto}
+.call{display:flex;gap:13px;align-items:center;min-height:66px}.call img{flex:none;width:60px;height:60px;border-radius:16px;border:3px solid var(--sun)}.call.in2>*{animation:rise .5s cubic-bezier(.16,1,.3,1) both}@keyframes rise{from{opacity:0;transform:translateY(26px)}}
+.call b{display:block;font:900 clamp(18px,4.7vw,34px)/1.08 Unbounded,sans-serif;letter-spacing:-.045em}.call span{font-size:clamp(14px,1.8vw,17px);display:block;line-height:1.3;margin-top:3px}
+#r2{display:grid;gap:8px;margin-top:8px}@media(min-width:860px){#r2{grid-template-columns:1.1fr 1fr;gap:16px;align-items:end}}
+#st{font-weight:600;font-size:14px}.meter{height:5px;border-radius:9px;background:rgba(255,255,255,.16);overflow:hidden;margin:6px 0 7px}#sb{height:100%;width:0;background:var(--sun)}
+#code{font:500 13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fc0ff;overflow-wrap:anywhere;height:2.7em;overflow:hidden;display:flex;align-items:flex-end}
+#tape{font-variant-numeric:tabular-nums}#tape .h,#rows>div{display:grid;grid-template-columns:1fr 84px 1fr;font-size:15px;font-weight:600;line-height:1.45;align-items:baseline}#tape .h{font-size:14px;color:var(--sun)}#tape .h>:first-child,#rows>div>:first-child{text-align:right}#rows>div>:nth-child(2){text-align:center;font-weight:500;font-size:13px;opacity:.8}@media(max-width:480px){header b,header .logo,header h1{font-size:15px!important}header button{padding:0 11px!important;font-size:14px!important}}.less{color:#9fe8b8}.more{color:#ffb3c8}
+.bar{display:flex;gap:8px;align-items:center;margin-top:6px}.bar button{border-radius:99px;padding:0 15px;white-space:nowrap;background:rgba(255,255,255,.14)}#join{background:var(--sun)!important;color:var(--navy);font-weight:700}#prog{flex:1;accent-color:var(--sun);height:44px}.note a{color:#fff;font-weight:700}#me{font-weight:600}.note{font-size:13px;opacity:.8;margin-top:4px}
+@media(min-width:761px){#top{left:16px;right:auto;top:58px;text-align:left}}
+#stats{display:none;grid-template-columns:1fr 1fr;gap:6px 14px}#stats b{display:block;font:800 clamp(17px,4.6vw,24px)/1.1 Unbounded,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}#stats span{font-size:13px;opacity:.82}#stats #s1{color:#ff9dbb}
+.idle #stats{display:grid}.idle #tape,.idle #prog{display:none}.idle .bar{justify-content:space-between}.idle #join{margin-left:auto}.idle #code{color:#ffb3c8}@media(max-width:400px){.idle .bar button{padding:0 12px}}
+</style>
+<section class="dock" id="watch"><div class="in"><div class="call" id="call"><img id="nf" alt="" hidden><div aria-live="polite"><b id="nt">Round 2</b><span id="ns"></span></div></div>
+<div id="r2"><div><p id="st"></p><div class="meter"><div id="sb"></div></div><div id="code" aria-hidden="true"></div></div><div id="stats"><div><b id="s1">0</b><span>your bricks</span></div><div><b id="s2">0</b><span>your attacks</span></div><div><b id="s3">0</b><span>got through</span></div><div><b id="s4">0</b><span>attacks a second</span></div></div><div id="tape"><div class="h"><span id="ta"></span><span></span><span id="tb"></span></div><div id="rows"><div><span></span><span>Bytes</span><span></span></div><div><span></span><span>Memory</span><span></span></div><div><span></span><span>Steps</span><span></span></div><div><span></span><span>Lovelace</span><span></span></div></div></div></div>
+<div class="bar"><button id="pp">Pause</button><input id="prog" type="range" min="0" value="0" aria-label="Where you are in the round"><button id="sp" aria-label="Speed">1x</button><button id="join">Take the crown</button></div><p class="note"><span id="me"></span> <span id="note"></span></p></div></section>
+<style>
+#enter{position:fixed;inset:0;z-index:8;background:#060d2e;overflow:auto;padding:22px 16px}#enter>div{max-width:760px;margin:auto;display:grid;gap:14px}#enter h2{font-size:clamp(28px,7vw,52px)}#enter h3{margin:0;font-size:18px;color:var(--sun)}#enter .two{display:grid;gap:14px}@media(min-width:700px){#enter .two{grid-template-columns:1fr 1fr}}#prompt{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1b4d;border-radius:18px;padding:16px;font:500 13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0;max-height:30vh;overflow:auto}.acts{display:flex;gap:10px;flex-wrap:wrap}.acts>*{border-radius:99px;padding:0 20px;min-height:50px;display:inline-flex;align-items:center;font-weight:700;text-decoration:none}#copy{background:var(--sun);color:var(--navy)}.acts a,#close{background:rgba(255,255,255,.15);color:#fff}
+</style>
+<style>#enter .tabs2{display:flex;gap:6px;background:rgba(255,255,255,.12);border-radius:99px;padding:4px;justify-self:start}#enter .tabs2 button{border-radius:99px;padding:0 18px;min-height:44px;background:none;color:#fff;font-weight:700}#enter .tabs2 [aria-selected=true]{background:#fff;color:var(--navy)}#wai,#whand{display:grid;gap:14px}#wai[hidden],#whand[hidden]{display:none}#mytx{width:100%;box-sizing:border-box;min-height:210px;background:#0b1b4d;color:#fff;border:2px solid #2f63e6;border-radius:18px;padding:14px;font:500 16px/1.45 ui-monospace,Menlo,Consolas,monospace}#said{min-height:1.4em;font-weight:600}#said.held{color:#9fe8b8}#said.won{color:#ff9dbb}#trytx,#copytx{background:var(--sun);color:var(--navy)}#copytx[hidden]{display:none}#enter code{font:500 13px/1.6 ui-monospace,Menlo,Consolas,monospace;display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1b4d;border-radius:18px;padding:14px}#enter a{color:#fff}</style>
+<div id="enter" role="dialog" aria-modal="true" aria-label="Take the crown" hidden><div><h2>Take the crown</h2><p>You enter by commenting on GitHub, and the crown goes to whichever account posted it. So nobody can play as you.</p>
+<div class="tabs2" role="tablist" aria-label="How you want to enter"><button role="tab" id="hhand" aria-selected="true">By hand</button><button role="tab" id="hai" aria-selected="false">With an AI</button></div>
+<div id="whand"><h3>Break it, right here</h3><p>This is an ordinary payout. Change anything: who signs, who gets paid, how much. If the crown contract gives the wrong answer, you’ve robbed it.</p><textarea id="mytx" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your transaction"></textarea><div class="acts"><button id="trytx">Try it on the crown</button><button id="copytx" hidden>Copy my robbery</button></div><p id="said" aria-live="polite"></p>
+<h3>Or make it cheaper</h3><p>This one needs a computer with git, Node 24 and Aiken. Change my-escrow/validators/escrow.ak, then build it and judge it.</p><code>git clone @@REPO@@
+cd Gigsy
+npm ci
+cp -r bounty/round-2 my-escrow
+aiken build my-escrow
+npm run cheaper -- my-escrow/plutus.json</code></div>
+<div id="wai" hidden><p>Paste this into Claude Code, Codex or any coding agent. It works on your computer and posts nothing until you say so.</p><pre id="prompt">@@PROMPT@@</pre><div class="acts"><button id="copy">Copy the prompt</button></div></div>
+<div class="acts"><a href="@@THREAD@@" target="_blank" rel="noopener">Post it on GitHub</a><a href="@@REPO@@/blob/main/CHEAPER.md" target="_blank" rel="noopener">All the rules</a><button id="close">Back to the arena</button></div></div></div>
+<script>window.ATTACKER="@@ATTACKER@@"</script>
+<script type="module" src="@@APP@@"></script></body></html>
