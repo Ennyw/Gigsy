@@ -12,7 +12,7 @@ export const ArenaStage = ({ board, phase, now }: { board: Round2Board | null; p
   // Some phones won't play it, to save battery. They keep the picture.
   useEffect(() => { film.current?.play?.()?.catch(() => {}); }, []);
   const held = board?.crown ?? null, over = phase === 'over', best = board?.cheapest[0], fixing = !!held?.fixBy, who = over ? best?.login : held?.login;
-  const line = !board ? 'Finding out who has the crown.' : over ? (best ? `won Round 2, at ${ada(best.award)}` : 'Nothing survived Round 2.') : !held ? 'The crown is free. Beat our contract and it’s yours.'
+  const line = !board ? 'Finding out who has the crown' : over ? (best ? `won Round 2, at ${ada(best.award)}` : 'Nothing survived Round 2') : !held ? 'The crown is free. Beat our contract and it’s yours'
     : fixing ? `just robbed the crown, and has ${howLong(Math.max(0, Date.parse(held.fixBy!) - now))} to fix it` : `has had the crown for ${howLong(now - Date.parse(held.since))}`;
   return (
     <Box position="relative" bg="navy" color="white" overflow="hidden" h={{ base: 'calc(100svh - 150px)', md: 'calc(100svh - 160px)' }} minH={{ base: '520px', md: '560px' }}>
