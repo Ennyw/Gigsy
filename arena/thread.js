@@ -10,6 +10,7 @@ const TRICKS = {
   '5c48a25ad76b': 'Hands the signatures straight to the search, so there’s less to unpack.',
   '19df422233fb': 'One search does all three jobs, and the last checks share a single step.',
   '48c067081b08': 'Wrote the rules in SPARK, then trimmed the result by hand.',
+  '8927b9c30ea8': 'Tells an award from a refund by counting what it’s given, and checks the winner is a person in one move.',
   d4f404a7f92f: 'Threw out the last fixed value. It builds that from bits of the transaction itself.',
 };
 

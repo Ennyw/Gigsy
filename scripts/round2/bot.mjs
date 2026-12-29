@@ -93,7 +93,7 @@ export const answer = async (s, c, { judge, rob, contractOf, round, today, now, 
   if (r.own) return say(`# Down it goes\n\n${who}, you found a hole in your own contract. There are no points for that, but thank you for telling us. The attack is one of the judge's tests now.${them}\n\n${heir}`);
   const lead = `# ROBBED\n\n${who} robbed **${t.login}** after ${howLong(r.held)}. ${what} The attack is one of the judge's tests now.${them}`;
   const n = thieves(s).find((p) => p.login === login).n;
-  return say(`${lead}\n\n${r.fixBy ? `The crown is yours for now. Post a version that can't be robbed this way with \`/cheaper\` by **${r.fixBy.slice(11, 16)} UTC**, an hour from now, or it goes to the cheapest contract still standing.` : `Entries have closed, so there's no fixing it. ${heir}`} That's ${n} ${n === 1 ? 'robbery' : 'robberies'} to you.\n\n@${t.login}, now rob it back.`);
+  return say(`${lead}\n\n${r.fixBy ? `The crown is yours for now. Post a version that can't be robbed this way with \`/cheaper\` by **${r.fixBy.slice(11, 16)} UTC**, an hour from now, or it goes to the cheapest contract still standing.` : `Entries have closed, so there's no fixing it. ${heir}`} That's ${n} ${n === 1 ? 'robbery' : 'robberies'} to you.\n\n@${t.login}, your move.`);
 };
 
 const plain = (t) => String(t ?? '').replace(/\r/g, '').trim();
