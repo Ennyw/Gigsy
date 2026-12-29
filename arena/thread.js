@@ -42,7 +42,7 @@ export const readRound = async (now = false) => {
     // A thief's fix is under the crown from then on. Until there is one, it's the contract they broke.
     const e = r.award === null ? null : last && s.crown?.entry ? entries.find((x) => x.id === s.crown.entry) : entries.find((x) => x.login === r.login && x.award === r.award);
     if (!e && !under) continue;
-    if (e) under = await contract(e);
+    if (e) under = { ...(await contract(e)), url: /^https:\/\/github\.com\//.test(e.url) ? e.url : '' };
     out.push({ ...under, who: r.login, at: r.at, how: r.how, from: theft?.from ?? '', held: theft?.held ?? 0, fixBy: last && !s.crown?.entry ? s.crown?.fixBy ?? '' : '' });
   }
   const field = entries.filter((e) => isLogin(e.login) && e.award > 0).map((e) => ({ who: e.login, cost: e.award, at: e.at, down: e.down ?? '' }));
