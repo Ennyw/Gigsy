@@ -36,12 +36,12 @@ const Round2Page = lazy(() => import('./pages/Round2Page'));
 const PostChallengePage = lazy(() => import('./pages/PostChallengePage'));
 const ChallengePage = lazy(() => import('./pages/ChallengePage'));
 const PersonPage = lazy(() => import('./pages/PersonPage'));
-/** The arena is a page of its own (arena/), so it has to be loaded from the server. */
+/** The race is a page of its own (arena/), so it has to be loaded from the server. */
 const Arena = () => {
   const [stuck, setStuck] = React.useState(false);
   // If the server gave us the app at this address, going there again would only loop.
   React.useEffect(() => { if (performance.getEntriesByType('navigation')[0]?.name.split(/[?#]/)[0].endsWith('/arena')) setStuck(true); else window.location.replace('/arena'); }, []);
-  return stuck ? <NotFoundPage /> : <Center position="fixed" inset={0} zIndex={2000} bg="#050B26" color="white" fontFamily="heading" fontWeight={900} fontSize="3xl" letterSpacing="-0.045em">gigsy arena</Center>;
+  return stuck ? <NotFoundPage /> : <Center position="fixed" inset={0} zIndex={2000} bg="#050B26" color="white" fontFamily="heading" fontWeight={900} fontSize="3xl" letterSpacing="-0.045em">gigsy race</Center>;
 };
 const later = (page: React.ReactNode) => <Suspense fallback={<Center minH="80vh"><Spinner size="xl" color="cardano" label="Loading" /></Center>}>{page}</Suspense>;
 
