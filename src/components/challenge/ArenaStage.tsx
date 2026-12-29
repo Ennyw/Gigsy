@@ -6,7 +6,7 @@ import { ada, howLong, type Phase, type Round2Board } from '../../utils/round2Bo
 
 const matches = (q: string) => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches;
 
-/** The arena itself, filmed, with one way in. What it shows are real fights from Round 1. */
+/** The race itself, filmed, with one way in. What it shows is how Round 1 and Round 2 really went. */
 export const ArenaStage = ({ board, phase, now }: { board: Round2Board | null; phase: Phase; now: number }) => {
   const film = useRef<HTMLVideoElement>(null), shape = useMemo(() => (matches('(max-aspect-ratio: 1/1)') ? 'tall' : 'wide'), []), still = useMemo(() => matches('(prefers-reduced-motion: reduce)'), []);
   // Some phones won't play it, to save battery. They keep the picture.
@@ -25,7 +25,7 @@ export const ArenaStage = ({ board, phase, now }: { board: Round2Board | null; p
           <Text fontSize={{ base: 'md', md: 'xl' }} lineHeight="1.35">{who && <b>{who}{who === OWNER ? ' (host)' : ''} </b>}{line}{held && !over && !fixing && held.award ? <>, at <b>{ada(held.award)}</b></> : ''}.</Text>
         </Flex>
         <Flex mt={{ base: 5, md: 8 }} gap={3} direction={{ base: 'column', md: 'row' }}>
-          <TakeIt as="a" href="/arena?go" h={{ base: '62px', md: '72px' }} px={{ md: 12 }} fontSize={{ base: 'xl', md: '2xl' }} fontWeight={700}>{over ? 'Watch how it went' : 'Enter the arena'}</TakeIt>
+          <TakeIt as="a" href="/arena?go" h={{ base: '62px', md: '72px' }} px={{ md: 12 }} fontSize={{ base: 'xl', md: '2xl' }} fontWeight={700}>{over ? 'Watch how it went' : 'Join the race'}</TakeIt>
           {!over && <TakeIt as="a" href="/arena?connect" h={{ base: '54px', md: '72px' }} px={{ md: 9 }} fontSize={{ base: 'md', md: 'xl' }} bg="blackAlpha.500" color="white" border="1px solid" borderColor="whiteAlpha.700" _hover={{ bg: 'white', color: 'navy' }}>Connect your AI</TakeIt>}
         </Flex>
         <Text mt={4} fontSize="sm" color="whiteAlpha.900">Just for fun. It's Cardano's test network, so there's no real money.</Text>

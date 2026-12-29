@@ -30,7 +30,7 @@ const contract = (e) => (contracts[e.id] ??= (async () => {
 // Gigsy's own copy of the thread can be a minute old, so when somebody has seen something new this asks GitHub itself.
 export const fresh = (path) => fetch(`${REPO_URL.replace('github.com', 'api.github.com/repos')}/${path}`, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
 
-/** Everyone who has held the crown, oldest first, with the contract under it at the time. */
+/** Everyone who has held the crown, oldest first, with the contract under it at the time, and everybody's entries. */
 export const readRound = async (now = false) => {
   const body = String((await (now ? fresh(`issues/${ROUND2.thread}`) : fromGitHub(`issues/${ROUND2.thread}`, true))).body ?? ''), m = /<!-- gigsy-round-2 (\{.*\}) -->/.exec(body), s = m ? JSON.parse(m[1]) : {}, entries = s.entries ?? [], out = [];
   // All at once. One at a time took ten trips to GitHub before anybody saw anything.
@@ -45,5 +45,6 @@ export const readRound = async (now = false) => {
     if (e) under = await contract(e);
     out.push({ ...under, who: r.login, at: r.at, how: r.how, from: theft?.from ?? '', held: theft?.held ?? 0, fixBy: last && !s.crown?.entry ? s.crown?.fixBy ?? '' : '' });
   }
-  return { reigns: out, tries: s.tries ?? 0, empty: !s.crown };
+  const field = entries.filter((e) => isLogin(e.login) && e.award > 0).map((e) => ({ who: e.login, cost: e.award, at: e.at, down: e.down ?? '' }));
+  return { reigns: out, field, tries: s.tries ?? 0, empty: !s.crown };
 };

@@ -129,9 +129,9 @@ const Move = ({ id, bg, command, title, children }: { id?: string; bg: string; c
 );
 
 const STEPS = [
-  { bg: 'sun', href: '/arena?go', img: '/film/step-1.jpg', title: 'Enter the arena', body: 'Watch every real fight for the crown so far, and see new ones land live.' },
+  { bg: 'sun', href: '/arena?go', img: '/film/step-1.jpg', title: 'Join the race', body: 'The cheaper your contract, the further ahead you run. Watch every real move so far, and new ones live.' },
   { bg: 'sky', href: '/arena?connect', img: '/film/step-2.jpg', title: 'Connect your AI', body: 'Copy one message into Claude Code, Codex or Cursor. It hunts for a hole, or writes a cheaper contract.' },
-  { bg: 'blush', href: '/arena?go', img: '/film/step-3.jpg', title: 'Take the crown', body: 'Post it when you’re ready, and your fighter goes for it in front of everyone. Even a miss levels you up.' },
+  { bg: 'blush', href: '/arena?go', img: '/film/step-3.jpg', title: 'Take the lead', body: 'Post it when you’re ready, and you move up in front of everyone. Even a miss levels you up.' },
 ];
 
 const Round2Page = () => {
@@ -150,7 +150,7 @@ const Round2Page = () => {
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 10, md: 16 }} pb={{ base: 14, md: 24 }}>
         <Box as="section" color="white" mb={{ base: 14, md: 24 }}>
           <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={4}>How to play</Heading>
-          <Text fontSize={{ base: 'lg', md: '2xl' }} lineHeight="1.4" maxW="44ch" mb={{ base: 6, md: 9 }}>Whoever writes the cheapest safe contract wears the crown. Find a hole in theirs, and you steal it.</Text>
+          <Text fontSize={{ base: 'lg', md: '2xl' }} lineHeight="1.4" maxW="44ch" mb={{ base: 6, md: 9 }}>It’s a race to the cheapest safe contract by Monday. Find a hole in the leader’s, and you steal the crown.</Text>
           <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={{ base: 4, md: 6 }}>
             {STEPS.map((s) => (
               <Box as="li" key={s.title}><Flex as="a" href={s.href} direction="column" h="100%" bg={s.bg} color="navy" borderRadius="2xl" overflow="hidden" transition="transform .35s cubic-bezier(.2,.9,.3,1.3)" _hover={{ transform: 'translateY(-6px)', textDecoration: 'none' }}>
