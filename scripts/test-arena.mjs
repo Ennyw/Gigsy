@@ -28,7 +28,7 @@ ok(`it sees holes: ${caught} of ${names.length} faulty contracts`, caught >= 3);
 const { answer } = await import('./round2/bot.mjs'), { empty } = await import('./round2/crown.mjs'), { ROUND2 } = await import('../src/config/challenge.ts');
 const { build } = await import('esbuild'), out = join(process.env.ARENA_OUT, 'moves.mjs');
 await build({ entryPoints: ['arena/moves.js'], bundle: true, format: 'esm', outfile: out, define: { 'process.env.REACT_APP_ROUND2_THREAD': 'undefined' }, logLevel: 'error' });
-const { verdict, pointsOf, holding, held1, levelOf, LEVEL, round1 } = await import(out), s = empty(), when = new Date(Date.parse(ROUND2.opens) + 3600e3).toISOString(), hexes = Object.values(faulty);
+const { verdict, dailies, dailyPoints, pointsOf, holding, held1, levelOf, LEVEL, round1 } = await import(out), s = empty(), when = new Date(Date.parse(ROUND2.opens) + 3600e3).toISOString(), hexes = Object.values(faulty);
 let judged; const say = async (login, body) => { const r = await answer(s, { user: { login }, created_at: when, body, html_url: 'https://github.com/x#issuecomment-1' }, { judge: async () => judged, rob: async () => ({ answers: [judged] }), contractOf: async () => ours, round: ROUND2, today: ROUND2.today, now: () => when, tests: [] }); return r && verdict({ id: 1, created_at: when, body: r.body }); };
 const safe = (award) => ({ ok: true, award, bytes: 200, mem: 30000, cpu: 13000000, checks: 50789 }), is = (m, want) => m && Object.entries(want).every(([k, v]) => m[k] === v);
 judged = safe(12000); let m = await say('ann', `/cheaper\n${hexes[0]}`); ok('taking the crown', is(m, { kind: 'crown', who: 'ann', cost: 12000 }), m);
@@ -41,4 +41,9 @@ ok('levels start at 1, and the first move is always worth one', levelOf(0) === 1
 ok('Round 1 counts', round1.length > 25 && pointsOf(round1).ramosn > pointsOf(round1).kenerik);
 const day = 24 * 3600e3, h = holding([{ who: 'ann', at: 0 }, { who: 'bob', at: 90 * 60e3 }, { who: 'ann', at: 150 * 60e3 }], 180 * 60e3); ok('time on the crown adds up across turns', h.ann === 120 * 60e3 && h.bob === 60 * 60e3 && pointsOf([], h).ann === 2, h);
 ok('all of Round 1 is accounted for', Object.values(held1).reduce((a, b) => a + b, 0) === day + (4 * 60 + 37) * 60e3, held1);
+{
+  const T = Date.parse('2026-12-30T12:00:00Z'), at = (h) => new Date(T + h * 3600e3).toISOString(), list = [{ who: 'ann', cost: 12000, at: at(-30) }, { who: 'bob', cost: 11000, at: at(-29) }, { who: 'ann', cost: 11500, at: at(-28) }, { who: 'ann', cost: 11400, at: at(-3) }, { who: 'cat', cost: 13000, at: at(-2) }, { who: 'cat', cost: 12500, at: at(-1) }, { who: 'eve', cost: 9000, at: at(-1), down: at(0) }], d = dailies(list, T, T + 5 * 24 * 3600e3), [first, today] = d;
+  ok('the day’s goals', d.length === 2 && first.done && first.jump.who === 'ann' && first.jump.by === 500 && first.fresh.who === 'bob' && !today.done && today.jump.who === 'cat' && today.jump.by === 500 && today.fresh.cost === 12500, d);
+  const p = dailyPoints(d); ok('they pay out when the day is over', p.ann === 3 && p.bob === 3 && !p.cat, p); ok('a quiet day still has its goals', dailies(list, T + 24 * 3600e3, T + 5 * 24 * 3600e3).at(-1).jump === null);
+}
 process.exit(failed ? 1 : 0);

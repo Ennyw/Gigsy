@@ -38,6 +38,31 @@ export const hours = (ms) => Math.floor((ms ?? 0) / 3600e3);
 export const add = (a, b) => { const out = { ...a }; for (const k of Object.keys(b)) out[k] = (out[k] ?? 0) + b[k]; return out; };
 /** What everybody has, from what they've done and how long they've held the crown. */
 export const pointsOf = (moves, held = {}) => { const out = {}; for (const m of moves) out[m.who] = (out[m.who] ?? 0) + POINTS[m.kind]; for (const n of Object.keys(held)) out[n] = (out[n] ?? 0) + hours(held[n]); return out; };
+/** What winning one of the day's goals is worth. */
+export const DAILY = 3;
+const ukDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+/**
+ * Two small goals a day, so there's something to win without leading. From everybody's entries, { who, cost, at, down }:
+ *   jump    whoever cut the most off their own best that day, over all of it
+ *   fresh   the cheapest first entry from somebody new
+ * A contract that has been robbed doesn't count. The latest day comes last, and `done` is false until it's over.
+ */
+export const dailies = (entries, now, ends) => {
+  const days = {}, today = ukDay(Math.min(now, ends)), best = {};
+  for (const e of entries.filter((x) => !x.down && Date.parse(x.at) <= now).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
+    const d = (days[ukDay(e.at)] ??= { from: {}, to: {}, fresh: null });
+    if (best[e.who] === undefined) { if (!d.fresh || e.cost < d.fresh.cost) d.fresh = { who: e.who, cost: e.cost }; d.from[e.who] = e.cost; } else d.from[e.who] ??= best[e.who];
+    best[e.who] = Math.min(best[e.who] ?? Infinity, e.cost); d.to[e.who] = best[e.who];
+    if (d.fresh?.who === e.who) d.fresh.cost = best[e.who];
+  }
+  days[today] ??= { from: {}, to: {}, fresh: null };
+  return Object.keys(days).sort().map((day) => {
+    const { from, to, fresh } = days[day], jump = Object.keys(to).map((who) => ({ who, by: from[who] - to[who] })).filter((x) => x.by > 0).sort((a, b) => b.by - a.by)[0] ?? null;
+    return { day, jump, fresh, done: day < today || now >= ends };
+  });
+};
+/** The points from every day that's over. */
+export const dailyPoints = (list) => { const out = {}; for (const d of list) if (d.done) for (const g of [d.jump, d.fresh]) if (g) out[g.who] = (out[g.who] ?? 0) + DAILY; return out; };
 const time = (e) => { const [, d] = e.day.split(' '), [, h, mm, half] = /(\d+):(\d+)(am|pm)/.exec(e.at); return Date.UTC(2026, 11, +d, (h % 12) + (half === 'pm' ? 12 : 0), +mm); };
 /** Who had the crown in Round 1, and until when. */
 export const held1 = holding(ROUND1.filter((e) => e.kind === 'take' || e.kind === 'self').map((e) => ({ who: e.who, at: time(e) })), Date.UTC(2026, 11, 28, 20));

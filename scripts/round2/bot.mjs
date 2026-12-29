@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { github } from '../thread.mjs';
 import { judgeApart, robApart } from './apart.mjs';
 import { read, write } from './board.mjs';
-import { howLong, phase, robbed, same, scored, standing, target, thieves, tick } from './crown.mjs';
+import { howLong, passed, phase, robbed, same, scored, standing, target, thieves, tick } from './crown.mjs';
 import { BadEntry, fingerprint } from './judge.mjs';
 import { ada, BREAK_COMMAND, CHEAPER_COMMAND, findHex, findTx, show } from './words.mjs';
 const { ROUND2 } = await import('../../src/config/challenge.ts');
@@ -18,6 +18,11 @@ const TESTS = Object.values(JSON.parse(fs.readFileSync(new URL('./examples.json'
 const KEPT = /<!-- gigsy-contract ([0-9a-f]+) -->/;
 const cheaperBy = (n, today) => `${((1 - n / today) * 100).toFixed(1)}%`;
 
+/** A line that GitHub sends to whoever has just been passed. Three at most, so nobody new sets off a crowd. */
+const nudge = (list) => {
+  const some = list.slice(0, 3).map((p) => `@${p.login} (by ${p.by.toLocaleString('en-GB')})`);
+  return some.length ? `\n\nJust passed: ${some.join(', ')}. Your move.` : '';
+};
 /** The bot's reply to one comment, or null. It changes `s`. `keep` is a contract to hide in the reply. */
 export const answer = async (s, c, { judge, rob, contractOf, round, today, now, tests = TESTS }) => {
   const cheaper = CHEAPER_COMMAND.test(c.body), breaking = !cheaper && BREAK_COMMAND.test(c.body);
@@ -54,13 +59,13 @@ export const answer = async (s, c, { judge, rob, contractOf, round, today, now, 
     s.used = [...s.used, id].slice(-400);
     const words = c.body.replace(/[0-9a-f]{60,}/gi, ''), source = /https?:\/\//.test(words) || words.replace(/\s+/g, ' ').length > 250;
     const ask = source ? '' : '\n\nWould you share the source too, so others can learn from it? Add it to your comment, or link to it.';
-    const entry = { login, award: v.award, at, url: c.html_url, id }, r = scored(s, entry, today), more = { keep: found, entry };
-    if (r.fixed && r.took) return say(`# Fixed\n\n${who}, ${cost}. It holds against the attack you used, so the crown is properly yours. Everyone else: come and rob it.${ask}`, more);
-    if (r.took) return say(`# New crown\n\n${who}, ${cost}. That's ${cheaperBy(v.award, today)} cheaper than ours, and the crown is yours, for as long as nobody can rob it.${ask}`, more);
+    const before = s.crown?.login ?? '', entry = { login, award: v.award, at, url: c.html_url, id }, r = scored(s, entry, today), more = { keep: found, entry }, tell = nudge(passed(s, entry, r.took ? before : null));
+    if (r.fixed && r.took) return say(`# Fixed\n\n${who}, ${cost}. It holds against the attack you used, so the crown is properly yours. Everyone else: come and rob it.${tell}${ask}`, more);
+    if (r.took) return say(`# New crown\n\n${who}, ${cost}. That's ${cheaperBy(v.award, today)} cheaper than ours, and the crown is yours, for as long as nobody can rob it.${tell}${ask}`, more);
     const place = standing(s).findIndex((e) => e.id === id) + 1;
     const why = r.limit === null ? `${s.crown.login} has the crown until ${new Date(s.crown.fixBy).toISOString().slice(11, 16)} UTC to fix what they robbed. If they don't, it goes to the cheapest contract still standing.`
       : fixing ? `To keep the crown, your fix has to cost ${ada(r.limit)} (${r.limit.toLocaleString('en-GB')} lovelace) or less, so it beats everything else still standing.` : `The crown needs ${r.limit.toLocaleString('en-GB')} lovelace or less.`;
-    return say(`${who}, ${cost}. It's number ${place} of the contracts still standing. ${why}${ask}`, more);
+    return say(`${who}, ${cost}. It's number ${place} of the contracts still standing. ${why}${tell}${ask}`, more);
   }
 
   const t = target(s);
@@ -88,7 +93,7 @@ export const answer = async (s, c, { judge, rob, contractOf, round, today, now, 
   if (r.own) return say(`# Down it goes\n\n${who}, you found a hole in your own contract. There are no points for that, but thank you for telling us. The attack is one of the judge's tests now.${them}\n\n${heir}`);
   const lead = `# ROBBED\n\n${who} robbed **${t.login}** after ${howLong(r.held)}. ${what} The attack is one of the judge's tests now.${them}`;
   const n = thieves(s).find((p) => p.login === login).n;
-  return say(`${lead}\n\n${r.fixBy ? `The crown is yours for now. Post a version that can't be robbed this way with \`/cheaper\` by **${r.fixBy.slice(11, 16)} UTC**, an hour from now, or it goes to the cheapest contract still standing.` : `Entries have closed, so there's no fixing it. ${heir}`} That's ${n} ${n === 1 ? 'robbery' : 'robberies'} to you.`);
+  return say(`${lead}\n\n${r.fixBy ? `The crown is yours for now. Post a version that can't be robbed this way with \`/cheaper\` by **${r.fixBy.slice(11, 16)} UTC**, an hour from now, or it goes to the cheapest contract still standing.` : `Entries have closed, so there's no fixing it. ${heir}`} That's ${n} ${n === 1 ? 'robbery' : 'robberies'} to you.\n\n@${t.login}, now rob it back.`);
 };
 
 const plain = (t) => String(t ?? '').replace(/\r/g, '').trim();
@@ -106,7 +111,7 @@ export const run = async ({ gh, number, judge = judgeApart, rob = robApart, roun
   const clock = async (at) => {
     const t = tick(s, at);
     if (!t) return;
-    await post(`**${t.from}** didn't post a fix in time. ${t.next ? `The crown goes to **${t.next.login}**, with the cheapest contract still standing: ${ada(t.next.award)}.` : "Nothing else is standing, so the crown is anybody's."}`);
+    await post(`**${t.from}** didn't post a fix in time. ${t.next ? `The crown goes to **${t.next.login}**, with the cheapest contract still standing: ${ada(t.next.award)}. @${t.next.login}, it's yours to defend.` : "Nothing else is standing, so the crown is anybody's."}`);
     await save();
   };
 

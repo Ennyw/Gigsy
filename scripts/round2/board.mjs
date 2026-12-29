@@ -85,7 +85,7 @@ ${best.length ? `| | Player | Cost per payout | Cheaper by |\n| --- | --- | --- 
 
 ${crooks.length ? `| | Thief | Robberies | Fastest |\n| --- | --- | --- | --- |\n${crooks.map((t, i) => `| ${i + 1} | ${link(t.login)} | ${t.n} | ${howLong(t.fastest)} |`).join('\n')}` : 'Nobody yet.'}
 ${last.length ? `\n**Latest robberies**\n\n${last.map((t) => `- ${link(t.login)} [robbed](${t.url}) ${link(t.from)} of a ${ada(t.award)} crown after ${howLong(t.held)}`).join('\n')}\n` : ''}
-Enter as often as you like. Everything you post is public, and you agree it can be used under this repository's licence.`;
+Enter as often as you like. If somebody passes you or robs you, the bot tags you, so you know it's your move. Everything you post is public, and you agree it can be used under this repository's licence.`;
 };
 
 const ROOM = 64_000; // GitHub allows 65,536 characters
