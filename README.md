@@ -38,7 +38,8 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 `/arena` plays Round 2 out from what people really post on its thread. It's a page of its own, in [`arena/`](arena), built by [`scripts/build-arena.mjs`](scripts/build-arena.mjs).
 
 - **The attacks are real.** Between fights, the visitor's device runs the challenge's own judge ([`scripts/round2`](scripts/round2)) against the crown contract. Every 500 attacks it survives is a brick.
-- **Names come from GitHub.** Bricks go under the GitHub account connected on a Gigsy profile, which only GitHub can set.
+- **Everyone's in it together.** An open arena says hello every four seconds, which is how players and their bricks show up in each other's.
+- **Names come from GitHub.** Players and bricks go under the GitHub account connected on a Gigsy profile, which only GitHub can set.
 - **Bricks never decide a winner.** They're counted on people's own devices, so the database only limits how fast they can be laid. The crown and the robberies are decided by the bot on the thread.
 
 ## How the escrow works

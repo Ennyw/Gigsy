@@ -34,9 +34,11 @@ export const whoAmI = async () => {
   } catch { return { signedIn: false, login: '' }; }
 };
 
-const tidy = (t) => (t && Number.isFinite(t.total) ? { total: t.total, people: t.people ?? 0, mine: t.mine ?? null, top: (t.top ?? []).filter((x) => isLogin(x.login) && x.bricks > 0) } : null);
-const ask = async (name, args) => { try { const { data, error } = await supabase.rpc(name, args); return error ? null : tidy(data); } catch { return null; } };
-/** Everyone's bricks under a contract, or null if they can't be read. */
-export const tower = (contract) => ask('arena_tower', { p_contract: contract });
-/** Adds to mine. Gives the tower back, with how many I have now. */
-export const lay = (contract, bricks) => ask('arena_lay', { p_contract: contract, p_bricks: bricks });
+const people = (l) => (Array.isArray(l) ? l : []).filter((x) => isLogin(x?.login) && x.bricks >= 0), device = crypto.randomUUID();
+/** "I'm here, and I've laid this many more." Gives back { mine, total, top, here, players, seen }, or null if it can't be reached. */
+export const hello = async (contract, bricks, seen) => {
+  try {
+    const { data: d, error } = await supabase.rpc('arena_here', { p_contract: contract, p_device: device, p_bricks: bricks, p_seen: seen });
+    return error || !Number.isFinite(d?.total) ? null : { mine: d.mine ?? null, total: d.total, here: d.here ?? 1, seen: d.seen ?? 0, top: people(d.top), players: people(d.players) };
+  } catch { return null; }
+};

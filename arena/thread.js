@@ -1,6 +1,6 @@
 // What has happened in Round 2, from the thread the bot keeps. Every contract comes from the bot's own
 // reply to it, because people can change their comments.
-import { ROUND2 } from '../src/config/challenge.ts';
+import { REPO_URL, ROUND2 } from '../src/config/challenge.ts';
 import { fromGitHub } from '../src/utils/github.ts';
 import { isLogin } from './names.js';
 
@@ -24,9 +24,12 @@ const contract = (e) => (contracts[e.id] ??= (async () => {
   return { id: e.id, hex, bytes: +n[1], mem: +n[2], cpu: +n[3], cost: e.award, checks: checks ? +checks[1].replace(/,/g, '') : 0, extra: EXTRA[e.id] ?? 0, made: made?.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace('Cli', 'CLI') ?? '', trick: TRICKS[e.id] ?? '' };
 })().catch((x) => { delete contracts[e.id]; throw x; }));
 
+// Gigsy's own copy of the thread can be a minute old, so when somebody has seen something new this asks GitHub itself.
+const fresh = () => fetch(`${REPO_URL.replace('github.com', 'api.github.com/repos')}/issues/${ROUND2.thread}`, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+
 /** Everyone who has held the crown, oldest first, with the contract under it at the time. */
-export const readRound = async () => {
-  const body = String((await fromGitHub(`issues/${ROUND2.thread}`, true)).body ?? ''), m = /<!-- gigsy-round-2 (\{.*\}) -->/.exec(body), s = m ? JSON.parse(m[1]) : {}, entries = s.entries ?? [], out = [];
+export const readRound = async (now = false) => {
+  const body = String((await (now ? fresh() : fromGitHub(`issues/${ROUND2.thread}`, true))).body ?? ''), m = /<!-- gigsy-round-2 (\{.*\}) -->/.exec(body), s = m ? JSON.parse(m[1]) : {}, entries = s.entries ?? [], out = [];
   let under = null;
   for (const [i, r] of (s.reigns ?? []).entries()) {
     if (!isLogin(r.login)) continue;
