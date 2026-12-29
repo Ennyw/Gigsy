@@ -1,4 +1,5 @@
-// The arena attacks contracts with a copy of the judge that runs in a browser. It has to be the same judge.
+// The arena tries transactions with a copy of the judge that runs in a browser, and has to read the bot's
+// verdicts properly, because everything in it comes from them.
 // Usage: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-arena.mjs
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -15,20 +16,27 @@ await import('./build-arena.mjs');
 const dir = join(process.env.ARENA_OUT, 'static/arena'), code = readFileSync(join(dir, readdirSync(dir).find((f) => f.startsWith('attacker-'))), 'utf8'), ours = JSON.parse(readFileSync(new URL('../bounty/round-2/plutus.json', import.meta.url), 'utf8')).validators.find((v) => v.title === 'escrow.escrow.else').compiledCode, faulty = JSON.parse(readFileSync(new URL('./round2/examples.json', import.meta.url), 'utf8'));
 const wrapped = join(dir, 'worker.cjs');
 writeFileSync(wrapped, `const { parentPort } = require('node:worker_threads'); globalThis.onmessage = null; globalThis.postMessage = (m) => parentPort.postMessage(m);\n${code}\nparentPort.on('message', (data) => globalThis.onmessage({ data }));`);
-/** Runs the real, built worker until `enough` of what it posts. Gives up after a while. */
-const attack = (hex, seed, enough, wait = 20_000) => new Promise((done) => {
-  const w = new Worker(wrapped), seen = [], end = (r) => { clearTimeout(late); w.off('message', hear); done({ r, seen, w }); }, late = setTimeout(() => end(null), wait);
-  const hear = (m) => { seen.push(m); if (enough(seen)) end(m); };
-  w.on('message', hear); w.on('error', (e) => { console.log(String(e?.message ?? e).slice(0, 300)); end(null); }); w.postMessage({ start: [hex, ours, seed] });
-});
-const count = (l) => l.reduce((n, m) => n + (m.n ?? 0), 0), { seen, w } = await attack(ours, 'same', (l) => count(l) > 1500), n = count(seen);
-const byHand = (tx) => new Promise((done) => { const hear = (m) => { if (m.said) { w.off('message', hear); done(m.said); } }; w.on('message', hear); w.postMessage({ tx }); });
-let at = 0, real; for (const { tx } of randomly('same 0')) { real = tx; if (++at === n) break; }
-ok(`${n} attacks, in the same order as the judge would`, JSON.stringify(seen.at(-1).r.tx) === JSON.stringify(real), seen.at(-1).r.tx); ok('our own contract holds', seen.every((m) => !m.r.broke));
-const pay = { spend: [{ lock: 100, poster: 'alice', do: { award: 'bob' } }, { wallet: 'alice', ada: 50 }], pay: [['bob', 100]], signed: ['alice'] };
-for (const [name, tx, want] of [['a payout', pay, { opened: true, should: true }], ['one that nobody signed', { ...pay, signed: [] }, { opened: false, should: false }]]) { const said = await byHand(tx); ok(`${name}, by hand`, JSON.stringify(said) === JSON.stringify(want), said); }
-const never = await byHand({ ...pay, pay: [['bob', 900]] }); ok('one that Preprod would never take', /pays out more/.test(never.no), never); w.terminate();
-let caught = 0; const names = Object.keys(faulty).slice(0, 6);
-for (const k of names) { const a = await attack(faulty[k], 'hunt', (l) => l.at(-1).r?.broke, 8000); if (a.r?.r?.broke) caught++; a.w.terminate(); }
-ok(`it finds holes: ${caught} of ${names.length} faulty contracts`, caught >= 3);
+const judge = (hex) => { const w = new Worker(wrapped); w.on('error', (e) => console.log(String(e?.message ?? e).slice(0, 300))); w.postMessage({ start: [hex, ours] }); return { w, check: (tx) => new Promise((done) => { w.once('message', (m) => done(m.said)); w.postMessage({ tx }); }) }; };
+const pay = { spend: [{ lock: 100, poster: 'alice', do: { award: 'bob' } }, { wallet: 'alice', ada: 50 }], pay: [['bob', 100]], signed: ['alice'] }, mine = judge(ours);
+for (const [name, tx, want] of [['a payout', pay, { opened: true, should: true }], ['one that nobody signed', { ...pay, signed: [] }, { opened: false, should: false }]]) { const said = await mine.check(tx); ok(name, JSON.stringify(said) === JSON.stringify(want), said); }
+const never = await mine.check({ ...pay, pay: [['bob', 900]] }); ok('one that Preprod would never take', /pays out more/.test(never.no), never);
+let caught = 0; const names = Object.keys(faulty).slice(0, 6), tries = []; for (const { tx } of randomly('hunt 0')) { tries.push(tx); if (tries.length === 1500) break; }
+for (const k of names) { const j = judge(faulty[k]); for (const tx of tries) { const a = await j.check(tx); if (!a.no && a.opened !== a.should) { caught++; break; } } j.w.terminate(); }
+ok(`it sees holes: ${caught} of ${names.length} faulty contracts`, caught >= 3); mine.w.terminate();
+
+// Moves come from the bot's real words, so this runs its own replies through the reader.
+const { answer } = await import('./round2/bot.mjs'), { empty } = await import('./round2/crown.mjs'), { ROUND2 } = await import('../src/config/challenge.ts');
+const { build } = await import('esbuild'), out = join(process.env.ARENA_OUT, 'moves.mjs');
+await build({ entryPoints: ['arena/moves.js'], bundle: true, format: 'esm', outfile: out, define: { 'process.env.REACT_APP_ROUND2_THREAD': 'undefined' }, logLevel: 'error' });
+const { verdict, pointsOf, levelOf, LEVEL, round1 } = await import(out), s = empty(), when = new Date(Date.parse(ROUND2.opens) + 3600e3).toISOString(), hexes = Object.values(faulty);
+let judged; const say = async (login, body) => { const r = await answer(s, { user: { login }, created_at: when, body, html_url: 'https://github.com/x#issuecomment-1' }, { judge: async () => judged, rob: async () => ({ answers: [judged] }), contractOf: async () => ours, round: ROUND2, today: ROUND2.today, now: () => when, tests: [] }); return r && verdict({ id: 1, created_at: when, body: r.body }); };
+const safe = (award) => ({ ok: true, award, bytes: 200, mem: 30000, cpu: 13000000, checks: 50789 }), is = (m, want) => m && Object.entries(want).every(([k, v]) => m[k] === v);
+judged = safe(12000); let m = await say('ann', `/cheaper\n${hexes[0]}`); ok('taking the crown', is(m, { kind: 'crown', who: 'ann', cost: 12000 }), m);
+judged = safe(11990); m = await say('bob', `/cheaper\n${hexes[1]}`); ok('safe, but not cheap enough', is(m, { kind: 'safe', who: 'bob', cost: 11990, needs: 11880, place: 1 }), m);
+judged = { ok: false, why: 'It let ADA out in a transaction our contract refuses.' }; m = await say('bob', `/cheaper\n${hexes[2]}`); ok('not safe', is(m, { kind: 'unsafe', who: 'bob' }), m);
+const tx = `/break\n${JSON.stringify(pay)}`; judged = { broke: false, opened: true, should: true }; m = await say('cat', tx); ok('a robbery that bounced', is(m, { kind: 'held', who: 'cat', from: 'ann' }), m);
+ok('a mistake is not a move', (await say('cat', '/break\nhello')) === null); ok('nor is somebody pretending to be the bot’s friend', verdict({ id: 1, body: 'hello **ann**' }) === null);
+judged = { broke: true, opened: true, should: false }; m = await say('cat', tx); ok('a robbery', is(m, { kind: 'robbery', who: 'cat', from: 'ann' }) && !!m.held, m);
+ok('levels start at 1, and the first move is always worth one', levelOf(0) === 1 && levelOf(1) === 2 && [2, 3, 9, 20].every((n) => levelOf(LEVEL(n)) === n && levelOf(LEVEL(n) - 1) === n - 1));
+ok('Round 1 counts', round1.length > 25 && pointsOf(round1).ramosn > pointsOf(round1).kenerik);
 process.exit(failed ? 1 : 0);
