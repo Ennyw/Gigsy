@@ -89,6 +89,7 @@ const raw = (x, here = null, depth = 0) => {
     if ('the' in x) return here?.[x.the] ?? no(`"the" can be ${PIECES.map((p) => `"${p}"`).join(', ')}, in what a lock is told to do.`);
     if ('address' in x) return who(x.address).data;
     if ('key' in x) return B(keyOf(String(x.key)));
+    if ('hash' in x) return B(hashOf(raw(x.hash, here, depth + 1)));
     if (Number.isInteger(x.constr) && x.constr >= 0 && x.constr < 1000 && (x.fields ?? []).length <= 20) return C(x.constr, ...(x.fields ?? []).map((y) => raw(y, here, depth + 1)));
     if (Array.isArray(x.map) && x.map.length <= 20) return M(x.map.map(([k, v]) => [raw(k, here, depth + 1), raw(v, here, depth + 1)]));
   }
@@ -104,15 +105,24 @@ const redeemer = (x, here) => {
 export const DEADLINE = 1_800_000_000_000;
 const at = (s) => (Number.isSafeInteger(s) && Math.abs(s) < 1e9 ? DEADLINE + s * 1000 : no('Times are whole seconds from the deadline. 60 is a minute after it, and -60 a minute before.'));
 export const LOCK = 'script:lock';
+/** Stands in for a real datum's hash. A contract can't work out what it's the hash of. */
+const hashOf = (datum) => createHash('sha256').update(datum).digest('hex');
 const FEE = 300_000n;
-const KNOWN = { tx: ['spend', 'pay', 'signed', 'from', 'until', 'look', 'mint', 'change', 'also'], in: ['lock', 'poster', 'deadline', 'tokens', 'do', 'stake', 'datum', 'wallet', 'script', 'multisig', 'ada'], out: ['ada', 'tokens', 'datum', 'script'] };
+const KNOWN = { tx: ['spend', 'pay', 'signed', 'from', 'until', 'look', 'mint', 'change', 'also'], in: ['lock', 'poster', 'deadline', 'tokens', 'do', 'stake', 'datum', 'wallet', 'script', 'multisig', 'ada', 'datumHash'], out: ['ada', 'tokens', 'datum', 'datumHash', 'script'] };
 const only = (o, keys, where) => { for (const k of Object.keys(o)) if (!keys.includes(k)) no(`I don't know what "${k.slice(0, 40)}" means in ${where}.`); };
 const array = (x, max, what) => (x === undefined ? [] : Array.isArray(x) && x.length <= max ? x : no(`"${what}" should be a list of up to ${max}.`));
 
+/** What's attached to a coin or a payment: a datum, only the hash of one, or nothing. */
+const attached = (x) => {
+  if (x.datum !== undefined && x.datumHash !== undefined) no('Use "datum" or "datumHash", not both.');
+  const datum = x.datum ?? x.datumHash;
+  return { datum: datum === undefined ? null : raw(datum), hashed: x.datumHash !== undefined };
+};
 const input = (x) => {
   if (!x || typeof x !== 'object') no('Each thing you spend is a lock, a wallet or a script.');
   only(x, KNOWN.in, 'something you spend');
   if ('lock' in x) {
+    if ('datumHash' in x) no('For a lock, write "datum": "hash".');
     const value = holds({ ada: x.lock, tokens: x.tokens });
     const deadline = x.deadline === undefined ? DEADLINE : at(x.deadline);
     const address = who(x.stake ? `${LOCK}+${x.stake}` : LOCK);
@@ -121,20 +131,20 @@ const input = (x) => {
     if (value.get('') < least(value, true)) no('A lock has to hold about 1.5 ADA or more.');
     return { ours: true, runs: true, address, value, datum, hashed: x.datum === 'hash', poster: x.poster === undefined ? null : keyOf(String(x.poster)), deadline, do: x.do };
   }
-  if (x.multisig !== undefined) return { ...input({ script: x.multisig, ada: x.ada, tokens: x.tokens, ...(x.datum !== undefined && { datum: x.datum }) }), runs: false };
+  if (x.multisig !== undefined) return { ...input({ script: x.multisig, ada: x.ada, tokens: x.tokens, ...(x.datum !== undefined && { datum: x.datum }), ...(x.datumHash !== undefined && { datumHash: x.datumHash }) }), runs: false };
   const name = x.wallet ?? (x.script === undefined ? no('Each thing you spend is a "lock", a "wallet", a "script" or a "multisig".') : (typeof x.script === 'string' ? `script:${x.script}` : x.script));
   const address = who(name), value = holds({ ada: x.ada, tokens: x.tokens });
   if (address.id === who(LOCK).id || (address.script && address.key === keyOf('lock'))) no('Use "lock" to spend from the contract itself.');
-  const datum = x.datum === undefined ? null : raw(x.datum);
+  const { datum, hashed } = attached(x);
   if (value.get('') < least(value, datum)) no('Everything on Cardano holds about 1 ADA or more, and a bit more with a datum.');
-  return { ours: false, runs: address.script, address, value, datum };
+  return { ours: false, runs: address.script, address, value, datum, hashed };
 };
 
 const payment = ([name, x]) => {
   const more = x && typeof x === 'object' ? x : {};
   only(more, KNOWN.out, 'a payment');
-  // A payment can also store a datum, or a script for others to use.
-  return { address: who(name), value: holds(x), datum: more.datum === undefined ? null : raw(more.datum), script: more.script === true };
+  // A payment can also store a datum, or just its hash, or a script for others to use.
+  return { address: who(name), value: holds(x), ...attached(more), script: more.script === true };
 };
 
 /** Works out the whole transaction. Throws Impossible if the network would never accept it, whatever the contract says. */
@@ -177,8 +187,6 @@ export const build = (tx) => {
 const spare = createHash('sha256').update('gigsy tx').digest('hex');
 export const coinOf = (kind, n) => ({ id: (n + 1).toString(16).padStart(2, '0') + createHash('sha256').update(`${kind} ${n}`).digest('hex').slice(2), index: n % 3 });
 const refOf = (kind, n) => { const { id, index } = coinOf(kind, n); return C(0, B(id), I(index)); };
-/** Stands in for a real datum's hash. A contract can't work out what it's the hash of. */
-const hashOf = (datum) => createHash('sha256').update(datum).digest('hex');
 const outData = ({ address, value, datum, hashed, script }) => C(0, address.data, valueData(value), !datum ? C(0) : hashed ? C(1, B(hashOf(datum))) : C(2, datum), script ? some(B(keyOf('a stored script'))) : NONE);
 const bound = (t, lower) => (t === null ? C(0, C(lower ? 0 : 2), C(1)) : C(0, C(1, I(t)), C(lower ? 1 : 0)));
 
@@ -201,7 +209,7 @@ export const contexts = (t) => {
   const info = C(0,
     L(t.ins.map((i, n) => C(0, refOf('in', n), outData(i)))), L(t.look.map((i, n) => C(0, refOf('look', n), outData(i)))), L(t.outs.map(outData)),
     I(t.fee), valueData(t.mint, false), L([]), M(byKey('withdraw').map((a) => [C(1, B(a.key)), I(0)])),
-    timeOf(t), L(t.signed.map(B)), M(runs.map((r) => [r.purpose, r.red])), M([...new Map(t.ins.filter((i) => i.hashed).map((i) => [hashOf(i.datum), i.datum]))].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, d]) => [B(k), d])), B(spare), M([]), L([]), NONE, NONE);
+    timeOf(t), L(t.signed.map(B)), M(runs.map((r) => [r.purpose, r.red])), M([...new Map(t.ins.filter((i) => i.hashed && i.runs).map((i) => [hashOf(i.datum), i.datum]))].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, d]) => [B(k), d])), B(spare), M([]), L([]), NONE, NONE);
   return runs.filter((r) => r.ours).map((r) => C(0, info, r.red, r.info));
 };
 

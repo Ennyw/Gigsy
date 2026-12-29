@@ -63,14 +63,15 @@ for (const [name, tx] of Object.entries({
   'names someone oddly': to('bob <!-- -->'), 'pays dust': to('bob', { pay: [['bob', 0.5]] }), 'spends tokens it never had': to('bob', { pay: [['bob', { ada: 100, tokens: { coin: 1 } }]] }),
   'spends the lock as a wallet': to('bob', { spend: [...to('bob').spend, { script: 'lock', ada: 5 }] }), 'is very deep': to('bob', { spend: [{ lock: 100, poster: 'alice', do: [[[[[[[[0]]]]]]]] }] }), 'has a list where a name goes': to(['bob']),
   'has nonsense amounts': to('bob', { pay: [['bob', { ada: '1e9' }]] }), 'has no spend': {}, 'spends null': { spend: [null] }, 'pays null': to('bob', { pay: [null] }),
+  'has a datum and a hash': to('bob', { pay: [['bob', { ada: 100, datum: 0, datumHash: 0 }]] }),
 })) ok(`turned away: a transaction that ${name}`, !!cant(tx), cant(tx));
 ok('a transaction is found in a comment, with words around it', findTx('/break\nLook at this {really}').bad && findTx('/break\n```json\n{"spend": [{"lock": 1}], "x": "}"}\n```\nIt works because {this}').tx?.x === '}');
 ok('a contract split over lines is put back together', findHex(`/cheaper\n${OURS.slice(0, 500)}\n${OURS.slice(500)}`) === OURS);
 
 {
   // Everything in CHEAPER.md's table, in one transaction
-  const all = { spend: [{ lock: 100, poster: 'alice', deadline: -60, tokens: { coin: 5 }, stake: 'bob', do: { constr: 0, fields: [{ address: 'bob' }, { the: 'ref' }, 1, 'ab', []] } }, { lock: 5, datum: 'none', do: 'refund' }, { lock: 5, poster: 'carol', datum: 'hash', do: 'refund' }, { wallet: 'alice', ada: 50 }, { script: 'other', ada: 50, datum: { constr: 0, fields: [1] } }, { multisig: 'dave', ada: 9 }],
-    pay: [['bob', '99.999999'], ['dave', { ada: 5, datum: 0, script: true }], ['carol', { ada: 5, tokens: { coin: 2 } }], ['bob+carol', 3], ['script:lock', 2]], signed: ['alice'], from: 60, until: 120, look: [{ wallet: 'bob', ada: 5 }], mint: { coin: 5 }, change: 'bob*', also: [{ as: 'mint', do: 'refund' }, { as: 'withdraw', by: 'other' }] };
+  const all = { spend: [{ lock: 100, poster: 'alice', deadline: -60, tokens: { coin: 5 }, stake: 'bob', do: { constr: 0, fields: [{ address: 'bob' }, { the: 'ref' }, { hash: 0 }, 'ab', []] } }, { lock: 5, datum: 'none', do: 'refund' }, { lock: 5, poster: 'carol', datum: 'hash', do: 'refund' }, { wallet: 'alice', ada: 50 }, { script: 'other', ada: 50, datum: { constr: 0, fields: [1] } }, { multisig: 'dave', ada: 9 }],
+    pay: [['bob', '99.999999'], ['dave', { ada: 5, datum: 0, script: true }], ['carol', { ada: 5, tokens: { coin: 2 } }], ['bob+carol', { ada: 3, datumHash: 0 }], ['script:lock', 2]], signed: ['alice'], from: 60, until: 120, look: [{ wallet: 'bob', ada: 5 }], mint: { coin: 5 }, change: 'bob*', also: [{ as: 'mint', do: 'refund' }, { as: 'withdraw', by: 'other' }] };
   ok('everything in the guide can be written', cant(all) === null, cant(all));
 }
 

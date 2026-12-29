@@ -13,7 +13,7 @@ It's all on Preprod, Cardano's test network, and just for fun. Nothing here has 
 
 [`bounty/round-2/validators/escrow.ak`](bounty/round-2/validators/escrow.ak) is the real one, written to be cheap. [`plain.ak`](bounty/round-2/validators/plain.ak) next to it has the same rules in ordinary Aiken, so read that first.
 
-- **Award:** `Constr 0 [winner]`. The poster signs. One output pays exactly that address exactly what was locked, tokens included, with no datum. The winner is an ordinary wallet, and not the poster's own key. Nothing else may run in the same transaction: no other lock, and no other contract.
+- **Award:** `Constr 0 [winner]`. The poster signs. One output pays exactly that address exactly what was locked, tokens included, with no datum, and no datum's hash. The winner is an ordinary wallet, and not the poster's own key. Nothing else may run in the same transaction: no other lock, and no other contract.
 - **Refund:** `Constr 1 []`. The poster signs, and the transaction can only be valid strictly after the deadline. Several can be taken back at once.
 - **Anything else** fails, including using it to mint or withdraw.
 
@@ -46,7 +46,7 @@ That takes a few seconds, and gives the same answer as the bot. If your contract
 your compiledCode, which is one long line of numbers and letters
 ```
 
-- It has to give the same answer as ours to a few hundred hand-picked transactions, every robbery that has worked, and 50,000 random ones. The random ones are picked by your entry, so nobody else gets the same set, and you get the same set every time.
+- It has to give the same answer as ours to about a thousand hand-picked transactions, every robbery that has worked, and 50,000 random ones. The random ones are picked by your entry, so nobody else gets the same set, and you get the same set every time.
 - The score is what it adds to the fee of an award, at Preprod's prices. Refunds can't cost more than ours do.
 - The crown has to be beaten by at least 1%.
 - Contracts run the way Preprod runs them today, at protocol version 11. So `case` works on true and false, whole numbers, lists and pairs, and the newest builtins work too. Programs have to be marked version 1.1.0 or 1.0.0.
@@ -84,11 +84,11 @@ Names can be anything, like `alice`. Each one gets a key of its own. Amounts are
 | --- | --- |
 | `spend` | What goes in, in the order the contract sees it. Up to 12 things. |
 | `{ "lock": 100, "poster": "alice", "do": ... }` | A lock holding 100 ADA. Add `"deadline": -60` to move its deadline by that many seconds, `"tokens": { "coin": 5 }` to put tokens in it, `"stake": "bob"` for the contract's address with bob's staking half, `"datum": "hash"` to store only its datum's hash, or `"datum": "none"` for a lock with no datum. |
-| `"do": { "award": "bob" }` | What the contract is told. Also `"refund"`, or anything you like: `{ "constr": 0, "fields": [{ "address": "bob" }, 1, "ab", []] }`. `{ "the": "datum" }` stands for a piece of the transaction itself: `datum`, `ref`, `output`, `address` and `value` are the lock's own, and `inputs`, `outputs`, `signed` and `time` are the transaction's. |
+| `"do": { "award": "bob" }` | What the contract is told. Also `"refund"`, or anything you like: `{ "constr": 0, "fields": [{ "address": "bob" }, 1, "ab", []] }`. `{ "the": "datum" }` stands for a piece of the transaction itself: `datum`, `ref`, `output`, `address` and `value` are the lock's own, and `inputs`, `outputs`, `signed` and `time` are the transaction's. `{ "hash": 0 }` stands for the hash of a datum. |
 | `{ "wallet": "alice", "ada": 50 }` | Somebody's coins |
-| `{ "script": "other", "ada": 50 }` | Coins from another contract, which always says yes. Coins can carry a `"datum"` too, written like the fields above. |
+| `{ "script": "other", "ada": 50 }` | Coins from another contract, which always says yes. Coins can carry a `"datum"` too, written like the fields above, or a `"datumHash"`. |
 | `{ "multisig": "dave", "ada": 50 }` | Coins from a multisig wallet. It's a script, but not one that runs. |
-| `pay` | What goes out: `[["bob", 100], ["carol", { "ada": 5, "tokens": { "coin": 2 } }]]`. A payment can also have a `"datum"`, or `"script": true` to store a script. |
+| `pay` | What goes out: `[["bob", 100], ["carol", { "ada": 5, "tokens": { "coin": 2 } }]]`. A payment can also have a `"datum"`, or `"datumHash": 0` to store only that datum's hash, or `"script": true` to store a script. |
 | `signed` | Who signed it |
 | `from`, `until` | When it's valid, in seconds from the usual deadline. `60` is a minute after it. Leave them out for no limit. |
 | `look` | Things it looks at without spending, written like the ones in `spend` |
