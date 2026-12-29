@@ -32,4 +32,12 @@ export const readMoves = async (now = false) => {
   }
   return out;
 };
-export const pointsOf = (moves) => { const out = {}; for (const m of moves) out[m.who] = (out[m.who] ?? 0) + POINTS[m.kind]; return out; };
+/** Holding the crown is worth a point an hour. How long everybody has had it, from a list of { who, at } in order, until `end`. */
+export const holding = (list, end) => { const out = {}; list.forEach((r, i) => { const ms = Math.max(0, (list[i + 1]?.at ?? end) - r.at); out[r.who] = (out[r.who] ?? 0) + ms; }); return out; };
+export const hours = (ms) => Math.floor((ms ?? 0) / 3600e3);
+export const add = (a, b) => { const out = { ...a }; for (const k of Object.keys(b)) out[k] = (out[k] ?? 0) + b[k]; return out; };
+/** What everybody has, from what they've done and how long they've held the crown. */
+export const pointsOf = (moves, held = {}) => { const out = {}; for (const m of moves) out[m.who] = (out[m.who] ?? 0) + POINTS[m.kind]; for (const n of Object.keys(held)) out[n] = (out[n] ?? 0) + hours(held[n]); return out; };
+const time = (e) => { const [, d] = e.day.split(' '), [, h, mm, half] = /(\d+):(\d+)(am|pm)/.exec(e.at); return Date.UTC(2026, 11, +d, (h % 12) + (half === 'pm' ? 12 : 0), +mm); };
+/** Who had the crown in Round 1, and until when. */
+export const held1 = holding(ROUND1.filter((e) => e.kind === 'take' || e.kind === 'self').map((e) => ({ who: e.who, at: time(e) })), Date.UTC(2026, 11, 28, 20));

@@ -38,7 +38,7 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 `/arena` plays out everything people have really done in the challenges, as fights between them. It's a page of its own, in [`arena/`](arena), built by [`scripts/build-arena.mjs`](scripts/build-arena.mjs).
 
 - **Nothing in it is made up.** Round 1's fights come from its record ([`round-1.json`](arena/round-1.json)), and Round 2's from the bot's verdicts on the thread ([`moves.js`](arena/moves.js)). What people say in their own comments never counts.
-- **Levels are earned.** Taking the crown is worth 4 points, a robbery 6, and even a miss gets you 1. There's no other way to go up.
+- **Levels are earned.** Taking the crown is worth 4 points, a robbery 6, and even a miss gets you 1. Holding the crown earns 1 more every hour. There's no other way to go up.
 - **New moves happen live,** in front of whoever is watching, a minute or two after the bot answers.
 - **Names come from GitHub.** Players go under the GitHub account connected on a Gigsy profile, which only GitHub can set.
 - An open arena says hello every four seconds, which is how people see who else is there.
