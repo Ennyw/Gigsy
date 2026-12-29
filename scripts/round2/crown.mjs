@@ -92,6 +92,12 @@ export const thieves = (s) => {
   for (const t of s.thefts) { const p = by.get(t.login) ?? { login: t.login, n: 0, last: '', fastest: Infinity }; p.n++; p.last = t.at; p.fastest = Math.min(p.fastest, t.held); by.set(t.login, p); }
   return [...by.values()].sort((a, b) => b.n - a.n || a.last.localeCompare(b.last));
 };
+/** Who a new entry goes past: [{ login, by }], the closest first. Whoever has the crown keeps their lead until it's taken. */
+export const passed = (s, e, took) => {
+  const best = cheapest({ entries: s.entries.filter((x) => x.id !== e.id) }), mine = best.find((x) => same(x.login, e.login));
+  return best.filter((x) => !same(x.login, e.login) && x.award > e.award && (!mine || x.award < mine.award || (took && same(x.login, took))) && (took !== null || !same(x.login, s.crown?.login)))
+    .map((x) => ({ login: x.login, by: x.award - e.award })).sort((a, b) => a.by - b.by);
+};
 /** Everyone's cheapest contract still standing. */
 export const cheapest = (s) => { const seen = new Set(); return standing(s).filter((e) => !seen.has(e.login.toLowerCase()) && seen.add(e.login.toLowerCase())); };
 

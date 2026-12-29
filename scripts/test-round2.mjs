@@ -5,7 +5,7 @@ import { judgeApart, robApart } from './round2/apart.mjs';
 import { read, write } from './round2/board.mjs';
 import { DAILY, run } from './round2/bot.mjs';
 import { AWARDS, FIXED, REFUNDS, randomly } from './round2/cases.mjs';
-import { empty, howLong, phase, standing } from './round2/crown.mjs';
+import { empty, howLong, passed, phase, scored, standing } from './round2/crown.mjs';
 import { OURS, clean, fingerprint, judge, measure, rob } from './round2/judge.mjs';
 import { compare } from './round2/ledger.mjs';
 import { findHex, findTx } from './round2/words.mjs';
@@ -94,6 +94,13 @@ for (const [name, hex] of [['half a contract', OURS.slice(0, 400)], ['noise', `5
 ok('turned away: a program version Preprod does not have yet', /version 1.1.0/.test((await judgeApart(OURS.replace('010100', '010200'))).bad));
 ok('a judge that takes too long is stopped', /too long/.test((await judgeApart(OURS, [], 50)).bad));
 ok('an impossible robbery is explained', /ADA more/.test((await robApart(to('bob', { pay: [['bob', 900]] }), [OURS])).bad));
+
+// ---- Who gets told they've been passed
+{
+  const s = empty(), post = (login, award) => { const before = s.crown?.login ?? '', e = { login, award, at: `2027-01-01T00:00:${String(s.entries.length).padStart(2, '0')}Z`, id: `${login}${award}` }, r = scored(s, e, 30_000); return passed(s, e, r.took ? before : null).map((p) => `${p.login} ${p.by}`).join(', '); };
+  const got = [post('ann', 20_000), post('ben', 19_900), post('cat', 19_950), post('ben', 19_000), post('dan', 18_950), post('ann', 18_970), post('ann', 10_000), post('ann', 9_000)];
+  ok('people are told when somebody passes them, once, and never by themselves', JSON.stringify(got) === JSON.stringify(['', '', '', 'ann 1000', 'cat 1000, ann 1050', 'cat 980', 'dan 8950, ben 9000', '']), got);
+}
 
 // ---- A whole round, on a pretend GitHub, with the real robberies
 const T0 = Date.parse('2027-01-01T00:00:00Z'), round = { n: 2, opens: new Date(T0).toISOString(), ends: new Date(T0 + 100 * 3_600_000).toISOString() }, today = 30_000;

@@ -11,7 +11,7 @@ import EVENTS from './round-1.json';
 import { ROUND2 } from '../src/config/challenge.ts';
 import { came, connect, hello, signIn, trouble, whoAmI } from './me.js';
 import { picture } from './names.js';
-import { LEVEL, POINTS, add as plus, held1, holding, hours, levelOf, pointsOf, readMoves, round1 } from './moves.js';
+import { DAILY, LEVEL, POINTS, add as plus, dailies, dailyPoints, held1, holding, hours, levelOf, pointsOf, readMoves, round1 } from './moves.js';
 import { readRound } from './thread.js';
 
 // Gigsy's race: everything people have really done in the challenge, as a race to the cheapest contract.
@@ -345,9 +345,9 @@ const kit = (p, lv, quietly) => {
 const gearUp = (dt) => { for (const p of people) { const e = p.gear; if (!e) continue; for (const q of e.on[8] ?? []) q.visible = p !== holder; const t = now / 1000 + p.t; for (const b of e.bots) { const a = b.n * 2.4 + 1.1; b.q.position.set(Math.sin(a) * (1.35 + (b.n % 3) * .3), 2.45 + (b.n % 2) * .55 + Math.sin(t * 2.2 + b.n * 1.7) * .13, Math.cos(a) * .7 - .2); b.q.rotation.z = Math.sin(t * 1.7 + b.n) * .12; } for (const f of e.jets) f.scale.y = .8 + Math.random() * .5; for (const u of e.guns) { u.kick *= Math.exp(-dt * 11); if (u.z !== null) u.q.position.z = u.z - u.kick * .3 * u.k; } } };
 let you = null, idle = false, scene = 0, started = false, focus = null, me = { signedIn: false, login: '' }, sofar = {};
 /** Every move so far, and what everybody has earned from them. */
-let moves = [], got = {}, had = {}, tallied = 0; const mine = () => got[me.login] ?? 0, LASTS = Date.parse(ROUND2.ends) + 24 * 3600e3;
+let moves = [], got = {}, had = {}, goals = [], won = {}, tallied = 0; const mine = () => got[me.login] ?? 0, LASTS = Date.parse(ROUND2.ends) + 24 * 3600e3;
 const heldSince = () => Math.max(0, Math.min(Date.now(), LASTS) - Date.parse(now2().at));
-const tally = () => { tallied = performance.now(); had = plus(held1, holding(R2.map((e) => ({ who: e.who, at: Date.parse(e.at) })), Math.min(Date.now(), LASTS))); got = pointsOf([...round1, ...(moves.length ? moves : R2.map((e) => ({ who: e.who, kind: e.how === 'robbery' ? 'robbery' : 'crown' })))], had); };
+const tally = () => { tallied = performance.now(); had = plus(held1, holding(R2.map((e) => ({ who: e.who, at: Date.parse(e.at) })), Math.min(Date.now(), LASTS))); got = pointsOf([...round1, ...(moves.length ? moves : R2.map((e) => ({ who: e.who, kind: e.how === 'robbery' ? 'robbery' : 'crown' })))], had); goals = dailies(entries, Date.now(), Date.parse(ROUND2.ends)); won = dailyPoints(goals); got = plus(got, won); };
 /** As the story goes along, people pick up the gear they had by then. */
 const credit = (n, kind) => { if (!n || !kind) return; sofar[n] = (sofar[n] ?? 0) + POINTS[kind]; const p = who(n); if (p) kit(p, levelOf(sofar[n])); };
 const now2 = () => R2.at(-1), waiting2 = () => !!now2().fixBy;
@@ -380,14 +380,14 @@ let judge = null; const askJudge = (tx) => new Promise((ok) => { const id = now2
 const small = (t) => t.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase()), nextOf = (lv) => UNLOCKS.find(([n]) => n > lv), myName = () => me.login || 'You', champ = () => now2().who, mineIsUp = () => champ() === me.login;
 const count = (l, one, many = `${one}s`) => (l.length ? `${l.length} ${l.length === 1 ? one : many}` : '');
 /** What somebody has done to get where they are. */
-const record = (n) => { const all = [...round1, ...moves].filter((m) => m.who === n), of = (...k) => all.filter((m) => k.includes(m.kind)); return [count(of('crown', 'fix'), 'crown'), count(of('robbery'), 'break-in'), count(of('safe', 'unsafe', 'held'), 'near miss', 'near misses'), count(of('find'), 'bug found', 'bugs found'), hours(had[n]) ? `${hours(had[n])} hour${hours(had[n]) === 1 ? '' : 's'} on the crown` : ''].filter(Boolean).join(', '); };
+const record = (n) => { const all = [...round1, ...moves].filter((m) => m.who === n), of = (...k) => all.filter((m) => k.includes(m.kind)); return [count(of('crown', 'fix'), 'crown'), count(of('robbery'), 'break-in'), count(of('safe', 'unsafe', 'held'), 'near miss', 'near misses'), count(of('find'), 'bug found', 'bugs found'), count(Array(won[n] / DAILY || 0), 'daily goal'), hours(had[n]) ? `${hours(had[n])} hour${hours(had[n]) === 1 ? '' : 's'} on the crown` : ''].filter(Boolean).join(', '); };
 const clockOf = (ms) => { const q = Math.floor(ms / 60e3), h = Math.floor(q / 60), d = Math.floor(h / 24); return d ? `${d}d ${h % 24}h` : h ? `${h}h ${q % 60}m` : `${q}m`; };
 /** Somebody's numbers, all from GitHub. */
 const statsOf = (n) => { const all = [...round1, ...moves].filter((m) => m.who === n), of = (...k) => all.filter((m) => k.includes(m.kind)).length, best = all.filter((m) => m.cost).sort((a, b) => a.cost - b.cost)[0]; return { crowns: of('crown', 'fix'), robberies: of('robbery'), misses: of('safe', 'unsafe', 'held'), hours: hours(had[n]), best: best?.cost ?? 0 }; };
 const nth = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th'}`, tiles = (el, list) => { const key = list.join('|'); if (el.dataset.key === key) return; el.dataset.key = key; el.replaceChildren(...list.map(([v, l]) => { const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span'); b.textContent = v; t.textContent = l; d.append(b, t); return d; })); };
 const DID = { crown: 'took the lead', fix: 'fixed it and kept the crown', robbery: 'robbed the crown', safe: 'posted a safe one', unsafe: 'wasn’t safe', held: 'tried a robbery and missed' }, brief = (ms) => { const q = Math.max(0, Math.floor(ms / 60e3)); return q < 1 ? 'just now' : q < 60 ? `${q}m ago` : q < 48 * 60 ? `${Math.floor(q / 60)}h ago` : `${Math.floor(q / 1440)}d ago`; };
 /** The race right now: whoever has the crown, then everybody else with a safe contract, cheapest first. */
-const raceNow = () => { const c = fieldAt(Date.now()), top1 = champ(), o = Object.keys(c).filter((n) => n !== top1).sort((a, b) => c[a] - c[b]).map((n) => ({ n, cost: c[n] })); return [{ n: top1, cost: waiting2() ? 0 : now2().cost }, ...o]; };
+const raceNow = (t = Date.now()) => { const then2 = R2.filter((e) => Date.parse(e.at) <= t), c = fieldAt(t), top1 = then2.at(-1)?.who, o = Object.keys(c).filter((n) => n !== top1).sort((a, b) => c[a] - c[b]).map((n) => ({ n, cost: c[n] })); return top1 ? [{ n: top1, cost: then2.length === R2.length && waiting2() ? 0 : then2.at(-1).cost }, ...o] : o; };
 /** How long until it's over. Entries close first, then there's a day of robberies. */
 const finish = () => { const t = Date.now(), ends = Date.parse(ROUND2.ends); return t < ends ? `Finish line in ${clockOf(ends - t)}` : t < LASTS ? `Entries closed. Robberies for ${clockOf(LASTS - t)}` : 'It’s over'; };
 const line2 = () => {
@@ -411,21 +411,39 @@ const card = () => {
   const n = focus?.login ?? myName(), key = n === 'You' ? '' : n, b = got[key] ?? 0, lv = levelOf(b), from = LEVEL(lv), to = LEVEL(lv + 1), t = statsOf(key), self = n === myName(), next = nextOf(lv);
   $('lw').textContent = self ? 'You' : n; $('lv').textContent = `Level ${lv}`; $('lg').textContent = !b ? 'One move gets you to level 2' : next ? `${num(to - b)} to level ${lv + 1}` : 'Top gear'; $('lb').style.width = `${((b - from) / (to - from)) * 100}%`;
   { const o = raceNow(), k = o.findIndex((r) => r.n === key); tiles($('tiles'), [[k < 0 ? '–' : nth(k + 1), k < 0 ? 'not racing yet' : `of ${o.length}`], [num(t.crowns), t.crowns === 1 ? 'crown' : 'crowns'], t.robberies ? [num(t.robberies), t.robberies === 1 ? 'robbery' : 'robberies'] : [num(t.misses), t.misses === 1 ? 'other try' : 'other tries'], [`${num(t.hours)}h`, 'on the crown'], [t.best ? num(t.best) : '–', 'best']]); }
-  const last = moves.slice(-2).reverse(); $('feed').hidden = !last.length; tiles($('feed'), last.map((m) => [`${m.who === me.login ? 'You' : m.who} ${DID[m.kind] ?? ''}${m.cost && m.kind !== 'robbery' ? `, ${num(m.cost)}` : ''}`, brief(Date.now() - Date.parse(m.at))]));
+  const last = moves.slice(-1), day = goals.at(-1), you2 = (x) => (x === me.login ? 'You' : x), goal = (g, t) => (g ? `${you2(g.who)}, ${t(g)}` : `nobody yet, +${DAILY}`); $('feed').hidden = false;
+  tiles($('feed'), [...(day && !day.done ? [['Today’s biggest jump', goal(day.jump, (g) => `−${num(g.by)}`)], ['Today’s best newcomer', goal(day.fresh, (g) => num(g.cost))]] : []), ...last.map((m) => [`${m.who === me.login ? 'You' : m.who} ${DID[m.kind] ?? ''}${m.cost && m.kind !== 'robbery' ? `, ${num(m.cost)}` : ''}`, brief(Date.now() - Date.parse(m.at))])]);
   const ask = invited(); $('join').textContent = ask ? 'Your invite' : 'Connect your AI'; $('join').classList.toggle('quiet', !!ask); $('ai').hidden = !ask;
   if (ask) { const since = moves.filter((m) => m.who === me.login && Date.parse(m.at) > ask.at).at(-1); $('ait').textContent = since ? `Your AI’s last move: ${DID[since.kind]}, ${brief(Date.now() - Date.parse(since.at))}` : me.login ? `Waiting for ${ask.ai} to post its first move` : `Waiting for ${ask.ai}. Sign in, so its moves count as yours`; $('ai').classList.toggle('in', !!since); }
 };
 /** Whether they've taken an invite. The arena can't see their AI, only what it posts. */
 const ASKED = 'gigsy-arena:invited', invited = () => (invited.v !== undefined ? invited.v : (invited.v = (() => { try { return JSON.parse(localStorage.getItem(ASKED) ?? 'null'); } catch { return null; } })())), took = () => { invited.v = { at: invited()?.at ?? Date.now(), ai: AIS[ai] }; try { localStorage.setItem(ASKED, JSON.stringify(invited.v)); } catch { /* until they leave */ } };
 /** They're in. Their fighter lands, and then the whole story plays, from the first contract to now. */
-const start = async () => { if (started) return; started = true; document.body.classList.remove('ready'); badge(); size(); await welcome(); const missed = await while_(); if (missed) { const n = story().length; await replay2(n - missed); shot = front; await wait(900); podium(); } show(); };
-/** What happened since they were last here. Gives back how many moves they missed. */
-const LAST = 'gigsy-arena:last', then = (() => { try { return JSON.parse(localStorage.getItem(LAST) ?? 'null'); } catch { return null; } })(), leaving = () => { if (started) try { localStorage.setItem(LAST, JSON.stringify({ at: Date.now(), login: me.login, points: mine() })); } catch { /* fine without */ } };
-const while_ = async () => {
-  if (!then?.at || Date.now() - then.at < 10 * 60e3) return 0;
-  const missed = story().filter((x) => Date.parse(x.at) > then.at), c = now2(), up = me.login && then.login === me.login ? mine() - then.points : 0, names = [...new Set(missed.map((x) => (x.m ? x.m.who : R2[x.i].who)))], new2 = R2.some((e) => Date.parse(e.at) > then.at);
-  joined = now + 2000; banner('WELCOME BACK', SUN); hype = 1.2; say(c.who, 'While you were away', `${missed.length ? `${missed.length} new move${missed.length === 1 ? '' : 's'}, from ${names.slice(0, 3).join(', ')}. ` : ''}${mineIsUp() ? `You ${new2 ? 'took' : 'kept'} the crown.` : `${c.who} ${new2 ? 'has' : 'still has'} the crown, for ${clockOf(heldSince())} so far.`}${up > 0 ? ` You earned ${up}.` : ''}`);
-  await wait(5200); return missed.length;
+const start = async () => { if (started) return; started = true; document.body.classList.remove('ready'); badge(); size(); const from = before, watch = await since(from); if (watch) await missed(from.at); else await welcome(); show(); };
+/** When they were last here, as who, and with what. */
+const LAST = 'gigsy-arena:last', AWAY = 20 * 60e3, lastTime = () => { try { return JSON.parse(localStorage.getItem(LAST) ?? 'null'); } catch { return null; } }, before = lastTime(), leaving = () => { if (started && $('since').hidden) try { localStorage.setItem(LAST, JSON.stringify({ at: Date.now(), login: me.login, points: mine() })); } catch { /* fine without */ } };
+const after = (t) => story().filter((x) => Date.parse(x.at) > t);
+/** Everything after a moment, played as a race. */
+const missed = async (t) => { await replay2(story().length - after(t).length); if (idle) return; shot = front; await wait(900); podium(); };
+/** "Since you last played": what changed while they were away. Says true if they want to watch it. */
+const since = async (from) => {
+  if (!from?.at || Date.now() - from.at < AWAY || !R2.length) return false;
+  const list = after(from.at), self = from.login === me.login && me.login, was = raceNow(from.at), all = raceNow(), k0 = was.findIndex((x) => x.n === self) + 1, k1 = all.findIndex((x) => x.n === self) + 1, king = was[0]?.n, c = now2(), up = self ? mine() - from.points : 0, call = (n) => (n === me.login ? 'You' : n);
+  const ahead = self && k0 && k1 > k0 ? all.slice(0, k1 - 1).filter((x) => was.findIndex((y) => y.n === x.n) + 1 > k0 || !was.some((y) => y.n === x.n)).map((x) => x.n) : [];
+  $('sh').textContent = self && k0 && k1 ? (k1 > k0 ? `You dropped to ${nth(k1)}` : k1 < k0 ? `You’re up to ${nth(k1)}` : k1 === 1 ? 'You’re still in front' : `You’re still ${nth(k1)}`) : list.length ? `${list.length} new move${list.length === 1 ? '' : 's'}` : 'You’ve missed nothing';
+  $('sw').textContent = `Since you last played, ${brief(Date.now() - from.at)}`;
+  $('sp').textContent = [ahead.length ? `${ahead.join(' and ')} went past you.` : '', king && king !== c.who ? `${call(c.who)} took the lead from ${king === me.login ? 'you' : king}.` : c.who === me.login ? `You’ve led for ${clockOf(heldSince())}.` : `${c.who} still has the lead, ${clockOf(heldSince())} now.`, up > 0 ? `You earned ${up} point${up === 1 ? '' : 's'}.` : ''].filter(Boolean).join(' ');
+  tiles($('sl'), list.slice(-4).reverse().map((x) => { const e = x.m ?? R2[x.i], kind = x.m?.kind ?? (e.how === 'robbery' ? 'robbery' : 'crown'); return [`${call(e.who)} ${DID[kind]}${e.cost && kind !== 'robbery' ? `, ${num(e.cost)}` : ''}`, brief(Date.now() - Date.parse(e.at))]; })); $('sl').hidden = !list.length;
+  const next = k1 > 1 ? all[k1 - 2] : null; $('sn').textContent = k1 === 1 ? (all[1] ? `${all[1].n} is ${num(all[1].cost - c.cost)} behind you.` : '') : next ? `Get under ${num(k1 === 2 && next.cost ? Math.ceil(next.cost * .99) : next.cost)} to pass ${next.n}.` : ''; $('sn').hidden = !$('sn').textContent;
+  $('watchit').hidden = !list.length; $('carry').textContent = list.length ? 'Straight to the race' : 'Back to the race'; $('carry').classList.toggle('main', !list.length); $('since').hidden = false; $('sinceIn').focus({ preventScroll: true }); sfx.crown();
+  const watch = await new Promise((ok) => { $('watchit').onclick = () => ok(true); $('carry').onclick = () => ok(false); $('since').onclick = (e) => { if (e.target === $('since')) ok(false); }; });
+  $('since').hidden = true; leaving(); return watch;
+};
+/** They left it open, and they've come back to it. */
+const comeBack = async () => {
+  if (busy || !$('since').hidden) return; busy = true; const from = lastTime();
+  try { const [{ reigns, field }, fresh] = await Promise.all([readRound(true), readMoves(true).catch(() => moves)]); if (reigns.length >= R2.length) { await faces([...reigns, ...field, ...fresh].map((e) => e.who)); R2 = reigns; entries = field; moves = fresh; tally(); } } catch { /* with what we had */ } finally { busy = false; }
+  podium(); if (await since(from)) missed(from.at);
 };
 // The recap plays once, at a good pace, and can be skipped at any point. After that they're in the game.
 const SEEN = 'gigsy-arena:recapped', recapped = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* it'll play again next time */ } }, label = (t) => { $('lab').textContent = t; };
@@ -468,7 +486,7 @@ const podium = () => {
     if (!best) return; focus = best; yaw = tip = 0; stay.more?.(7000); pose(best, 'cheer'); wait(1200).then(() => { if (best.pose === 'cheer') pose(best, 'run'); }); sfx.crown();
     noticed = -1e9; const token = run; wait(9000).then(() => { if (token === run && focus === best) focus = null; }); }; }
 setInterval(leaving, 20_000); addEventListener('pagehide', leaving);
-document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); else { settleUp(); catchUp(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); else { settleUp(); if (started && lastTime()?.at < Date.now() - AWAY) comeBack(); else catchUp(); } });
 // ------------------------------------------------------------------ controls
 let round = 2;
 const mode = (n) => { $('who').hidden = true; $('note').hidden = false; round = n; delete $('pn').dataset.n; $('gate').hidden = $('join').hidden = n !== 2; $('note').textContent = n === 2 ? 'Test network, no real money.' : 'Round 1, while we fetch the race. Test network, no real money.'; size(); if (n !== 2) { replay1(); return; }
@@ -487,7 +505,7 @@ $('mytx').value = `{\n  "spend": [\n    { "lock": 100, "poster": "alice",\n     
 $('trytx').onclick = async () => { const out = $('said'); let tx; out.className = ''; try { tx = JSON.parse($('mytx').value); } catch { out.textContent = 'That isn’t finished JSON yet. Check the commas, quotes and brackets.'; return; } out.textContent = 'Asking the judge.'; if (waiting2()) { out.textContent = 'It has just been robbed, so there’s nothing to break until there’s a new contract.'; return; } const a = await askJudge(tx), name = now2().who; $('copytx').hidden = true; if (a.no) { out.textContent = a.no; return; } const did = a.opened ? 'let the ADA out' : 'said no'; if (a.opened === a.should) { out.textContent = `It holds. ${name}'s contract ${did}, and that’s the right answer.`; out.className = 'held'; } else { out.textContent = `ROBBED. ${name}'s contract ${did}, and it shouldn’t have. Copy this and post it before somebody else does.`; out.className = 'won'; $('copytx').hidden = false; } };
 $('go').onclick = () => { if (!idle) podium(); start(); };
 $('copytx').onclick = async () => { const t = `/break\n${$('mytx').value}`; try { await navigator.clipboard.writeText(t); $('copytx').textContent = 'Copied'; } catch { $('mytx').value = t; $('mytx').select(); $('copytx').textContent = 'Selected, now copy it'; } };
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('enter').hidden) shut(); });
+addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('since').hidden) $('carry').click(); else if (!$('enter').hidden) shut(); });
 addEventListener('resize', size); new ResizeObserver(() => size()).observe($('watch').firstElementChild);
 
 // ------------------------------------------------------------------ off we go, once every face is in
