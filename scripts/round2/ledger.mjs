@@ -32,14 +32,16 @@ const plain = (x) => (x instanceof Constr ? { [x.index]: x.fields.map(plain) } :
 
 /** What the library showed the contract, and what we would have, with the fee left out of both (ours is made up). */
 export const compare = async (tx) => {
-  const t = build(tx), coins = (kind, list) => list.map((i, n) => ({ txHash: coinOf(kind, n).id, outputIndex: coinOf(kind, n).index, address: address(real(i.address.data)), assets: assets(i.value), ...(i.datum && (i.hashed ? { datumHash: datumToHash(real(i.datum)), datum: real(i.datum) } : { datum: real(i.datum) })) }));
-  const [first] = contexts(t), [, red] = Data.from(real(first)).fields;
+  const t = build(tx), coins = (kind, list) => list.map((i, n) => ({ txHash: coinOf(kind, n).id, outputIndex: coinOf(kind, n).index, address: address(real(i.address.data)), assets: assets(i.value), ...(i.datum && (i.hashed ? { datumHash: datumToHash(real(i.datum)), ...(i.runs && { datum: real(i.datum) }) } : { datum: real(i.datum) })) }));
+  const [first] = contexts(t);
+  const hashes = (hex) => [...t.ins, ...t.look, ...t.outs].filter((o) => o.hashed).reduce((h, o) => h.replaceAll(createHash('sha256').update(o.datum).digest('hex'), datumToHash(real(o.datum))), hex);
+  const [, red] = Data.from(hashes(real(first))).fields;
   const own = t.ins.findIndex((i) => i.ours), ins = coins('in', t.ins);
   let b = lucid.newTx().collectFrom([ins[own]], Data.to(red)).attach.SpendingValidator(NEVER);
   for (const [n, u] of ins.entries()) if (n !== own) b = b.collectFrom([u]);
   if (t.look.length) b = b.readFrom(coins('look', t.look));
   const last = t.outs.at(-1);
-  for (const o of t.outs.slice(0, -1)) b = o.datum || o.script ? b.pay.ToAddressWithData(address(real(o.address.data)), o.datum ? { kind: 'inline', value: real(o.datum) } : undefined, assets(o.value), o.script ? NEVER : undefined) : b.pay.ToAddress(address(real(o.address.data)), assets(o.value));
+  for (const o of t.outs.slice(0, -1)) b = o.datum || o.script ? b.pay.ToAddressWithData(address(real(o.address.data)), o.datum ? { kind: o.hashed ? 'hash' : 'inline', value: o.hashed ? datumToHash(real(o.datum)) : real(o.datum) } : undefined, assets(o.value), o.script ? NEVER : undefined) : b.pay.ToAddress(address(real(o.address.data)), assets(o.value));
   for (const s of t.signed) b = b.addSignerKey(s);
   if (t.from !== null) b = b.validFrom(t.from);
   if (t.until !== null) b = b.validTo(t.until);
@@ -54,7 +56,6 @@ export const compare = async (tx) => {
     return JSON.stringify(plain(c), null, 1);
   };
   // The hashes we make up, swapped for real ones.
-  let mine = real(first).replaceAll(keyOf('a stored script'), HASH);
-  for (const i of t.ins) if (i.hashed) mine = mine.replaceAll(createHash('sha256').update(i.datum).digest('hex'), datumToHash(real(i.datum)));
+  const mine = hashes(real(first).replaceAll(keyOf('a stored script'), HASH));
   return { theirs: tidy(shown[0]), ours: tidy(mine) };
 };

@@ -13,7 +13,7 @@ import path from 'node:path';
 const PROJECT = path.resolve(import.meta.dirname, '../../bounty/round-2'), OUT = path.join(import.meta.dirname, 'examples.json');
 const AIKEN = process.env.AIKEN ?? 'aiken';
 
-// What it's called -> the exact source it changes, and what to.
+// What it's called -> the exact source it changes, and what to, as many times as it needs.
 const CHANGES = {
   'pays-scripts': ['      expect owner.1st == 0\n', ''],
   'pays-the-poster': ['      expect head_list(owner.2nd) != creator\n', ''],
@@ -26,6 +26,8 @@ const CHANGES = {
   // Takes the first coin from any script for the lock, multisig wallets included.
   'any-script-will-do': ['  if first(input) == own {', '  if un_constr_data(first(first(second(input)))).1st == 1 {'],
   'pays-with-strings': ['      has(\n        un_list_data(head_list(outputs)),\n        constr_data(0, [winner, value, no_datum, no_script]),\n      )', '      pays(un_list_data(head_list(outputs)), [winner, value])'],
+  // Lets the instruction say what's attached to the payment, so a script can be paid with a datum's hash.
+  'pays-with-a-note': ['if action.1st == 0 {', 'if action.2nd != [] {', 'expect [winner] = action.2nd', 'let winner = head_list(action.2nd)', '      expect owner.1st == 0\n', '      expect owner.1st == action.1st\n', 'let no_datum: Data = NoDatum', 'let no_datum: Data = constr_data(action.1st, tail_list(action.2nd))'],
   // Counts what's running another way.
   honest: ['expect [_] = un_map_data(head_list(tail_list(tail_list(time))))', 'expect [] = tail_list(un_map_data(head_list(tail_list(tail_list(time)))))'],
 };
@@ -54,9 +56,12 @@ try {
   fs.mkdirSync(path.join(dir, 'validators'));
   const packages = path.join(PROJECT, 'build/packages');
   if (fs.existsSync(packages)) fs.cpSync(packages, path.join(dir, 'build/packages'), { recursive: true });
-  for (const [id, [from, to]] of Object.entries(CHANGES)) {
-    if (source.split(from).length !== 2) throw new Error(`"${from}" should appear exactly once in escrow.ak`);
-    const changed = source.split('// Tests\n')[0].replace(from, to);
+  for (const [id, edits] of Object.entries(CHANGES)) {
+    let changed = source.split('// Tests\n')[0];
+    for (let i = 0; i < edits.length; i += 2) {
+      if (source.split(edits[i]).length !== 2) throw new Error(`"${edits[i]}" should appear exactly once in escrow.ak`);
+      changed = changed.replace(edits[i], edits[i + 1]);
+    }
     fs.writeFileSync(path.join(dir, 'validators/escrow.ak'), id === 'only-counts-coins' ? changed + COUNTS 
       : id === 'pays-with-strings' ? changed.replace('      let no_datum: Data = NoDatum\n      let no_script: Data = None\n', '').replace('use cardano/transaction.{NoDatum}\n', '') + PAYS : changed);
     execFileSync(AIKEN, ['build'], { cwd: dir, stdio: 'pipe' });

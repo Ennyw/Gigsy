@@ -48,6 +48,12 @@ export const FIXED = [
       .map((pay) => ({ spend: [...spend, coin], pay, signed: ['alice', 'carol'], from: 60 }))),
   // Payments that aren't plain ones
   ...[{ datum: 0 }, { datum: D(0) }, { datum: D(1) }, { datum: { address: 'bob' } }, { script: true }, { datum: 0, script: true }].flatMap((x) => [award({ pay: [['bob', { ada: 100, ...x }]] }), award({ pay: [['bob', { ada: 100, ...x }], ['bob', 100]] })]),
+  // Paying with something attached, and an instruction that names it. A payment that only stores a datum's hash looks
+  // different again, and until 29 December nothing here could describe one.
+  ...['bob', 'bob*', 'script:bob', 'script:lock', 'alice'].flatMap((w) => [{ datumHash: 0 }, { datum: 0 }, { datumHash: D(0) }, { datum: { hash: 0 } }].flatMap((x) => { const it = 'datum' in x ? x.datum : { hash: x.datumHash }, paid = [w, { ada: 100, ...x }];
+    return [{ award: w }, ...[0, 1, 2, 3].flatMap((k) => [D(k, { address: w }, it), D(k, { address: w })])].flatMap((x2) => both([award({ pay: [paid], from: 60 }, { do: x2 })]))
+      .concat([award({ pay: [paid, [w, 100]], from: 60 }, { do: { award: w } }), award({ pay: [[w, 100], paid], from: 60 }, { do: D(1, { address: w }, it) })]); })),
+  award({ spend: [lock(), { wallet: 'bob', ada: 100, datumHash: 0 }, coin] }), award({ spend: [{ wallet: 'alice', ada: 100, datumHash: D(0, { key: 'alice' }, 0) }, lock(), coin] }), refund({ look: [{ wallet: 'bob', ada: 100, datumHash: 0 }] }), award({ look: [{ wallet: 'bob', ada: 100, datumHash: 0 }] }),
   // Something that looks like the lock but isn't. Ryun1 found that Round 1's judge never tried these.
   ...[D(0, { key: 'alice' }, 0), D(0, { key: 'alice' }, 1_800_000_000_000), D(0, { key: 'carol' }, 0), 0].flatMap((datum) => [undefined, 'hash'].flatMap((own) => [{ wallet: 'alice', ada: 2, datum }, { wallet: 'carol', ada: 100, datum }, { script: 'other', ada: 2, datum }]
     .flatMap((extra) => [{ award: 'bob' }, 'refund'].flatMap((x) => [2, 100].flatMap((n) => [[lock({ do: x, datum: own }), extra], [extra, lock({ do: x, datum: own })]].map((spend) => ({ spend: [...spend, coin], pay: [['bob', n]], signed: ['alice'], from: 60 }))))))),
@@ -103,7 +109,7 @@ const base = (d) => {
 };
 const nudge = (ada, { pick }) => { const n = BigInt(Math.round(Number(typeof ada === 'object' ? ada.ada : ada) * 1e6)) + pick([1n, -1n, 1_000_000n, -1_000_000n]); return `${n / 1_000_000n}.${String(n % 1_000_000n).padStart(6, '0')}`; };
 // An instruction that's nearly right, or nothing like one.
-const PARTS = [0, 1, -1, '', 'ab', [], [0], D(0), D(1), D(2), { key: 'bob' }, { key: 'alice' }, { address: 'bob' }, { address: 'alice' }, { address: 'script:bob' }, D(0, { key: 'bob' }), D(1, { key: 'bob' }), { map: [] }];
+const PARTS = [0, 1, -1, '', 'ab', [], [0], D(0), D(1), D(2), { key: 'bob' }, { key: 'alice' }, { address: 'bob' }, { address: 'alice' }, { address: 'script:bob' }, { hash: 0 }, D(0, { key: 'bob' }), D(1, { key: 'bob' }), { map: [] }];
 const bend = (x, d) => {
   if (!d.roll(5)) { const x2 = { the: d.pick(PIECES) }; return d.pick([x2, D(0, x2), D(0, x2), D(1, x2), D(0, x2, x2), D(0, D(0, x2, D(1)))]); }
   const { roll, pick } = d, who = typeof x === 'object' && x.award ? { address: x.award } : null, any = () => (who && !roll(3) ? who : pick(PARTS));
@@ -140,7 +146,14 @@ const CHANGES = [
   (tx, d) => { const l = d.pick(theLocks(tx)); l.do = bend(l.do, d); },
   (tx, { pick }) => { tx.look = [pick([lock({ poster: pick(NAMES) }), { wallet: 'bob', ada: 100 }, { script: 'other', ada: 5 }])]; },
   (tx, d) => { shuffle(tx.spend, d); shuffle(tx.pay, d); },
-  (tx, { pick }) => { const p = pick(tx.pay); if (p) p[1] = { ...(typeof p[1] === 'object' ? p[1] : { ada: p[1] }), ...pick([{ datum: pick(PARTS) }, { datum: looksReal(pick(NAMES)) }, { script: true }]) }; },
+  (tx, { pick }) => { const p = pick(tx.pay); if (p) p[1] = { ...(typeof p[1] === 'object' ? p[1] : { ada: p[1] }), ...pick([{ datum: pick(PARTS) }, { datum: looksReal(pick(NAMES)) }, { script: true }, { datumHash: 0 }, { datumHash: pick(PARTS) }]) }; if (p?.[1].datum !== undefined && p[1].datumHash !== undefined) delete p[1].datum; },
+  // Somebody is paid with something attached, and the instruction says what it is.
+  (tx, { pick }) => {
+    const l = pick(theLocks(tx)), w = l.do?.award ?? pick(places(pick(NAMES))), part = pick(PARTS), hashed = pick([true, true, false]), it = hashed ? { hash: part } : part;
+    l.do = D(pick([0, 1, 1, 2, 2, 3]), { address: w }, ...pick([[it], [it], [it], [], [it, it]]));
+    const paid = [w, { ada: l.lock, ...(l.tokens && { tokens: l.tokens }), ...(hashed ? { datumHash: part } : { datum: part }) }], n = tx.pay.findIndex((p) => p[0] === w);
+    if (n >= 0 && pick([1, 1, 0])) tx.pay[n] = paid; else tx.pay.push(paid);
+  },
   (tx, { pick }) => { const x = pick(tx.spend); if ('lock' in x) { if (x.datum !== 'none') x.datum = 'hash'; } else x.datum = pick([pick(PARTS), looksReal(pick(NAMES)), looksReal(theLocks(tx)[0].poster ?? 'bob')]); },
   (tx, { pick, roll }) => { tx.spend.splice(roll(tx.spend.length + 1), 0, { [pick(['wallet', 'script', 'multisig'])]: pick(NAMES), ada: pick(AMOUNTS), datum: looksReal(pick([theLocks(tx)[0].poster ?? 'bob', ...NAMES])) }); },
   (tx, { pick }) => { tx.change = pick(places(pick(NAMES))); },
