@@ -61,6 +61,17 @@ for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, s = mesh(new T.CapsuleGeo
 // What they're racing for: a big ADA coin in the middle of it.
 { const face = paint(512, 512, (x, n) => { x.fillStyle = '#ffc94d'; x.fillRect(0, 0, n, n); x.strokeStyle = '#ffe9ae'; x.lineWidth = 18; x.beginPath(); x.arc(n / 2, n / 2, n * .43, 0, 7); x.stroke(); x.strokeStyle = '#0B1B4D'; adaSign(x, n / 2, n / 2, n * .24); });
   mesh(new T.CylinderGeometry(4.700, 4.700, 1, 72), solid('#d9931a', { metalness: .7, roughness: .3 }), { rx: Math.PI / 2, to: door, at: [0, 0, 2.200] }); mesh(new T.CircleGeometry(4.600, 72), new T.MeshBasicMaterial({ map: face, fog: false, toneMapped: false }), { to: door, at: [0, 0, 2.750] }); }
+// Challenge 3's eight contracts, set into the rim of the vault: a padlock until they open, then their number, then the face of whoever holds the crown.
+const seals = !three ? [] : Array.from({ length: 8 }, (_, i) => {
+  const a = Math.PI / 2 - (i + .5) / 8 * 6.2832, at = [Math.cos(a) * 11.7, Math.sin(a) * 11.7], t = paint(192, 192, () => {}), rim = far('#4d63c4', 1), face = new T.MeshBasicMaterial({ map: t, fog: false, toneMapped: false });
+  mesh(new T.CylinderGeometry(2.25, 2.25, .9, 40), rim, { rx: Math.PI / 2, to: door, at: [...at, 2] }); mesh(new T.CircleGeometry(1.95, 40), face, { to: door, at: [...at, 2.5] }); return { t, rim };
+});
+const sealed = (i, c, key) => {
+  const { t, rim } = seals[i], x = t.image.getContext('2d'), n = 192, crowned = c && pix[c]; if (seals[i].key === key) return; seals[i].key = key; rim.color.set(crowned ? SUN : key === 'open' ? '#ffffff' : '#4d63c4').multiplyScalar(crowned ? 1.7 : key === 'open' ? 1.5 : 1);
+  x.imageSmoothingEnabled = false; x.fillStyle = key === 'open' ? '#0052FF' : '#0B1B4D'; x.fillRect(0, 0, n, n); x.fillStyle = x.strokeStyle = key === 'open' ? '#fff' : '#b9c6ff';
+  if (crowned) x.drawImage(pix[c], 0, 0, n, n); else if (key === 'open') { x.font = '900 112px Unbounded'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i + 1, n / 2, n / 2 + 8); } else { x.lineWidth = 15; x.beginPath(); x.arc(n / 2, 84, 25, Math.PI, 0); x.stroke(); x.fillRect(n / 2 - 40, 84, 80, 60); }
+  t.needsUpdate = true;
+};
 // Streaks of air, so it feels fast
 const wind = (() => { const n = phone ? 70 : 130, m = new T.InstancedMesh(new T.BoxGeometry(.018, .018, 1), glow('#dfe9ff', .5, { transparent: true, opacity: .16 }), n), o = new T.Object3D(), at = Array.from({ length: n }, () => [rnd(1.2, 7.6) * (Math.random() < .5 ? -1 : 1), rnd(.3, 6), rnd(0, 70), rnd(.7, 1.5)]); m.frustumCulled = false; m.visible = !calm; S.add(m); return (rush) => { at.forEach(([x, y, z, k], i) => { o.position.set(x, y, ((z - gone0 * 1.8 * k) % 70 + 70) % 70 - 45); o.scale.set(1, 1, (1.2 + rush * 4) * k); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; }; })();
 // Hurdles. Everybody clears them, all day long. When somebody posts a contract, they're the judge's.
@@ -262,8 +273,8 @@ const happen3 = async (x, live) => {
 };
 /** The contracts open: the vault, a lot of light, and everybody starts level. */
 const drop = async (levels) => {
-  settle(R2.length, Date.now()); for (const p of people) { p.show = true; kit(p, levelOf(got[p.login] ?? 0), true); } document.body.classList.add('story'); label('Live'); status(''); when(new Date().toISOString()); shot = you ? behind(you) : (t) => [V(Math.sin(t * .3) * .8, 3.6, -14), V(0, 7, 40), 2.4]; say(null, 'Eight contracts', 'Here they come.'); sfx.roar(); hype = 1.2;
-  await over(2600, (k) => { spin1.rotation.z += k * .12; spin2.rotation.z -= k * .2; hype = Math.max(hype, .6 + k); }); banner('ALL OPEN', SUN); sfx.crown(); sfx.roar(); hype = 2; for (let i = 0; i < 6; i++) { burst(V(rnd(-5, 5), rnd(3, 8), 14 + i * 3), 34, [SUN, WHITE, SKY], 9, { up: .5 }); await wait(140); } for (const p of people) pose(p, 'cheer');
+  settle(R2.length, Date.now()); for (const p of people) { p.show = true; kit(p, levelOf(got[p.login] ?? 0), true); } document.body.classList.add('story'); label('Live'); status(''); when(new Date().toISOString()); shot = you ? behind(you) : (t) => [V(Math.sin(t * .3) * .8, 3.6, -14), V(0, 7, 40), 2.4]; say(null, 'Eight contracts', 'Here they come.'); holding8 = 0; eights(); sfx.roar(); hype = 1.2;
+  await over(2600, (k) => { spin1.rotation.z += k * .12; spin2.rotation.z -= k * .2; hype = Math.max(hype, .6 + k); }); banner('ALL OPEN', SUN); sfx.crown(); sfx.roar(); hype = 2; for (let i = 0; i < levels.length; i++) { holding8 = i + 1; eights(); sfx.dash(); burst(V(rnd(-5, 5), rnd(3, 8), 14 + i * 2.4), 30, [SUN, WHITE, SKY], 9, { up: .5 }); await wait(210); } holding8 = null; for (const p of people) pose(p, 'cheer');
   say(null, `All ${levels.length} are open`, 'Pick your favourite, and write it in any language.'); await wait(4600); for (const p of people) pose(p, 'run');
 };
 /** One move in Round 2. `live` gives it the full treatment, with the judge's hurdles. */
@@ -398,6 +409,17 @@ const spots = new Map(), line2 = () => {
   if (out) put(myName(), off, 'You', 'Not in yet', 'me out'); kept.forEach((r, i) => put(r.n, xs[i], r.n === me.login ? 'You' : nameOf(r.n), race2 ? `+${num(r.gap)}` : num(r.cost), r.n === me.login ? 'me' : '')); put(king.n, W - 30, king.n === me.login ? 'You' : nameOf(king.n), king.cost ? num(king.cost) : three ? 'Gets ready' : 'Robbed', 'king');
   for (const [n, d] of spots) if (!seen.has(n)) { d.remove(); spots.delete(n); }
 };
+/** The eight, on the vault and in the row at the top. `shown` holds some back while they're opening. */
+const LOCK = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="5" y="11" width="14" height="10" rx="2.500" fill="currentColor"/></svg>';
+let holding8 = null;
+const eights = (shown = holding8 ?? game.levels.length) => {
+  if (!three) return; const box = $('eight'); if (!box.children.length) for (let i = 0; i < 8; i++) box.append(document.createElement('i')); let held = 0;
+  [...box.children].forEach((el, i) => {
+    const l = i < shown ? game.levels[i] : null, c = l && game.crowns[l.id]?.login, key = !l ? 'shut' : c ? `${c} ${!!pix[c]}` : 'open'; if (c) held++; sealed(i, c, key); if (el.dataset.key === key) return; el.dataset.key = key; el.className = !l ? '' : c ? (c === me.login ? 'won mine' : 'won') : 'on';
+    if (c) { const f = document.createElement('img'), b = document.createElement('b'); f.alt = ''; f.src = (pix[c] ??= made(c)).toDataURL(); b.textContent = i + 1; el.replaceChildren(f, b); } else if (l) el.textContent = i + 1; else el.innerHTML = LOCK;
+  });
+  box.setAttribute('aria-label', !shown ? 'Eight contracts, locked for now. Show more info.' : `Eight contracts, ${held} with a crown. Show more info.`);
+};
 /** Who's in front, and the contract that put them there. */
 const leader = () => {
   const c = now2(), up = mineIsUp(), won = Date.now() > LASTS, robbed = waiting2(), el = $('lead'), a = robbed ? `${up ? 'You' : c.who} just robbed the crown` : `${up ? 'Your' : `${c.who}’s`} Cardano contract ${won ? 'won at' : 'leads at'} ₳${(c.cost / 1e6).toFixed(6)}`, b = robbed ? `No contract yet. ${up ? 'You have' : 'They have'} until ${clock12(c.fixBy)}. ` : '', key = a + b + c.url; if (el.dataset.key === key) return; el.dataset.key = key;
@@ -407,7 +429,7 @@ const leader = () => {
 /** The scoreboard: what it takes, how you're doing (or whoever you've tapped), and what happened last. */
 const card = () => {
   if (performance.now() - tallied > 15_000) { const was = got[champ()]; tally(); if (started && got[champ()] > was && holder) { number(`+${got[champ()] - was}`, holder.pos.clone().add(V(0, 3.4, 0))); sfx.crown(); kit(holder, levelOf(got[champ()])); } }
-  line2(); document.body.classList.toggle('notice', started && now - noticed < 5200);
+  line2(); eights(); document.body.classList.toggle('notice', started && now - noticed < 5200);
   leader(); const c = now2(), up = mineIsUp(), all = raceNow(), k = all.findIndex((r) => r.n === me.login), closed = Date.now() > ENDS, lastOne = all.at(-1);
   const race2 = chaseNow(), first = race2?.list.find((x) => x.n !== c.who), mine3 = race2?.list.find((x) => x.n === me.login);
   $('goal').textContent = Date.now() > LASTS ? `${up ? 'You' : c.who} won` : waiting2() ? 'Robbed!' : up ? 'You’re in front' : closed ? 'Last robberies' : mine3 ? `${num(mine3.gap)} to go` : `Cut it to ${num(Math.floor(c.cost * .99))}`;
@@ -420,7 +442,7 @@ const card = () => {
   { const o = raceNow(), k = o.findIndex((r) => r.n === key); tiles($('tiles'), [[k < 0 ? '–' : nth(k + 1), k < 0 ? 'not racing yet' : `of ${o.length}`], [num(t.crowns), t.crowns === 1 ? 'crown' : 'crowns'], t.robberies ? [num(t.robberies), t.robberies === 1 ? 'robbery' : 'robberies'] : [num(t.misses), t.misses === 1 ? 'other try' : 'other tries'], [`${num(t.hours)}h`, 'on the crown'], [t.best ? num(t.best) : '–', 'best']]); }
   const last = moves.slice(-1), day = goals.at(-1), you2 = (x) => (x === me.login ? 'You' : x), goal = (g, t) => (g ? `${you2(g.who)}, ${t(g)}` : `nobody yet, +${DAILY}`); $('feed').hidden = false;
   tiles($('feed'), [...(day && !day.done ? [['Today’s biggest jump', goal(day.jump, (g) => `−${num(g.by)}`)], ['Today’s best newcomer', goal(day.fresh, (g) => num(g.cost))]] : []), ...last.map((m) => [`${m.who === me.login ? 'You' : m.who} ${DID[m.kind] ?? ''}${m.cost && m.kind !== 'robbery' ? `, ${num(m.cost)}` : ''}`, brief(Date.now() - Date.parse(m.at))])]);
-  if (three) tiles($('feed'), [...game.levels.map((l) => { const e = game.crowns[l.id]; return [l.name, e ? `${you2(e.login)}, ${num(e.cost)}${e.lang ? ` in ${e.lang}` : ''}` : `beat ${num(l.par)}`]; }), ...clansOf(game, game.entries).slice(0, 3).map((x, i) => [`${nth(i + 1)} clan: ${x.name}`, num(x.total)]), ...(game.firsts.length ? [['Languages', game.firsts.map((f) => f.lang).join(', ')]] : [])]);
+  if (three) tiles($('feed'), [...game.levels.map((l) => { const e = game.crowns[l.id]; return [l.name, e ? `${you2(e.login)}, ${num(e.cost)}${e.lang ? ` in ${e.lang}` : ''}` : `beat ${num(l.par)}`]; }), ...clansOf(game, game.entries).slice(0, 3).map((x, i) => [`${nth(i + 1)} clan: ${x.name}`, num(x.total)]), ...(game.firsts.length ? [['Languages', game.firsts.length > 3 ? `${game.firsts.length} so far` : game.firsts.map((f) => f.lang).join(', ')]] : [])]);
   const ask = invited(); $('join').textContent = three ? 'Write one' : 'Make it cheaper'; { const mark = champ(), off = up || waiting2() || Date.now() > LASTS; $('rob').hidden = off; if (three) { $('rob').hidden = Date.now() > LASTS; $('rob').textContent = 'Clans'; } else $('rob').textContent = `Rob ${String(mark).length > 10 ? 'the leader' : mark}`; } $('ai').hidden = !ask;
   committed(); if (ask) { const since = moves.filter((m) => m.who === me.login && Date.parse(m.at) > ask.at).at(-1); $('ait').textContent = since ? `Your AI’s last move: ${DID[since.kind]}, ${brief(Date.now() - Date.parse(since.at))}` : me.login ? `Waiting for ${ask.ai} to post its first move` : `Waiting for ${ask.ai}. Sign in, so its moves count as yours`; $('ai').classList.toggle('in', !!since); }
 };
@@ -520,7 +542,7 @@ $('cgo').onclick = async () => { const t = `/clan ${$('cname').value.trim()}`; t
 $('rob').onclick = () => { if (three) { clanSheet(); return; } $('join').onclick(); how(true); $('hh').textContent = $('rob').textContent; };
 // "More info" opens the scoreboard. It stays how they left it.
 const INFO = 'gigsy-arena:info', info = (on) => { document.body.classList.toggle('more', on); $('info').setAttribute('aria-expanded', on); $('il').textContent = on ? 'Less info' : 'More info'; size(); delete line2.key; if (idle && started) card(); };
-$('again').onclick = () => $('skip').onclick(); $('info').onclick = () => { const on = !document.body.classList.contains('more'); info(on); try { localStorage.setItem(INFO, on ? '1' : ''); } catch { /* fine without */ } }; { let on = ''; try { on = localStorage.getItem(INFO); } catch { /* fine without */ } if (on) info(true); }
+$('eight').onclick = () => $('info').onclick(); $('again').onclick = () => $('skip').onclick(); $('info').onclick = () => { const on = !document.body.classList.contains('more'); info(on); try { localStorage.setItem(INFO, on ? '1' : ''); } catch { /* fine without */ } }; { let on = ''; try { on = localStorage.getItem(INFO); } catch { /* fine without */ } if (on) info(true); }
 const shut = () => { $('enter').hidden = true; $('join').focus({ preventScroll: true }); };
 $('join').onclick = () => { stay.more?.(20000); $('lf').src = (pix[myName()] ??= made(myName())).toDataURL(); $('lm').textContent = myName(); $('can').textContent = mineIsUp() ? 'Your AI rewrites your Cardano contract to cost even less, so it’s harder to pass.' : `Your AI rewrites ${champ()}’s Cardano smart contract so it costs less to run. You don’t need to know how.`; if (three) { $('enter').querySelector('#wai h2').textContent = 'Write it in anything'; $('can').textContent = game.levels.length ? 'Pick a language. Your AI writes the contract, tests it, and makes it cheaper. You don’t need to know how.' : 'Pick a language, and your AI gets it working on the warm-up, so you’re ready when the contracts open.'; $('swap').hidden = true; } $('wclan').hidden = true; ai = ai || 'claude'; invite(); how(false); $('enter').hidden = false; $('sheet').focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll('#ais button')) b.onclick = () => { ai = b.dataset.ai; invite(); };
