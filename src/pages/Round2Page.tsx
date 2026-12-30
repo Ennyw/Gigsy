@@ -4,7 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { SetByYou } from '../components/challenge/community';
 import { ArenaStage } from '../components/challenge/ArenaStage';
 import { Face, Panel, StartHere, TakeIt, useChallengePage } from '../components/challenge/parts';
-import { OWNER, REPO_URL, ROUND2 } from '../config/challenge';
+import { OWNER, REPO_URL, ROUND2, ROUND3 } from '../config/challenge';
 import { useCommunity } from '../utils/community';
 import { LAST, ada, cheaperBy, howLong, phaseAt, useRound2, type Phase } from '../utils/round2Board';
 
@@ -84,12 +84,12 @@ const Bar = ({ now, phase }: { now: number; phase: Phase }) => {
     const watch = new ResizeObserver(() => setTop(header.getBoundingClientRect().height)); watch.observe(header);
     return () => watch.disconnect();
   }, []);
-  const says = { soon: 'Round 2 starts in', open: 'Entries close in', attack: 'Last chance to rob it', over: 'Round 2 is over. Thank you for playing.' }[phase];
+  const teased = ROUND3.next && phase === 'open', says = teased ? 'Challenge 3 is coming' : { soon: 'Round 2 starts in', open: 'Entries close in', attack: 'Last chance to rob it', over: 'Round 2 is over. Thank you for playing.' }[phase];
   return (
     <Flex data-round position="sticky" top={`${top}px`} zIndex={20} bg="sun" color="navy" px={{ base: 4, md: 14 }} minH={{ base: '46px', md: '54px' }} align="center" gap={{ base: 3, md: 5 }}>
       <Text fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} whiteSpace="nowrap">{says}</Text>
-      {phase !== 'over' && <Text role="timer" title={`${day(to)}, your time`} fontFamily="heading" fontWeight={900} fontSize={{ base: 'md', md: 'xl' }} letterSpacing="-0.03em" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>{d ? `${d}d ` : ''}{two(Math.floor(s / 3600) % 24)}h {two(Math.floor(s / 60) % 60)}m {two(s % 60)}s</Text>}
-      <Link href={phase === 'over' ? '#board' : THREAD} isExternal={phase !== 'over'} ml="auto" color="navy" fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} textDecoration="underline" whiteSpace="nowrap" display={{ base: phase === 'over' ? 'block' : 'none', sm: 'block' }}>{phase === 'over' ? 'Results' : 'The thread'}</Link>
+      {phase !== 'over' && !teased && <Text role="timer" title={`${day(to)}, your time`} fontFamily="heading" fontWeight={900} fontSize={{ base: 'md', md: 'xl' }} letterSpacing="-0.03em" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>{d ? `${d}d ` : ''}{two(Math.floor(s / 3600) % 24)}h {two(Math.floor(s / 60) % 60)}m {two(s % 60)}s</Text>}
+      <Link href={teased ? '#next' : phase === 'over' ? '#board' : THREAD} isExternal={!teased && phase !== 'over'} ml="auto" color="navy" fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} textDecoration="underline" whiteSpace="nowrap" display={{ base: teased || phase === 'over' ? 'block' : 'none', sm: 'block' }}>{teased ? 'What’s next' : phase === 'over' ? 'Results' : 'The thread'}</Link>
     </Flex>
   );
 };
@@ -148,9 +148,20 @@ const Round2Page = () => {
       <Bar now={now} phase={phase} />
       <ArenaStage board={board} phase={phase} now={now} />
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 10, md: 16 }} pb={{ base: 14, md: 24 }}>
+        {ROUND3.next && phase === 'open' && (
+          <Box as="section" id="next" scrollMarginTop="190px" bg="#0052FF" color="white" borderRadius="2xl" overflow="hidden" mb={{ base: 14, md: 24 }} display="grid" gridTemplateColumns={{ base: '1fr', lg: '1.15fr 1fr' }}>
+            <Box p={{ base: 6, md: 12 }}>
+              <Text fontWeight={700} fontSize={{ base: 'md', md: 'xl' }}>Challenge 3 is coming</Text>
+              <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} lineHeight="1" mt={3}>Write it in<Box as="span" display="block" color="sun">anything.</Box></Heading>
+              <Text mt={{ base: 5, md: 7 }} fontSize={{ base: 'lg', md: 'xl' }} lineHeight="1.45" maxW="38ch">Eight new Cardano smart contracts, all at once. Write them in any language, start a clan if you like, and the cheapest wins.</Text>
+              <Text mt={4} lineHeight="1.5" maxW="46ch">You’ve made this one so cheap that it’s almost impossible to beat. So Round 2 will finish early, as soon as Challenge 3 opens. If you’ve got an entry in progress, post it soon.</Text>
+            </Box>
+            <Box as="img" src="/film/next.jpg" alt="" w="100%" h="100%" minH={{ base: '240px', lg: '0' }} objectFit="cover" />
+          </Box>
+        )}
         <Box as="section" color="white" mb={{ base: 14, md: 24 }}>
           <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={4}>How to play</Heading>
-          <Text fontSize={{ base: 'lg', md: '2xl' }} lineHeight="1.4" maxW="44ch" mb={{ base: 6, md: 9 }}>It’s a race to the cheapest safe contract by Monday. Find a hole in the leader’s, and you steal the crown.</Text>
+          <Text fontSize={{ base: 'lg', md: '2xl' }} lineHeight="1.4" maxW="44ch" mb={{ base: 6, md: 9 }}>It’s a race to the cheapest safe contract. Find a hole in the leader’s, and you steal the crown.</Text>
           <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={{ base: 4, md: 6 }}>
             {STEPS.map((s) => (
               <Box as="li" key={s.title}><Flex as="a" href={s.href} direction="column" h="100%" bg={s.bg} color="navy" borderRadius="2xl" overflow="hidden" transition="transform .35s cubic-bezier(.2,.9,.3,1.3)" _hover={{ transform: 'translateY(-6px)', textDecoration: 'none' }}>

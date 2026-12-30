@@ -380,7 +380,7 @@ const haunt = () => {
 /** How close second place is. They can be cheaper and still behind, because the lead has to be beaten by 1%. */
 const rival = (r, c) => (r.cost < c.cost && !three ? `${num(r.cost - Math.floor(c.cost * .99))} short of taking it` : `${num(r.cost - c.cost)} behind`);
 /** How long until it's over. Entries close first, then there's a day of robberies. */
-const finish = () => { const t = Date.now(), ends = ENDS, d3 = three && nextDrop(t); if (d3) return `All eight open in ${clockOf(d3 - t)}`; return t < ends ? `Finish line in ${clockOf(ends - t)}` : t < LASTS ? `Entries closed. Robberies for ${clockOf(LASTS - t)}` : 'It’s over'; };
+const finish = () => { const t = Date.now(), ends = ENDS, d3 = three && nextDrop(t); if (d3) return `All eight open in ${clockOf(d3 - t)}`; if (ROUND3.next && !three && t < ends) return 'Challenge 3 is coming'; return t < ends ? `Finish line in ${clockOf(ends - t)}` : t < LASTS ? `Entries closed. Robberies for ${clockOf(LASTS - t)}` : 'It’s over'; };
 /** The whole race on one line: everybody by how far they have to go, the post they have to reach, and whoever leads past it. */
 const spots = new Map(), line2 = () => {
   const all = raceNow(), box = $('vs'), W = box.clientWidth; $('fin').textContent = finish(); if (!all.length || !W) return;
