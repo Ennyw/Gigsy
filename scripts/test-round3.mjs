@@ -11,6 +11,7 @@ const { LEVELS, OURS, PAR, WARMUP, judge, randomly, rob } = await import('./roun
 
 const N = Number(process.env.RANDOM_CASES ?? 6000), ok = (t) => console.log(`ok ${t}`), program = load(ours);
 { let n = 0, opens = 0; for (const { tx, t } of randomly(WARMUP, 'test')) { if (n++ >= N) break; const should = rules(WARMUP, t); if (should) opens++; assert.equal(!!run(program, t), should, JSON.stringify(tx)); } assert.ok(opens > N * .2 && opens < N * .95, `${opens} of ${N} open`); ok(`the warm-up agrees with its rules ${N} times, and opens ${opens}`); }
+{ const { findHex } = await import('./round2/words.mjs'), small = `582d${'0a'.repeat(45)}`; assert.equal(findHex(`/cheaper 1 in UPLC\n${small}\n\nwords`), small); ok('even a tiny contract is found in a post'); }
 // A contract that says yes to anything that looks like a scored transaction has to be caught.
 { const { make } = await import('./round3/levels.mjs'), coins = (t) => t.ins.map((i) => `${i.address.id} ${i.value.get('')} ${i.datum}`).sort().join(); let n = 0; const caught = WARMUP.score.map(() => 0), looks = WARMUP.score.map((tx) => coins(make(tx)));
   for (const { t } of randomly(WARMUP, 'examples')) { if (n++ >= 20_000) break; const k = looks.indexOf(coins(t)); if (k >= 0 && !rules(WARMUP, t)) caught[k]++; } assert.ok(caught.every((c) => c > 40), `caught ${caught}`); ok(`a contract that only knows the scored transactions is caught ${Math.min(...caught)} times`); }

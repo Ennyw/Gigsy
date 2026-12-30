@@ -4,7 +4,7 @@ export const ada = (lovelace) => `${(lovelace / 1e6).toFixed(4)} ₳`;
 
 /** The compiled contract in some text: the longest run of hex, or null. */
 export const findHex = (text) => {
-  const runs = String(text).replace(/([0-9a-f])\r?\n(?=[0-9a-f])/gi, '$1').match(/[0-9a-f]{100,}/gi);
+  const runs = String(text).replace(/([0-9a-f])\r?\n(?=[0-9a-f])/gi, '$1').match(/[0-9a-f]{60,}/gi);
   return runs ? runs.sort((a, b) => b.length - a.length)[0].toLowerCase() : null;
 };
 
