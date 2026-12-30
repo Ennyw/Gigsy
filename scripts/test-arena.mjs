@@ -46,4 +46,9 @@ ok('all of Round 1 is accounted for', Object.values(held1).reduce((a, b) => a + 
   ok('the day’s goals', d.length === 2 && first.done && first.jump.who === 'ann' && first.jump.by === 500 && first.fresh.who === 'bob' && !today.done && today.jump.who === 'cat' && today.jump.by === 500 && today.fresh.cost === 12500, d);
   const p = dailyPoints(d); ok('they pay out when the day is over', p.ann === 3 && p.bob === 3 && !p.cat, p); ok('a quiet day still has its goals', dailies(list, T + 24 * 3600e3, T + 5 * 24 * 3600e3).at(-1).jump === null);
 }
+{
+  const { mineOnly } = await import('../arena/commits.js'), c = (sha, owner, by, message, at) => ({ sha, html_url: `https://github.com/${owner}/thing/commit/${sha}`, author: by && { login: by }, commit: { message, committer: { date: at } } });
+  const l = mineOnly('Ann', [c('1', 'ann', 'Ann', 'older', '2026-12-29T10:00:00Z'), c('2', 'mallory', 'Ann', 'made up in her name', '2026-12-29T12:00:00Z'), c('3', 'Ann', 'bob', 'somebody else’s', '2026-12-29T12:00:00Z'), c('4', 'ann', 'ann', 'newest\n\nand the rest', '2026-12-29T11:00:00Z'), c('4', 'ann', 'ann', 'newest', '2026-12-29T11:00:00Z'), c('5', 'ann', null, 'nobody', '2026-12-29T11:00:00Z'), {}, null]);
+  ok('only your own commits, in your own repos', l.map((x) => x.sha).join() === '4,1' && l[0].text === 'newest' && l[0].repo === 'thing', l); ok('no commits, no trouble', mineOnly('ann', null).length === 0 && mineOnly('ann', {}).length === 0);
+}
 process.exit(failed ? 1 : 0);
