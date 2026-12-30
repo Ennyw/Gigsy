@@ -11,6 +11,9 @@ const { LEVELS, OURS, PAR, WARMUP, judge, randomly, rob } = await import('./roun
 
 const N = Number(process.env.RANDOM_CASES ?? 6000), ok = (t) => console.log(`ok ${t}`), program = load(ours);
 { let n = 0, opens = 0; for (const { tx, t } of randomly(WARMUP, 'test')) { if (n++ >= N) break; const should = rules(WARMUP, t); if (should) opens++; assert.equal(!!run(program, t), should, JSON.stringify(tx)); } assert.ok(opens > N * .2 && opens < N * .95, `${opens} of ${N} open`); ok(`the warm-up agrees with its rules ${N} times, and opens ${opens}`); }
+// A contract that says yes to anything that looks like a scored transaction has to be caught.
+{ const { make } = await import('./round3/levels.mjs'), coins = (t) => t.ins.map((i) => `${i.address.id} ${i.value.get('')} ${i.datum}`).sort().join(); let n = 0; const caught = WARMUP.score.map(() => 0), looks = WARMUP.score.map((tx) => coins(make(tx)));
+  for (const { t } of randomly(WARMUP, 'examples')) { if (n++ >= 20_000) break; const k = looks.indexOf(coins(t)); if (k >= 0 && !rules(WARMUP, t)) caught[k]++; } assert.ok(caught.every((c) => c > 40), `caught ${caught}`); ok(`a contract that only knows the scored transactions is caught ${Math.min(...caught)} times`); }
 const made = JSON.parse(fs.readFileSync(new URL('./round3/languages.json', import.meta.url), 'utf8'));
 for (const [language, hex] of Object.entries(made)) { const v = judge('warm-up', hex, [], N); assert.ok(v.ok, `${language}: ${v.why}`); ok(`the warm-up in ${language} costs ${v.cost}, and ours ${v.par}`); }
 { const open = JSON.parse(fs.readFileSync(new URL('../bounty/round-2/plutus.json', import.meta.url), 'utf8')).validators.find((v) => v.title === 'escrow.escrow.else').compiledCode; assert.ok(!judge('warm-up', open, [], 500).ok); assert.deepEqual(rob('warm-up', ours, { spend: [{ lock: 100, datum: 7, do: 8 }] }), { broke: false, opened: false, should: false }); ok('something else doesn\'t pass'); }

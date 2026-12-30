@@ -49,8 +49,9 @@ const CHANGES = [
 export function* randomly(level, seed) {
   const d = { ...dice(`${level.id} ${seed}`), level };
   for (;;) {
-    const tx = structuredClone({ pay: [], signed: [], ...level.good(d) }); tx.spend.splice(d.roll(2), 0, { wallet: d.pick(NAMES), ada: 300 });
-    for (let n = d.pick([0, 1, 1, 1, 2, 2, 3, 4]); n > 0; n--) d.pick(CHANGES)(tx, d);
+    // A quarter of them start as one of the scored transactions, so a contract can't just say yes to anything that looks like one.
+    const scored = !d.roll(4), tx = structuredClone({ pay: [], signed: [], ...(scored ? d.pick(level.score) : level.good(d)) }); if (!scored) tx.spend.splice(d.roll(2), 0, { wallet: d.pick(NAMES), ada: 300 });
+    for (let n = d.pick([scored ? 1 : 0, 1, 1, 1, 2, 2, 3, 4]); n > 0; n--) d.pick(CHANGES)(tx, d);
     let t; try { t = make(tx); } catch (e) { if (!(e instanceof Impossible)) throw e; continue; }
     if (sensible(level, t)) yield { tx, t };
   }
