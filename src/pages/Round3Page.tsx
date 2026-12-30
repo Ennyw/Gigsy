@@ -75,7 +75,7 @@ const Table = ({ title, bg, empty, rows, people }: { title: string; bg: string; 
             {people && <Face login={r.name} size={i ? 34 : 52} />}
             <Box flex="1" minW={0}>
               {people ? <Link href={`https://github.com/${r.name}`} isExternal color="inherit" fontWeight={700} noOfLines={1}>{r.name}</Link> : <Text fontWeight={700} noOfLines={1}>{r.name}</Text>}
-              <Text fontSize="sm">{people ? people[r.name.toLowerCase()] ?? `${r.done} finished` : `${r.members} ${r.members === 1 ? 'member' : 'members'}`}</Text>
+              <Text fontSize="sm">{people ? <>{people[r.name.toLowerCase()] ?? `${r.done} finished`}, <Link href={`/win/${r.name}`} color="navy" textDecoration="underline">show it off</Link></> : `${r.members} ${r.members === 1 ? 'member' : 'members'}`}</Text>
             </Box>
             <Text fontFamily="heading" fontWeight={900} fontSize={i ? 'md' : { base: '2xl', md: '3xl' }} letterSpacing="-0.04em" whiteSpace="nowrap">{num(r.total)}</Text>
           </Flex>
@@ -122,7 +122,7 @@ const Round3Page = () => {
               return l ? (
                 <Flex key={i} direction="column" bg={TINTS[i % 4]} color="navy" borderRadius="2xl" p={{ base: 4, md: 6 }} minH="250px">
                   <Heading as="h3" color="navy" fontSize={{ base: 'lg', md: '2xl' }}>{l.name}</Heading><Text mt={2} lineHeight="1.45">{l.does}</Text>
-                  <Flex mt="auto" pt={5} align="center" gap={3}>{c ? <><Face login={c.login} size={38} /><Box minW={0}><Link href={c.url} isExternal color="navy" fontWeight={700} noOfLines={1}>{c.login}</Link><Text fontSize="sm">{num(c.cost)}{c.lang ? ` in ${c.lang}` : ''}</Text></Box></> : <Text fontWeight={700}>No crown yet. Beat {num(l.par)}</Text>}</Flex>
+                  <Flex mt="auto" pt={5} align="center" gap={3}>{c ? <><Face login={c.login} size={38} /><Box minW={0}><Link href={c.url} isExternal color="navy" fontWeight={700} noOfLines={1}>{c.login}</Link><Text fontSize="sm">{num(c.cost)}{c.lang ? ` in ${c.lang}` : ''}</Text><Link href={`/win/${c.login}/${l.id}`} color="navy" fontSize="sm" fontWeight={700} textDecoration="underline" display="inline-block" py={1}>Show it off</Link></Box></> : <Text fontWeight={700}>No crown yet. Beat {num(l.par)}</Text>}</Flex>
                 </Flex>
               ) : (
                 <Flex key={i} direction="column" bg="#14286A" borderRadius="2xl" p={{ base: 4, md: 6 }} minH={{ base: '150px', md: '250px' }}>

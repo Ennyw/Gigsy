@@ -9,6 +9,8 @@ import { clans, isOpen, join, phase, players, same, scored, table } from './game
 import { PAR } from './judge.mjs';
 import { COUNT, LEVELS } from './levels.mjs';
 import { BUG, CLAN, ENTER, clanName, language, which } from './words.mjs';
+
+const SITE = 'https://gigsy-demo.vercel.app';
 const { ROUND3 } = await import('../../src/config/challenge.ts');
 
 // Only there to stop spam.
@@ -56,7 +58,7 @@ export const answer = async (s, c, { judge, tryOn, contractOf, round, par }) => 
     if (!r.better) return say(`${cost}, but your best is already ${num(r.before)}, so nothing changes.${flag}`, more);
     const place = `You're number ${me + 1} in the race, at ${num(now[me].total)}${was && me + 1 < was ? `, up from ${was}` : ''}.`, tell = ahead.filter((e) => !same(e.login, r.from) || r.crowned).slice(0, 3).map((e) => `@${e.login} (by ${num(e.cost - v.cost)})`);
     const source = /https?:\/\//.test(body) || body.replace(/[0-9a-f]{60,}/gi, '').replace(/\s+/g, ' ').length > 250 ? '' : '\n\nWould you share the source too, so others can learn from it?', saved = v.cost < par[level.id] ? `, ${((1 - v.cost / par[level.id]) * 100).toFixed(1)}% less than ours` : `. Ours costs ${num(par[level.id])}, so it still counts at that until yours is cheaper`;
-    return { body: `${r.crowned ? '# New crown\n\n' : ''}${who}, ${cost}${saved}. ${r.crowned ? `${level.name} is yours${r.from ? `, taken from ${r.from}` : ''}. ` : ''}${place}${flag}${tell.length ? `\n\nJust passed: ${tell.join(', ')}. Your move.` : ''}${source}`, ...more };
+    return { body: `${r.crowned ? '# New crown\n\n' : ''}${who}, ${cost}${saved}. ${r.crowned ? `${level.name} is yours${r.from ? `, taken from ${r.from}` : ''}. ` : ''}${place}${flag}${tell.length ? `\n\nJust passed: ${tell.join(', ')}. Your move.` : ''}${v.cost < par[level.id] ? `\n\n**[Show it off](${SITE}/win/${login}/${level.id})**, with a picture for X.` : ''}${source}`, ...more };
   }
 
   // Somebody has found a contract that the judge shouldn't have passed.
