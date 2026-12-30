@@ -48,6 +48,9 @@
     "cheaper": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/round2/try.mjs cheaper",
     "break": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/round2/try.mjs break",
     "test:round2": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-round2.mjs",
+    "any": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/round3/try.mjs",
+    "test:round3": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-round3.mjs",
+    "test:arena-3": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-arena-3.mjs",
     "test:arena": "node scripts/test-arena-players.mjs && node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-arena.mjs",
     "test:community": "node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-community-bot.mjs",
     "test:escrow": "node --import ./scripts/ts-hooks.mjs scripts/test-escrow.mjs",
@@ -86,6 +89,7 @@
     "stream-browserify": "^3.0.0",
     "stream-http": "^3.2.0",
     "three": "0.170.0",
+    "tlock-js": "^0.9.0",
     "url": "^0.11.4"
   }
 }

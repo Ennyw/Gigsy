@@ -18,16 +18,16 @@ export const runners = ({ mesh, M, glow, paint, gold, phone, S }) => {
   const gloss = (c, o = {}) => (phone ? new T.MeshStandardMaterial({ color: c, roughness: .22, metalness: .15, ...o }) : new T.MeshPhysicalMaterial({ color: c, roughness: .32, metalness: .1, clearcoat: 1, clearcoatRoughness: .05, ...o }));
   const kits = {}, faces = {}, rubberM = M('#eef1f7', { roughness: .7 }), dark = suit(BLACK), carbon = gloss('#171b26', { metalness: .5 });
   /** The front and back of a racing vest, with their name on it. */
-  const vest = (login, a, b) => paint(1024, 512, (x, w, h) => {
+  const vest = (name, a, b, lang) => paint(1024, 512, (x, w, h) => {
     x.fillStyle = a; x.fillRect(0, 0, w, h); x.fillStyle = BLACK; for (const u of [.25, .75]) x.fillRect(w * u - 58, 0, 116, h); x.fillStyle = b; for (const u of [.25, .75]) for (const s of [-1, 1]) x.fillRect(w * u + s * 58 - 6, 0, 12, h); x.fillStyle = 'rgba(0,0,0,.16)'; for (let j = 0; j < h; j += 4) x.fillRect(0, j, w, 1);
-    const ink = new T.Color(a).getHSL({}).l > .62 ? '#10131c' : '#ffffff', name = login.replace(/^~.*/, ''); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 62px ${FONT}`; x.fillText(name, w / 2, h * .33, 330); x.font = `900 190px ${FONT}`; x.fillText('₳', w / 2, h * .6);
+    const ink = new T.Color(a).getHSL({}).l > .62 ? '#10131c' : '#ffffff'; x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 62px ${FONT}`; x.fillText(name, w / 2, h * .33, 330); x.font = `900 ${lang ? 118 : 190}px ${FONT}`; x.fillText(lang || '₳', w / 2, h * (lang ? .54 : .6), 340);
     for (const u of [0, w]) { x.font = `900 120px ${FONT}`; x.fillText('₳', u, h * .4); }
   });
   /** Their picture, with soft corners. Small pixel faces stay crisp. */
   const face = (pic) => { const t = paint(512, 512, (x, n) => { x.beginPath(); x.roundRect(6, 6, n - 12, n - 12, 150); x.clip(); x.imageSmoothingEnabled = pic.width > 40; x.imageSmoothingQuality = 'high'; x.drawImage(pic, 0, 0, n, n); const g = x.createRadialGradient(n / 2, n / 2, n * .34, n / 2, n / 2, n * .7); g.addColorStop(0, 'rgba(5,8,20,0)'); g.addColorStop(1, 'rgba(5,8,20,.7)'); x.fillStyle = g; x.fillRect(0, 0, n, n); x.strokeStyle = 'rgba(8,10,20,.9)'; x.lineWidth = 16; x.beginPath(); x.roundRect(6, 6, n - 12, n - 12, 150); x.stroke(); }); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t; };
-  return (login, [a, b], pic) => {
-    kits[login] ??= vest(login, a, b); if (faces[login]?.pic !== pic) faces[login] = { pic, map: face(pic) }; const map = faces[login].map;
-    const g = new T.Group(), rig = new T.Group(), k = { cast: true, get: true }, top = suit('#ffffff', { map: kits[login] }), ca = suit(a), cb = gloss(b), helm = gloss(a); g.add(rig); rig.position.y = 1;
+  return (login, [a, b], pic, name = login, lang = '') => {
+    const look = [login, a, lang].join(); kits[look] ??= vest(name.startsWith('~') ? '' : name, a, b, lang); if (faces[login]?.pic !== pic) faces[login] = { pic, map: face(pic) }; const map = faces[login].map;
+    const g = new T.Group(), rig = new T.Group(), k = { cast: true, get: true }, top = suit('#ffffff', { map: kits[look] }), ca = suit(a), cb = gloss(b), helm = gloss(a); g.add(rig); rig.position.y = 1;
     const hips = new T.Group(); hips.position.y = .1; rig.add(hips); const body = new T.Group(); hips.add(body); mesh(torsoG, top, { ...k, to: body }); mesh(new T.TorusGeometry(.262, .022, 8, 40), cb, { to: body, rx: Math.PI / 2, at: [0, .06, 0] }).scale.set(1.06, .74, 1);
     const head = new T.Group(); head.position.y = .7; head.scale.setScalar(.84); body.add(head); mesh(new T.CylinderGeometry(.1, .12, .16, 16), dark, { ...k, to: head, at: [0, .02, 0] }); mesh(shell, helm, { ...k, to: head, at: [0, .43, 0] });
     const hm = mesh(visor, phone ? new T.MeshStandardMaterial({ map, transparent: true, roughness: .3, emissive: '#fff', emissiveMap: map, emissiveIntensity: .6 }) : new T.MeshPhysicalMaterial({ map, transparent: true, roughness: .4, clearcoat: 1, clearcoatRoughness: .04, emissive: '#fff', emissiveMap: map, emissiveIntensity: .6 }), { to: head, at: [0, .43, 0] });

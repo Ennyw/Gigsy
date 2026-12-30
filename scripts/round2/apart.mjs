@@ -2,9 +2,9 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ask = (question, limit) => new Promise((done) => {
-  const p = spawn(process.execPath, ['--no-warnings', fileURLToPath(new URL('./child.mjs', import.meta.url))], {
-    env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot }, stdio: ['pipe', 'pipe', 'ignore'],
+export const ask = (question, limit, child = './child.mjs') => new Promise((done) => {
+  const p = spawn(process.execPath, ['--no-warnings', fileURLToPath(new URL(child, import.meta.url))], {
+    env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, ...(process.env.ROUND3_DRAFTS && { ROUND3_DRAFTS: process.env.ROUND3_DRAFTS }) }, stdio: ['pipe', 'pipe', 'ignore'],
   });
   let out = '', late = false;
   const timer = setTimeout(() => { late = true; p.kill('SIGKILL'); }, limit);

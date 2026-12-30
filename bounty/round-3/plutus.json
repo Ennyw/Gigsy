@@ -1,0 +1,45 @@
+{
+  "preamble": {
+    "title": "gigsy/round-3",
+    "description": "The warm-up for Challenge 3",
+    "version": "3.0.0",
+    "plutusVersion": "v3",
+    "compiler": {
+      "name": "Aiken",
+      "version": "v1.1.24+bacbeb3"
+    },
+    "license": "MIT"
+  },
+  "validators": [
+    {
+      "title": "warm_up.echo.spend",
+      "datum": {
+        "title": "datum",
+        "schema": {
+          "$ref": "#/definitions/Int"
+        }
+      },
+      "redeemer": {
+        "title": "number",
+        "schema": {
+          "$ref": "#/definitions/Int"
+        }
+      },
+      "compiledCode": "587601010029800aba2aba1aab9eaab9dab9a4888896600264646644b30013370e900118031baa00289919912cc004cdc3a400060126ea8006266e1cdd698058031bad300b300a3754003164020601200260126014002600e6ea800a2c8028c018c01c004c018008c018004c00cdd5003452689b2b200201",
+      "hash": "a477536ae753046a0b7482f2b53ac90e12cde6a741c2a17bfcd079b2"
+    },
+    {
+      "title": "warm_up.echo.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "compiledCode": "587601010029800aba2aba1aab9eaab9dab9a4888896600264646644b30013370e900118031baa00289919912cc004cdc3a400060126ea8006266e1cdd698058031bad300b300a3754003164020601200260126014002600e6ea800a2c8028c018c01c004c018008c018004c00cdd5003452689b2b200201",
+      "hash": "a477536ae753046a0b7482f2b53ac90e12cde6a741c2a17bfcd079b2"
+    }
+  ],
+  "definitions": {
+    "Int": {
+      "dataType": "integer"
+    }
+  }
+}

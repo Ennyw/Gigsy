@@ -64,13 +64,13 @@ jobs:
       - name: Connecting GitHub (database rules)
         run: npm install --no-save @electric-sql/pglite@0.3 && node scripts/test-github-login.mjs
       - name: The arena (whose bricks are whose, and the same judge)
-        run: npm run test:arena
+        run: npm run test:arena && npm run test:arena-3
       - name: Wins on a profile
         run: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/test-wins.mjs
       - name: People's own challenges
         run: npm run test:community
       - name: Round 2, contract, judge, crown and bot
-        run: npm run test:round2
+        run: npm run test:round2 && npm run test:round3
       - name: Wallet sign-in signature checks
         run: node --test scripts/test-cip8.mjs
       - name: Production build

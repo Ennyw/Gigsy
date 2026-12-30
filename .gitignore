@@ -70,3 +70,6 @@ design/
 /my-entry.txt
 /my-break*.json
 /my-robbery.txt
+
+# Contracts that have opened, for Challenge 3
+/.round3/

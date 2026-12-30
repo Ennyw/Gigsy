@@ -15,6 +15,20 @@ export const ROUND2 = {
   today: 25818,
 };
 
+/**
+ * "Write it in anything." Challenge 3: a new small contract every evening, in any language, and the cheapest
+ * holds its crown. Clans are optional. `thread` is its GitHub issue. At 0, nothing links to it and its bot does nothing.
+ */
+export const ROUND3 = {
+  n: 3,
+  thread: Number(process.env.REACT_APP_ROUND3_THREAD ?? 0),
+  /** Whether the site and the race have changed over to it. The thread can open before that. */
+  on: Boolean(process.env.REACT_APP_ROUND3_THREAD),
+  /** When the first contract opens. There's another every 24 hours. */
+  opens: '2026-12-30T18:00:00Z',
+  ends: '2027-01-09T20:00:00Z',
+};
+
 /** Whose challenges these are. Their entries count, and are marked as ours. */
 export const OWNER = 'Ennyw';
 export const REPO_URL = 'https://github.com/Ennyw/Gigsy';
