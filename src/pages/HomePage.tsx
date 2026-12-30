@@ -341,8 +341,8 @@ const HomePage = () => {
       <Container id="escrow" maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 12, md: 16 }} scrollMarginTop="120px">
         <Heading as="h2" fontSize={{ base: '3xl', md: '5xl' }} mb={4}>How escrow works</Heading>
         <Text fontSize="lg" color="muted" maxW="56ch" mb={10}>
-          A small Plutus V3 script holds each reward and checks every payout itself. It hasn't been audited, and people are
-          invited to break it, so it only holds test ADA.
+          A small Plutus V3 script holds each reward and checks every payout itself. It hasn't been audited, and people have
+          been invited to break it, so it only holds test ADA.
         </Text>
         <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={6}>
           {STEPS.map((step, i) => (
@@ -354,8 +354,8 @@ const HomePage = () => {
           ))}
         </SimpleGrid>
         <Flex mt={10} gap={4} align="center" flexWrap="wrap">
-          <Button as={RouterLink} to="/challenges" size="lg">Try to rob it</Button>
-          <Text color="muted">Two people broke the first version. There's a better one now. Can you find a hole in it?</Text>
+          <Button as={RouterLink} to="/round-2" size="lg">See how it held up</Button>
+          <Text color="muted">Two people broke the first version. Then we asked everybody to find a hole in the new one, or make it cheaper.</Text>
         </Flex>
       </Container>
 
