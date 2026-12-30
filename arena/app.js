@@ -20,6 +20,7 @@ import ROUND2_END from './round-2.json';
 
 // Challenge 3 takes over the race once it has a thread.
 const three = ROUND3.on, ENDS = Date.parse(three ? ROUND3.ends : ROUND2.ends);
+document.body.classList.toggle('three', three);
 let game = { ...EMPTY, entries: [], start: 0 };
 const readRound = three ? (now) => readGame3(now).then((g) => ({ reigns: g.reigns, field: g.field, game: g })) : readRound2, readMoves = three ? (now) => readGame3(now).then((g) => g.moves) : readMoves2;
 // What people did before this one still counts towards their level.
@@ -393,7 +394,20 @@ const rival = (r, c) => (r.cost < c.cost && !three ? `${num(r.cost - Math.floor(
 /** How long until it's over. Entries close first, then there's a day of robberies. */
 const finish = () => { const t = Date.now(), ends = ENDS, d3 = three && nextDrop(t); if (d3) return `All eight open in ${clockOf(d3 - t)}`; return t < ends ? `Finish line in ${clockOf(ends - t)}` : t < LASTS ? `Entries closed. Robberies for ${clockOf(LASTS - t)}` : 'It’s over'; };
 /** The whole race on one line: everybody by how far they have to go, the post they have to reach, and whoever leads past it. */
+// Challenge 3's is a plain leaderboard: the first few, and always you.
+const ranks = () => {
+  $('fin').textContent = finish(); const box = $('ranks'), all = raceNow().filter((r) => r.n !== PACER), W = box.clientWidth; if (!W) return;
+  const held = {}; for (const e of Object.values(game.crowns)) if (e) held[e.login] = (held[e.login] ?? 0) + 1;
+  const fits = Math.max(3, Math.min(6, Math.floor(W / 72))), self = all.findIndex((r) => r.n === me.login), list = all.slice(0, fits).map((r, i) => ({ ...r, i })); if (self >= fits) list[fits - 1] = { ...all[self], i: self }; else if (self < 0) { if (list.length === fits) list.pop(); list.push({ n: myName(), i: -1 }); }
+  const key = JSON.stringify([list.map((r) => [r.n, r.cost, held[r.n], !!pix[r.n]]), me.login]); if (ranks.key === key) return; ranks.key = key;
+  box.replaceChildren(...list.map((r) => {
+    const d = document.createElement('li'), f = document.createElement('i'), p = document.createElement('img'), k = document.createElement('u'), n = document.createElement('b'), t = document.createElement('span'), h = document.createElement('em'), c = held[r.n] ?? 0, out = r.i < 0;
+    d.className = `${r.i === 0 ? 'top' : ''} ${out || r.n === me.login ? 'me' : ''} ${out ? 'out' : ''}`; p.alt = ''; p.src = (pix[r.n] ??= made(r.n)).toDataURL(); f.append(p); if (!out) { k.textContent = r.i + 1; f.append(k); }
+    n.textContent = out || r.n === me.login ? 'You' : nameOf(r.n); t.textContent = out ? 'Not in yet' : num(r.cost); h.textContent = out ? '' : `${c} crown${c === 1 ? '' : 's'}`; d.append(f, n, t, h); return d;
+  }));
+};
 const spots = new Map(), line2 = () => {
+  if (three) { ranks(); return; }
   const all = raceNow(), box = $('vs'), W = box.clientWidth; $('fin').textContent = finish(); if (!all.length || !W) return;
   const king = all[0], race2 = chaseNow(), base = race2?.need ?? (king.cost || (all[1]?.cost ?? 0)), key = [...all.map((r) => r.n + r.cost), base, me.login, W].join(); if (line2.key === key) return; line2.key = key;
   const STEP = 54, post = W - 72, room = post - 36, off = 30, rest = all.slice(1).map((r) => ({ ...r, gap: Math.max(0, r.cost - base) })).sort((a, b) => a.gap - b.gap), self = rest.findIndex((r) => r.n === me.login), out = self < 0 && king.n !== me.login;
@@ -423,7 +437,7 @@ const eights = (shown = holding8 ?? game.levels.length) => {
 /** Who's in front, and the contract that put them there. */
 const leader = () => {
   const c = now2(), up = mineIsUp(), won = Date.now() > LASTS, robbed = waiting2(), el = $('lead'), a = robbed ? `${up ? 'You' : c.who} just robbed the crown` : `${up ? 'Your' : `${c.who}’s`} Cardano contract ${won ? 'won at' : 'leads at'} ₳${(c.cost / 1e6).toFixed(6)}`, b = robbed ? `No contract yet. ${up ? 'You have' : 'They have'} until ${clock12(c.fixBy)}. ` : '', key = a + b + c.url; if (el.dataset.key === key) return; el.dataset.key = key;
-  if (three) { el.dataset.key = key; const soon = !game.levels.length, k3 = game.levels.length; el.firstChild.textContent = soon ? 'Write it in any language' : c.who === PACER ? `Nobody has beaten ours yet` : `${up ? 'You lead' : `${c.who} leads`} at ₳${(c.cost / 1e6).toFixed(6)} for ${k3} contract${k3 === 1 ? '' : 's'}`; el.lastChild.textContent = ''; el.removeAttribute('href'); return; }
+  if (three) { el.dataset.key = key; const soon = !game.levels.length, k3 = game.levels.length; el.firstChild.textContent = soon ? 'Write it in any language' : c.who === PACER ? `Nobody has beaten ours yet` : `Lowest total for all ${k3} wins`; el.lastChild.textContent = ''; el.removeAttribute('href'); return; }
   el.firstChild.textContent = a; el.lastChild.textContent = b; if (!robbed && c.url) { const u = document.createElement('u'); u.textContent = `See ${up ? 'your' : 'the'} contract`; el.lastChild.append(u); el.href = c.url; } else el.removeAttribute('href');
 };
 /** The scoreboard: what it takes, how you're doing (or whoever you've tapped), and what happened last. */
@@ -433,10 +447,10 @@ const card = () => {
   leader(); const c = now2(), up = mineIsUp(), all = raceNow(), k = all.findIndex((r) => r.n === me.login), closed = Date.now() > ENDS, lastOne = all.at(-1);
   const race2 = chaseNow(), first = race2?.list.find((x) => x.n !== c.who), mine3 = race2?.list.find((x) => x.n === me.login);
   $('goal').textContent = Date.now() > LASTS ? `${up ? 'You' : c.who} won` : waiting2() ? 'Robbed!' : up ? 'You’re in front' : closed ? 'Last robberies' : mine3 ? `${num(mine3.gap)} to go` : `Cut it to ${num(Math.floor(c.cost * .99))}`;
-  if (three) $('goal').textContent = Date.now() > LASTS ? `${up ? 'You' : nameOf(c.who)} won` : !game.levels.length ? 'Opens soon' : up ? 'You’re in front' : mine3 ? `${num(mine3.gap)} to go` : `Beat ${num(c.cost)}`;
+  if (three) $('goal').textContent = Date.now() > LASTS ? `${up ? 'You' : nameOf(c.who)} won` : !game.levels.length ? 'Opens soon' : up ? 'You’re in front' : mine3 ? `You’re ${nth(k + 1)}` : c.who === PACER ? 'Be the first' : `${nameOf(c.who)} leads`;
   const nextUp = k > 1 ? ` ${nameOf(all[k - 1].n)} is ${num(mine3.cost - all[k - 1].cost)} ahead.` : '';
   $('goalsub').textContent = waiting2() ? 'If there’s no fix, the lead goes to the cheapest one standing.' : closed ? (Date.now() < LASTS ? `No more contracts, but ${up ? 'yours' : `${c.who}’s`} can still be robbed.` : `${c.who} won, at ${num(c.cost)}.`) : up ? `You’ve led for ${clockOf(heldSince())}.${mine3 && mine3.cost < c.cost ? ` Your ${num(mine3.cost)} is so close to a new best.` : ''}` : mine3 ? `${mine3.gap <= race2.need * .01 ? 'So close. ' : ''}You’re ${nth(k + 1)}.${nextUp || ` ${first.n === me.login ? 'You’re the closest challenger' : `${first.n} is the closest challenger`}.`}` : first ? `${first.n} is so close. ${all.length > 1 ? `Or start small: under ${num(lastOne.cost)} beats ${lastOne.n}.` : ''}` : `Any safe one under ${num(OURS.cost)} gets you racing.`;
-  if (three) $('goalsub').textContent = !game.levels.length ? 'Eight Cardano smart contracts, all opening together. Get your language working on the warm-up first.' : Date.now() > LASTS ? 'Thank you for playing.' : up ? `You’ve led for ${clockOf(heldSince())}.` : mine3 ? `You’re ${nth(k + 1)}.${nextUp}` : 'One contract that beats ours puts you in the race.';
+  if (three) $('goalsub').textContent = !game.levels.length ? 'Eight Cardano smart contracts, all opening together. Get your language working on the warm-up first.' : Date.now() > LASTS ? 'Thank you for playing.' : up ? `You’ve led for ${clockOf(heldSince())}.` : mine3 ? `${num(mine3.gap)} more off your total puts you in front.${nextUp}` : 'One contract that beats ours puts you in the race. Any you haven’t done yet count at our price.';
   const n = focus?.login ?? myName(), key = n === 'You' ? '' : n, b = got[key] ?? 0, lv = levelOf(b), from = LEVEL(lv), to = LEVEL(lv + 1), t = statsOf(key), self = n === myName(), next = nextOf(lv);
   $('lw').textContent = self ? 'You' : nameOf(n); $('lv').textContent = `Level ${lv}`; $('lg').textContent = !b ? 'One move gets you to level 2' : next ? `${num(to - b)} to level ${lv + 1}` : 'Top gear'; $('lb').style.width = `${((b - from) / (to - from)) * 100}%`;
   { const o = raceNow(), k = o.findIndex((r) => r.n === key); tiles($('tiles'), [[k < 0 ? '–' : nth(k + 1), k < 0 ? 'not racing yet' : `of ${o.length}`], [num(t.crowns), t.crowns === 1 ? 'crown' : 'crowns'], t.robberies ? [num(t.robberies), t.robberies === 1 ? 'robbery' : 'robberies'] : [num(t.misses), t.misses === 1 ? 'other try' : 'other tries'], [`${num(t.hours)}h`, 'on the crown'], [t.best ? num(t.best) : '–', 'best']]); }
