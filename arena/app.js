@@ -10,6 +10,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import EVENTS from './round-1.json';
 import { ROUND2 } from '../src/config/challenge.ts';
 import { came, connect, hello, signIn, trouble, whoAmI } from './me.js';
+import { readCommits } from './commits.js';
 import { picture } from './names.js';
 import { DAILY, LEVEL, POINTS, add as plus, dailies, dailyPoints, held1, holding, hours, levelOf, pointsOf, readMoves, round1 } from './moves.js';
 import { readRound } from './thread.js';
@@ -435,12 +436,22 @@ const card = () => {
   const last = moves.slice(-1), day = goals.at(-1), you2 = (x) => (x === me.login ? 'You' : x), goal = (g, t) => (g ? `${you2(g.who)}, ${t(g)}` : `nobody yet, +${DAILY}`); $('feed').hidden = false;
   tiles($('feed'), [...(day && !day.done ? [['Today’s biggest jump', goal(day.jump, (g) => `−${num(g.by)}`)], ['Today’s best newcomer', goal(day.fresh, (g) => num(g.cost))]] : []), ...last.map((m) => [`${m.who === me.login ? 'You' : m.who} ${DID[m.kind] ?? ''}${m.cost && m.kind !== 'robbery' ? `, ${num(m.cost)}` : ''}`, brief(Date.now() - Date.parse(m.at))])]);
   const ask = invited(); $('join').textContent = ask ? 'Your invite' : 'Connect your AI'; $('join').classList.toggle('quiet', !!ask); $('ai').hidden = !ask;
-  if (ask) { const since = moves.filter((m) => m.who === me.login && Date.parse(m.at) > ask.at).at(-1); $('ait').textContent = since ? `Your AI’s last move: ${DID[since.kind]}, ${brief(Date.now() - Date.parse(since.at))}` : me.login ? `Waiting for ${ask.ai} to post its first move` : `Waiting for ${ask.ai}. Sign in, so its moves count as yours`; $('ai').classList.toggle('in', !!since); }
+  committed(); if (ask) { const since = moves.filter((m) => m.who === me.login && Date.parse(m.at) > ask.at).at(-1); $('ait').textContent = since ? `Your AI’s last move: ${DID[since.kind]}, ${brief(Date.now() - Date.parse(since.at))}` : me.login ? `Waiting for ${ask.ai} to post its first move` : `Waiting for ${ask.ai}. Sign in, so its moves count as yours`; $('ai').classList.toggle('in', !!since); }
 };
 /** Whether they've taken an invite. The arena can't see their AI, only what it posts. */
 const ASKED = 'gigsy-arena:invited', invited = () => (invited.v !== undefined ? invited.v : (invited.v = (() => { try { return JSON.parse(localStorage.getItem(ASKED) ?? 'null'); } catch { return null; } })())), took = () => { invited.v = { at: invited()?.at ?? Date.now(), ai: AIS[ai] }; try { localStorage.setItem(ASKED, JSON.stringify(invited.v)); } catch { /* until they leave */ } };
 /** They're in. Their fighter lands, and then the whole story plays, from the first contract to now. */
-const start = async () => { if (started) return; started = true; document.body.classList.remove('ready'); badge(); size(); const from = before, watch = await since(from); if (watch) await missed(from.at); else await welcome(); show(); };
+const start = async () => { if (started) return; started = true; checkCommits(); document.body.classList.remove('ready'); badge(); size(); const from = before, watch = await since(from); if (watch) await missed(from.at); else await welcome(); show(); };
+let commit = null, commitsFor = '';
+/** Your last commit, on your own screen. A new one while you're playing gets you a burst of speed, and nothing else. */
+const committed = () => { const c = commit && Date.now() - Date.parse(commit.at) < 7 * 864e5 ? commit : null; $('cm').hidden = !c; if (c) { $('cmt').textContent = c.text; $('cmr').textContent = `${c.repo}, ${brief(Date.now() - Date.parse(c.at))}`; } };
+const checkCommits = async () => {
+  if (!started || !me.login || document.hidden) return; const n = me.login, list = await readCommits(n); if (!list || n !== me.login) return;
+  if (commitsFor !== n) { commitsFor = n; commit = list[0] ?? null; committed(); return; }
+  const fresh = list[0]; if (!fresh || fresh.sha === commit?.sha || Date.parse(fresh.at) <= Date.parse(commit?.at ?? 0)) return;
+  commit = fresh; committed(); if (!idle || !you || !$('since').hidden) return;
+  you.push = 1; you.trail = 1; wait(1400).then(() => { if (you) you.trail = 0; }); number('COMMIT', you.pos.clone().add(V(0, 3, 0)), '#7ff0b0'); burst(chest(you), 30, ['#7ff0b0', WHITE], 6); sfx.dash(); hype = Math.max(hype, .6); say(n, 'You just committed', fresh.text);
+};
 /** When they were last here, as who, and with what. */
 const LAST = 'gigsy-arena:last', AWAY = 20 * 60e3, lastTime = () => { try { return JSON.parse(localStorage.getItem(LAST) ?? 'null'); } catch { return null; } }, before = lastTime(), leaving = () => { if (started && $('since').hidden) try { localStorage.setItem(LAST, JSON.stringify({ at: Date.now(), login: me.login, points: mine() })); } catch { /* fine without */ } };
 const after = (t) => story().filter((x) => Date.parse(x.at) > t);
@@ -506,7 +517,7 @@ const podium = () => {
     let best = null, near = phone ? 62 : 70; for (const p of people) { if (p.ghost) continue; tmp.copy(p.pos).add(V(0, 1.5, 0)).project(cam); const l = Math.hypot((tmp.x + 1) / 2 * innerWidth - e.clientX, (1 - tmp.y) / 2 * innerHeight - e.clientY); if (tmp.z < 1 && l < near) { near = l; best = p; } }
     if (!best) return; focus = best; yaw = tip = 0; stay.more?.(7000); pose(best, 'cheer'); wait(1200).then(() => { if (best.pose === 'cheer') pose(best, 'run'); }); sfx.crown();
     noticed = -1e9; const token = run; wait(9000).then(() => { if (token === run && focus === best) focus = null; }); }; }
-setInterval(leaving, 20_000); addEventListener('pagehide', leaving);
+setInterval(leaving, 20_000); setInterval(checkCommits, 60_000); addEventListener('pagehide', leaving);
 document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); else { settleUp(); if (started && lastTime()?.at < Date.now() - AWAY) comeBack(); else catchUp(); } });
 // ------------------------------------------------------------------ controls
 let round = 2;
@@ -576,4 +587,4 @@ size(); mode(R2.length ? 2 : 1); requestAnimationFrame(frame); $('load').classLi
 setInterval(() => catchUp(true), 150_000 + Math.random() * 60_000); // and GitHub's own answer now and then. The first to see something new tells everyone else.
 { let miss = 0; const beat = async () => { if (!document.hidden) miss = (await settleUp()) ? 0 : Math.min(miss + 1, 8); setTimeout(beat, 4000 * 1.5 ** miss); }; setTimeout(beat, 4000); }
 // For trying it out: /arena?film lets a script move time on by hand.
-if (new URLSearchParams(location.search).has('film')) window.arena = { get now() { return { idle, started, story: document.body.className, price: $('pn').textContent, say: $('nt').textContent, sub: $('ns').textContent, when: $('pl').textContent, level: $('lv').textContent, got, moves: moves.length, here, crowd: crowd.map((p) => p.login), race: people.map((p) => `${p.login}:${p.home.z.toFixed(1)}`), gear: people.map((p) => `${p.login}:${p.lv ?? 0}`), holder: holder?.login, round: R2.length }; }, set scene(v) { scene = v; }, set shot(v) { shot = ({ front, above, beside: beside(holder), portrait: portrait(holder), behind: behind(people.at(-1)) })[v]; }, go: (m, live) => { document.body.classList.add('story'); document.body.classList.remove('idle', 'ready'); idle = false; tick = null; return happen({ m }, live); }, set speed(v) { speed = v; }, catchUp, settleUp, film, reel, mixdown };
+if (new URLSearchParams(location.search).has('film')) window.arena = { get now() { return { idle, started, story: document.body.className, price: $('pn').textContent, say: $('nt').textContent, sub: $('ns').textContent, when: $('pl').textContent, level: $('lv').textContent, got, moves: moves.length, here, crowd: crowd.map((p) => p.login), race: people.map((p) => `${p.login}:${p.home.z.toFixed(1)}`), gear: people.map((p) => `${p.login}:${p.lv ?? 0}`), holder: holder?.login, round: R2.length }; }, set scene(v) { scene = v; }, set shot(v) { shot = ({ front, above, beside: beside(holder), portrait: portrait(holder), behind: behind(people.at(-1)) })[v]; }, checkCommits, go: (m, live) => { document.body.classList.add('story'); document.body.classList.remove('idle', 'ready'); idle = false; tick = null; return happen({ m }, live); }, set speed(v) { speed = v; }, catchUp, settleUp, film, reel, mixdown };
