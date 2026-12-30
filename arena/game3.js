@@ -1,6 +1,6 @@
-// Challenge 3 in the race: a new contract every evening, in any language, and clans if people want them.
+// Challenge 3 in the race: eight contracts, in any language, and clans if people want them.
 // Everything comes from the bot's own replies and the board it keeps, so nobody can make a move up.
-// A racer's cost is what every open contract costs them, added up, and one they haven't done counts at ours.
+// A racer's cost is what all eight contracts cost them, added up, and one they haven't done counts at ours.
 import { ROUND3 } from '../src/config/challenge.ts';
 import { fromGitHub } from '../src/utils/github.ts';
 import { isLogin } from './names.js';
@@ -46,5 +46,5 @@ export const readGame3 = (now = false) => (last && Date.now() - last.at < 1500 ?
 export const costsAt = (field, t) => { const out = {}; for (const e of field) if (Date.parse(e.at) <= t || e.who === PACER) out[e.who] = e.cost; return out; };
 /** Each clan, by the best its members have for each contract. */
 export const clansOf = (g, entries) => { const by = {}; for (const e of entries) { const c = g.clans[low(e.login)]; if (!c || !g.levels.some((l) => l.id === e.id)) continue; const q = (by[low(c)] ??= { name: c, best: {}, who: new Set() }); q.best[e.id] = Math.min(q.best[e.id] ?? Infinity, e.cost); q.who.add(e.login); } return Object.values(by).map((c) => ({ name: c.name, members: c.who.size, total: g.levels.reduce((t, l) => t + Math.min(l.par, c.best[l.id] ?? Infinity), 0) })).sort((a, b) => a.total - b.total); };
-/** When the next contract opens, or null once they all have. */
-export const nextDrop = (t = Date.now(), count = 8) => { for (let i = 0; i < count; i++) { const at = Date.parse(ROUND3.opens) + i * 864e5; if (at > t) return { n: i + 1, at }; } return null; };
+/** When the contracts open, or null once they have. */
+export const nextDrop = (t = Date.now()) => (Date.parse(ROUND3.opens) > t ? Date.parse(ROUND3.opens) : null);

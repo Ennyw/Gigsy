@@ -14,9 +14,8 @@ const ms = (t) => Date.parse(t);
 export const same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 
 export const phase = (round, at) => (ms(at) < ms(round.opens) ? 'soon' : ms(at) < ms(round.ends) ? 'open' : 'over');
-/** When a contract opens: the first on the first evening, and one more every day after that. */
-export const opensAt = (round, i) => new Date(ms(round.opens) + i * DAY).toISOString();
-export const isOpen = (round, i, at) => ms(at) >= ms(opensAt(round, i));
+/** They all open together, so everybody can pick their favourite. */
+export const isOpen = (round, at) => ms(at) >= ms(round.opens);
 
 /** One contract's entries, cheapest first. The earlier one wins a tie. */
 export const table = (s, id) => s.entries.filter((e) => e.id === id).sort((a, b) => a.cost - b.cost || a.at.localeCompare(b.at));
@@ -34,7 +33,7 @@ const collect = (s, ids, par, name) => {
   }
   return rank([...by.values()].map((p) => ({ name: p.name, total: add(p.best, ids, par), done: Object.keys(p.best).length, at: p.at, best: p.best, members: p.who.size })));
 };
-/** Everyone in the race, over the contracts that are open (`ids`). */
+/** Everyone in the race, over all the contracts (`ids`). */
 export const players = (s, ids, par) => collect(s, ids, par, (e) => e.login);
 export const clans = (s, ids, par) => collect(s, ids, par, (e) => s.clans[e.login.toLowerCase()]?.clan ?? null);
 

@@ -6,10 +6,10 @@ export type Level3 = { id: string; name: string; does: string; par: number; at: 
 export type Racer3 = { name: string; total: number; done: number; members: number; at: string };
 export type Round3Board = { levels: Level3[]; start: number; players: Racer3[]; clans: Racer3[]; crowns: Record<string, Entry3 | undefined>; firsts: { lang: string; login: string; id: string }[]; clanOf: Record<string, string> };
 
-const DAY = 86_400_000, OPENS = Date.parse(ROUND3.opens), isLogin = (s: unknown): s is string => typeof s === 'string' && /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(s), cost = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0, words = (s: unknown): s is string => typeof s === 'string' && s.length > 0 && s.length < 200;
+const OPENS = Date.parse(ROUND3.opens), isLogin = (s: unknown): s is string => typeof s === 'string' && /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(s), cost = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0, words = (s: unknown): s is string => typeof s === 'string' && s.length > 0 && s.length < 200;
 export const COUNT = 8, ENDS = Date.parse(ROUND3.ends);
-/** The next contract to open, or null once they all have. */
-export const nextDrop = (t: number) => { for (let i = 0; i < COUNT; i++) if (OPENS + i * DAY > t) return { n: i + 1, at: OPENS + i * DAY }; return null; };
+/** When the contracts open, or null once they have. */
+export const nextDrop = (t: number) => (OPENS > t ? OPENS : null);
 export const num = (n: number) => n.toLocaleString('en-GB');
 
 /** The board the bot keeps, from the notes at the end of the thread. The same sums as scripts/round3/game.mjs. */
