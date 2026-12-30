@@ -9,12 +9,22 @@ import { HALF, hurdleOf, stadium } from './stadium.js';
 import { runners } from './runner.js';
 
 import EVENTS from './round-1.json';
-import { ROUND2 } from '../src/config/challenge.ts';
+import { REPO_URL, ROUND2, ROUND3 } from '../src/config/challenge.ts';
 import { came, connect, hello, signIn, trouble, whoAmI } from './me.js';
 import { readCommits } from './commits.js';
 import { picture } from './names.js';
-import { DAILY, LEVEL, POINTS, add as plus, dailies, dailyPoints, held1, holding, hours, levelOf, pointsOf, readMoves, round1 } from './moves.js';
-import { readRound } from './thread.js';
+import { DAILY, LEVEL, POINTS, add as plus, dailies, dailyPoints, held1, holding, hours, levelOf, pointsOf, readMoves as readMoves2, round1 } from './moves.js';
+import { readRound as readRound2 } from './thread.js';
+import { EMPTY, PACER, clansOf, costsAt, nextDrop, readGame3 } from './game3.js';
+import ROUND2_END from './round-2.json';
+
+// Challenge 3 takes over the race once it has a thread.
+const three = ROUND3.on, ENDS = Date.parse(three ? ROUND3.ends : ROUND2.ends);
+let game = { ...EMPTY, entries: [], start: 0 };
+const readRound = three ? (now) => readGame3(now).then((g) => ({ reigns: g.reigns, field: g.field, game: g })) : readRound2, readMoves = three ? (now) => readGame3(now).then((g) => g.moves) : readMoves2;
+// What people did before this one still counts towards their level.
+const past = three ? [...round1, ...ROUND2_END.moves] : round1, pastHeld = three ? plus(held1, ROUND2_END.held) : held1;
+const nameOf = (n) => (n === PACER ? 'Gigsy' : n);
 
 // Gigsy's race: everything people have really done in the challenge, as a race to the cheapest contract.
 // Nothing in it is made up. How far ahead somebody is comes from what their contract costs, levels come from
@@ -73,11 +83,13 @@ const crown = (() => { const g = new T.BufferGeometry(), P = [], I = [], N = 200
 const COL = { ramosn: ['#E0562A', '#2B3A63'], Ryun1: ['#B0283C', '#565A66'], MoFayaz: ['#0A55FF', '#EDF0FC'], ItsDaveB: ['#2E3646', '#C05A3E'], iamwilco: ['#E6E8EE', '#3C414D'], thenic95: ['#F4A05A', '#23252C'], kenerik: ['#25AEE0', '#7C808A'], odinfree: ['#FFDf22', '#2B2B2B'], 'Posada-bot': ['#6FD6A8', '#2F7F5E'], Ennyw: ['#D2622F', '#FFE9DC'] };
 const hash = (s) => { let h = 2166136261; for (const c of s.toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const pix = {}; // login -> canvas of its face
-const made = (login) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), h = hash(login), hue = login === 'You' ? 342 : login === '~lead' ? 44 : h % 360; COL[login] = [`hsl(${hue}, 80%, 52%)`, `hsl(${(hue + 190) % 360}, 75%, 62%)`];
+const made = (login) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), h = hash(login), hue = login === 'You' ? 342 : login === PACER ? 222 : login === '~lead' ? 44 : h % 360; COL[login] = [`hsl(${hue}, 80%, 52%)`, `hsl(${(hue + 190) % 360}, 75%, 62%)`];
   x.fillStyle = `hsl(${hue} 72% 64%)`; x.fillRect(0, 0, 16, 16); x.fillStyle = `hsl(${hue} 62% 34%)`; for (let r = 0; r < 2; r++) for (let k = 0; k < 5; k++) if (h >> (r * 4 + k) & 1) { x.fillRect(k * 2, r * 2, 2, 2); x.fillRect(14 - k * 2, r * 2, 2, 2); }
   x.fillStyle = '#fff'; x.fillRect(2, 6, 5, 5); x.fillRect(9, 6, 5, 5); x.fillStyle = '#081238'; const e = h >> 8 & 1; x.fillRect(4 - e, 7, 3, 3); x.fillRect(9 + (e ? 0 : 1), 7, 3, 3); if (h >> 9 & 1) x.fillRect(4, 13, 8, 1); else { x.fillRect(5, 12, 6, 2); x.fillStyle = '#fff'; x.fillRect(6, 12, 4, 1); } return c; };
 const heads = {}, rb = (x, y, z, r = .08) => new RoundedBoxGeometry(x, y, z, 3, r);
-const racer = runners({ mesh, M, glow, paint, gold, phone, S }), build = (login) => racer(login, (pix[login] ??= made(login), COL[login]), pix[login]);
+const racer = runners({ mesh, M, glow, paint, gold, phone, S }), build = (login) => { pix[login] ??= made(login); const clan = game.clans[login.toLowerCase()], h = clan && hash(clan.toLowerCase()) % 360; if (clan) COL[login] = [`hsl(${h}, 78%, 48%)`, `hsl(${(h + 45) % 360}, 85%, 66%)`]; return racer(login, COL[login], pix[login], nameOf(login), langOf(login)); };
+/** The language somebody last used, for the back of their vest. */
+const langOf = (login) => game.entries.filter((e) => e.login === login && e.lang).sort((a, b) => a.at.localeCompare(b.at)).at(-1)?.lang ?? '';
 
 // ------------------------------------------------------------------ sparks, shockwaves and numbers
 const MAXB = phone ? 420 : 760, bits = [], bm = new T.InstancedMesh(new T.BoxGeometry(1, .62, .08), new T.MeshBasicMaterial({ toneMapped: false }), MAXB); bm.frustumCulled = false; bm.setColorAt(0, new T.Color()); S.add(bm); const O = new T.Object3D(), tc = new T.Color();
@@ -108,7 +120,7 @@ $('snd').onclick = () => { loud = !loud; try { if (!ac) { ac = new AudioContext(
 const people = []; let holder = null, cr = { p: V(0, 3.1, 0), free: true, spin: 0, tilt: 0 }, jobs = [], run = 0, now = 0, speed = 1, paused = false, tick = null;
 const over = (ms, fn) => new Promise((res) => jobs.push({ at: now, ms, fn, res, run })), wait = (ms) => over(ms, () => {});
 const LANES = [.9, -1.6, 3, -3.4, .3, -2, 3.4]; // by place, so whoever is behind can be seen past whoever is in front
-const add = (login, o = {}) => { const m = build(login), t = document.createElement('div'); t.className = 'tag'; t.textContent = o.label ?? login; $('tags').append(t); const used = people.map((q) => q.lane), lane = LANES.findIndex((_, i) => !used.includes(i)); const p = { login, m, tag: t, pos: V(), home: V(0, 0, -16), lane: lane < 0 ? people.length % LANES.length : lane, ry: 0, spin: V(), pose: 'run', since: 0, t: rnd(0, 9), ph: rnd(0, 6), hop: 0, push: 0, j: { aL: V(), aR: V(), lL: 0, lR: 0, lean: 0, sq: 0, head: 0 }, ...o }; people.push(p); return p; };
+const add = (login, o = {}) => { const m = build(login), t = document.createElement('div'); t.className = 'tag'; t.textContent = o.label ?? nameOf(login); const clan = game.clans[login.toLowerCase()]; if (clan && !o.ghost) t.dataset.clan = clan; $('tags').append(t); const used = people.map((q) => q.lane), lane = LANES.findIndex((_, i) => !used.includes(i)); const p = { login, m, tag: t, pos: V(), home: V(0, 0, -16), lane: lane < 0 ? people.length % LANES.length : lane, ry: 0, spin: V(), pose: 'run', since: 0, t: rnd(0, 9), ph: rnd(0, 6), hop: 0, push: 0, j: { aL: V(), aR: V(), lL: 0, lR: 0, lean: 0, sq: 0, head: 0 }, ...o }; people.push(p); return p; };
 const clear = () => { run++; jobs = []; bits.length = 0; for (const p of people) { S.remove(p.m.g); p.tag.remove(); } people.length = 0; holder = null; cr = { p: V(0, 3, 0), free: true, spin: 0, tilt: 0 }; often = 0; slow = { k: 1, left: 0 }; $('ban').classList.remove('on'); for (const f of floats) f.d.remove(); floats.length = 0; shot = front; };
 const who = (l) => people.find((p) => p.login === l), pose = (p, s) => { p.pose = s; p.since = 0; };
 const chest = (p) => p.pos.clone().add(V(0, 1.25, 0));
@@ -120,7 +132,7 @@ const lineUp = (c = costs, king = holder?.login, now0 = false) => {
   costs = c; const order = Object.keys(c).filter((n) => n !== king).sort((a, b) => c[a] - c[b]); if (king) order.unshift(king); const lead = c[king] ?? c[order[0]] ?? 0; let z = 0;
   order.forEach((n, i) => { const p = who(n); if (!p) return; z = i ? Math.min(z - 1.7, -(1.3 + Math.min(12, Math.sqrt(Math.max(0, c[n] - lead)) * .2))) : 0; p.home.set(LANES[i % LANES.length], 0, z); p.racing = true; });
   let k = 0; for (const p of people) if (p.ghost) p.ghost(z); else if (!order.includes(p.login)) { p.racing = false; p.home.set([2.4, -2.4, 0][k % 3], 0, (order.length ? z - 3.4 : -2) - (k / 3 | 0) * 2.2); k++; }
-  for (const p of people) { if (!p.ghost) p.tag.textContent = p === you ? 'You' : p.login; if (now0) { p.pos.copy(p.home); rest(p); } }
+  for (const p of people) { if (!p.ghost) p.tag.textContent = p === you ? 'You' : nameOf(p.login); if (now0) { p.pos.copy(p.home); rest(p); } }
 };
 /** They trip, or get knocked over, roll, and get going again. */
 const tumble = async (p, power = 1) => { if (p.busyBody && !p.hitNow) return; p.hitNow = false; p.busyBody = true; pose(p, 'hurt'); const back = p.pos.clone().add(V(0, 0, -3.2 * power)).setY(0); await leap(p, back, 620, 1.9 * power, -Math.PI * 2 * Math.ceil(power)); sfx.land(); jolt(.16); wave(back.clone().add(V(0, .03, 0)), SKY, 3); burst(back, 18, ['#9db7ff', '#5f7bd0'], 4, { glow: .8, up: .2 }); pose(p, 'down'); await leap(p, back.clone().add(V(0, 0, -1.6)), 420, .3); rest(p); };
@@ -169,7 +181,7 @@ const passShot = (p, q) => () => { const s = p.pos.x >= (q?.pos.x ?? 0) ? 1 : -1
 const behind = (p) => (t) => { const k = close(); return [V(p.pos.x + (p.pos.x > 0 ? -1.2 : 1.2) + Math.sin(t * .3) * .4, 3 + k * .5, p.pos.z - 4.4 * k), V(p.pos.x * .72, 1.5, p.pos.z + 7), 2.4]; };
 const portrait = (p) => () => { const k = (1 + (p.tier ?? 0) * .045) * Math.min(1.25, Math.max(1, fit * .8)); return [p.pos.clone().add(V((p.pos.x > 1 ? -1 : 1) * 2.1 * k, 0, 4 * k)).setY(1.7 + k * .3), p.pos.clone().setY((phone ? 1 : 1.25) + k * .3), 4.5]; };
 let shot = front, yaw = 0, tip = 0, turnedAt = -1e9, drag = null; const UP = V(0, 1, 0), now2ms = () => performance.now();
-const direct = (dt, t) => { const [p, l, k] = (calm ? front : shot)(t), e = 1 - Math.exp(-dt * k); at.lerp(p, e); look.lerp(l, 1 - Math.exp(-dt * k * 1.25)); shake *= Math.exp(-dt * 6.5); cam.position.copy(at).add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(shake * .5)); if (!drag && now2ms() - turnedAt > 2600) { yaw *= Math.exp(-dt * 1.6); tip *= Math.exp(-dt * 1.6); } if (Math.abs(yaw) > .001 || Math.abs(tip) > .001) { cam.position.sub(look).applyAxisAngle(UP, yaw).add(look); cam.position.y += tip; } cam.position.y = clamp(cam.position.y, .8, 13); cam.position.x = clamp(cam.position.x, -5.6, 5.6); /* on the track, never in the stands or a gate */ cam.lookAt(look); cam.rotation.z += rnd(-1, 1) * shake * .03; };
+const direct = (dt, t) => { const [p, l, k] = (calm ? front : shot)(t), e = 1 - Math.exp(-dt * k); /* Turning right round is a cut, like on TV. Swinging there would go through the floor. */ if (tmp.copy(look).sub(at).setY(0).normalize().dot(V(l.x - p.x, 0, l.z - p.z).normalize()) < -.2) { at.copy(p); look.copy(l); } at.lerp(p, e); look.lerp(l, 1 - Math.exp(-dt * k * 1.25)); shake *= Math.exp(-dt * 6.5); cam.position.copy(at).add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(shake * .5)); if (!drag && now2ms() - turnedAt > 2600) { yaw *= Math.exp(-dt * 1.6); tip *= Math.exp(-dt * 1.6); } if (Math.abs(yaw) > .001 || Math.abs(tip) > .001) { cam.position.sub(look).applyAxisAngle(UP, yaw).add(look); cam.position.y += tip; } cam.position.y = clamp(cam.position.y, .8, 13); cam.position.x = clamp(cam.position.x, -5.6, 5.6); /* on the track, never in the stands or a gate */ cam.lookAt(look); cam.rotation.z += rnd(-1, 1) * shake * .03; };
 
 // ------------------------------------------------------------------ the picture
 const comp = new EffectComposer(R, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: phone ? 2 : 4 })), bloom = new UnrealBloomPass(new T.Vector2(4, 4), .3, .55, 1.15);
@@ -200,16 +212,16 @@ let sq = 0; const reel = async (ms, skip) => { manual = true; quiet = !!skip; sc
 const film = async (ms) => { manual = true; for (let i = 0; i < ms; i += 25) { quiet = i + 25 < ms; frame(last + 25); await new Promise((r) => setTimeout(r)); } quiet = false; };
 
 // ------------------------------------------------------------------ what's happened so far, run again
-let R2 = [], entries = []; const OURS = { who: 'Ours', cost: ROUND2.today, hex: OURS_HEX }, num = (n) => n.toLocaleString('en-GB'), clock12 = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' }).replace(' ', '');
+let R2 = [], entries = []; const OURS = { who: 'Ours', cost: ROUND2.today, hex: OURS_HEX }, num = (n) => n.toLocaleString('en-GB'), clock12 = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' }).replace(' ', '').replace(':00', '');
 const ago = (ms) => { const s = Math.round(ms / 1000), m = Math.round(s / 60), h = Math.floor(m / 60); return s < 90 ? `${s} seconds` : m < 60 ? `${m} minutes` : `${h} hour${h > 1 ? 's' : ''}${m % 60 ? ` ${m % 60} minutes` : ''}`; };
 const price = (n) => { const el = $('pn'), from = Number(el.dataset.n || n); el.dataset.n = n; over(500, (k) => { el.textContent = num(Math.round(mix(from, n, smooth(k)))); }); };
 let noticed = -1e9;
 /** Says that something has happened. In the race it steps aside after a few seconds, for the scoreboard. */
 const say = (who, t, s) => { noticed = now; $('nt').textContent = t; $('ns').textContent = s; $('nf').hidden = !who; if (who) $('nf').src = (pix[who] ??= made(who)).toDataURL(); const c = $('call'); c.classList.remove('in2'); void c.offsetWidth; c.classList.add('in2'); };
 const status = (t, k) => { $('st').textContent = t; $('sb').style.width = `${(k ?? 0) * 100}%`; $('r2').hidden = !t; };
-const dayOf = (at) => new Date(at).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Europe/London' }), when = (at) => { $('pl').textContent = `Cost of a payout, ${dayOf(at)} ${clock12(at)}`; };
+const dayOf = (at) => new Date(at).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Europe/London' }), when = (at) => { $('pl').textContent = `${three ? 'To beat' : 'Cost of a payout'}, ${dayOf(at)} ${clock12(at)}`; };
 /** Everybody's cheapest contract still standing at a moment in Round 2. */
-const fieldAt = (t) => { const out = {}; for (const e of entries) { const at0 = Date.parse(e.at); if (at0 > t || (e.down && Date.parse(e.down) <= t)) continue; out[e.who] = Math.min(out[e.who] ?? Infinity, e.cost); } const top1 = R2.filter((e) => Date.parse(e.at) <= t).at(-1); if (top1?.cost && out[top1.who]) out[top1.who] = top1.cost; /* they can have a cheaper one that isn't 1% cheaper yet */ return out; };
+const fieldAt = (t) => { if (three) return costsAt(entries, t); const out = {}; for (const e of entries) { const at0 = Date.parse(e.at); if (at0 > t || (e.down && Date.parse(e.down) <= t)) continue; out[e.who] = Math.min(out[e.who] ?? Infinity, e.cost); } const top1 = R2.filter((e) => Date.parse(e.at) <= t).at(-1); if (top1?.cost && out[top1.who]) out[top1.who] = top1.cost; /* they can have a cheaper one that isn't 1% cheaper yet */ return out; };
 /** They come up from the back of the track. */
 const arrive = (n) => { let p = who(n); if (p) return p; p = add(n); const back = Math.min(-9, ...people.filter((q) => q !== p).map((q) => q.pos.z - 2)); p.pos.set(LANES[p.lane], 0, Math.max(-20, back)); p.push = 1; kit(p, levelOf(sofar[n] ?? 0), true); return p; };
 const only = (...list) => people.forEach((q) => { q.show = list.includes(q); });
@@ -237,8 +249,26 @@ const flex = (e, old) => e.trick || (old?.bytes > e.bytes ? `${num(old.bytes - e
 const place = () => { you = me.login || started ? who(myName()) ?? add(myName()) : null; if (you) { you.tag.textContent = 'You'; you.tag.style.color = '#ff9dbb'; } };
 /** The race as it stood after the first `k` crowns, or at a moment. */
 const settle = (k, t) => { down(); clear(); const c = R2[k - 1]; costs = fieldAt(t ?? (c ? Date.parse(c.at) : 0)); for (const n of new Set([...(c ? [c.who] : []), ...Object.keys(costs)])) add(n); place(); if (c) { holder = who(c.who); cr.free = false; } lineUp(costs, c?.who, true); $('pn').dataset.n = c?.cost ?? OURS.cost; $('pn').textContent = num(c?.cost ?? OURS.cost); };
+/** A contract posted in Challenge 3, whichever one it was for. */
+const happen3 = async (x, live) => {
+  const e = x.m ?? R2[x.i], t = Date.parse(e.at), them = holder, prev = x.m ? null : R2[x.i - 1]; if (prev) lasts(prev.who, t - Date.parse(prev.at)); when(e.at); const p = arrive(e.who), what = e.level ? `${e.level.name.replace(/^The /, 'the ')}${e.lang ? ` in ${e.lang}` : ''}` : 'a contract'; only(p, them); p.push = 1; p.m.lang = e.lang;
+  if (live) { say(e.who, `${e.who} posts ${what}`, 'Now it has to work.'); shot = beside(p); often = .85; hype = .6; const checks = e.checks || 20_000; await over(4200, (k) => { status(`The judge: ${num(Math.floor(checks * k))} of ${num(checks)} transactions`, k); }); often = 0; }
+  if (e.kind === 'unsafe') { p.trip = true; hurdle(p.pos.z + 9); for (let i = 0; i < 40 && p.trip; i++) await wait(50); banner('NOT YET', '#FF9DBB'); say(e.who, `${e.who} hits a hurdle`, 'The judge found a transaction it gets wrong.'); status(''); credit(e.who, e.kind); await wait(live ? 2800 : 1500); return; }
+  if (live) { status('It works. Every answer matches.', 1); banner(e.first ? e.lang.toUpperCase().slice(0, 12) : 'IT WORKS', '#9fe8b8'); sfx.crown(); pose(p, 'cheer'); await wait(1100); pose(p, 'run'); }
+  const c = fieldAt(t), order = Object.keys(c).sort((a, b) => c[a] - c[b]), k = order.indexOf(e.who) + 1; status(''); const cost = `${what[0].toUpperCase()}${what.slice(1)}, for ${num(e.one ?? 0)} lovelace.`;
+  if (x.m) { lineUp(c, them?.login); say(e.who, e.kind === 'crown' ? `${e.who} takes a crown` : e.first ? `${e.who} is first in ${e.lang}` : `${e.who} is ${nth(k)}`, cost); if (live || e.kind === 'crown' || e.first) banner(e.kind === 'crown' ? 'NEW CROWN' : e.first ? 'NEW LANGUAGE' : `${nth(k).toUpperCase()}`, SUN); sfx.crown(); credit(e.who, e.kind); await wait(live ? 3400 : 1700); return; }
+  lineUp(c, e.who); price(e.cost); if (live) banner(them && them !== p ? 'OVERTAKE' : 'NEW BEST', SUN); say(e.who, them === p ? `${e.who} pulls further ahead` : them ? `${e.who} passes ${nameOf(them.login)}` : `${e.who} leads`, cost); credit(e.who, 'crown');
+  if (them === p) { sfx.dash(); burst(chest(p), 30, [SUN, WHITE], 6); await wait(500); } else await takeLead(p, `-${num((prev?.cost ?? game.start) - e.cost)}`, false); await wait(live ? 3400 : 1300);
+};
+/** The evening's contract opens: the vault, a lot of light, and everybody starts level on it. */
+const drop = async (level) => {
+  settle(R2.length, Date.now()); for (const p of people) { p.show = true; kit(p, levelOf(got[p.login] ?? 0), true); } document.body.classList.add('story'); label('Live'); status(''); when(new Date().toISOString()); shot = you ? behind(you) : (t) => [V(Math.sin(t * .3) * .8, 3.6, -14), V(0, 7, 40), 2.4]; say(null, 'A new contract', 'Here it comes.'); sfx.roar(); hype = 1.2;
+  await over(2600, (k) => { spin1.rotation.z += k * .12; spin2.rotation.z -= k * .2; hype = Math.max(hype, .6 + k); }); banner(level.name.toUpperCase().slice(0, 18), SUN); sfx.crown(); sfx.roar(); hype = 2; for (let i = 0; i < 6; i++) { burst(V(rnd(-5, 5), rnd(3, 8), 14 + i * 3), 34, [SUN, WHITE, SKY], 9, { up: .5 }); await wait(140); } for (const p of people) pose(p, 'cheer');
+  say(null, `${level.name} is open`, `${level.does} Write it in any language.`); await wait(4600); for (const p of people) pose(p, 'run');
+};
 /** One move in Round 2. `live` gives it the full treatment, with the judge's hurdles. */
 const happen = async (x, live) => {
+  if (three) return happen3(x, live);
   const e = x.m ?? R2[x.i], prev = x.m ? null : R2[x.i - 1], t = Date.parse(e.at), them = holder; if (prev) lasts(prev.who, t - Date.parse(prev.at)); when(e.at); const p = arrive(e.who), robbing = e.how === 'robbery' || e.kind === 'held'; only(p, them); p.push = 1;
   if (!robbing && e.how !== 'standing') {
     // A contract. The judge comes first.
@@ -260,8 +290,8 @@ const happen = async (x, live) => {
 };
 /** Round 2 up to now. With `skip`, only what came after that many moves. */
 const replay2 = async (skip = 0) => {
-  const all = story(), head = all.slice(0, skip), from = Math.max(skip, all.length - 14); label(skip ? 'What you missed' : 'Round 2, sped up'); settle(all.slice(0, from).filter((x) => !x.m).length, from ? Date.parse(all[from - 1].at) : 0); document.body.classList.add('story'); speed = PACE; status(''); sofar = head.length ? { ...got } : pointsOf(round1, held1); lasted = { ...held1 }; for (const p of people) kit(p, levelOf(sofar[p.login] ?? 0), true); shot = front;
-  if (!skip) { banner('ROUND 2', SUN); sfx.roar(); hype = 1.3; say('', 'New contract, back to the start', 'Now you can rob the leader too. Find a hole in their contract, and the crown is yours.'); await wait(3200); }
+  const all = story(), head = all.slice(0, skip), from = Math.max(skip, all.length - 14); label(skip ? 'What you missed' : three ? 'So far, sped up' : 'Round 2, sped up'); settle(all.slice(0, from).filter((x) => !x.m).length + (three ? 1 : 0), from ? Date.parse(all[from - 1].at) : 0); document.body.classList.add('story'); speed = PACE; status(''); sofar = head.length ? { ...got } : pointsOf(past, pastHeld); lasted = { ...pastHeld }; for (const p of people) kit(p, levelOf(sofar[p.login] ?? 0), true); shot = front;
+  if (!skip) { banner(three ? 'ANY LANGUAGE' : 'ROUND 2', SUN); sfx.roar(); hype = 1.3; if (three) say('', 'A new contract every evening', 'Write it in any language. The cheaper yours are, the further ahead you run.'); else say('', 'New contract, back to the start', 'Now you can rob the leader too. Find a hole in their contract, and the crown is yours.'); await wait(3200); }
   const mine = run; for (const x of all.slice(from)) { if (mine !== run) return; await happen(x); shot = x.i % 2 ? above : front; await wait(300); }
 };
 
@@ -289,9 +319,9 @@ const kit = (p, lv, quietly) => {
 const gearUp = (dt) => { for (const p of people) { const e = p.gear; if (!e) continue; const t = now / 1000 + p.t; for (const b of e.bots) { const a = b.n * 2.4 + 1.1; b.q.position.set(Math.sin(a) * (1.35 + (b.n % 3) * .3), 2.45 + (b.n % 2) * .55 + Math.sin(t * 2.2 + b.n * 1.7) * .13, Math.cos(a) * .7 - .2); b.q.rotation.set(.16, 0, Math.sin(t * 1.7 + b.n) * .1); for (const r2 of b.spin) r2.rotation.y += dt * 46; } for (const f of e.jets) f.scale.y = .8 + Math.random() * .5; for (const u of e.guns) { u.kick *= Math.exp(-dt * 11); if (u.z !== null) u.q.position.z = u.z - u.kick * .3 * u.k; } } };
 let you = null, idle = false, scene = 0, started = false, focus = null, me = { signedIn: false, login: '' }, sofar = {};
 /** Every move so far, and what everybody has earned from them. */
-let moves = [], got = {}, had = {}, goals = [], won = {}, tallied = 0; const mine = () => got[me.login] ?? 0, LASTS = Date.parse(ROUND2.ends) + 24 * 3600e3;
+let moves = [], got = {}, had = {}, goals = [], won = {}, tallied = 0; const mine = () => got[me.login] ?? 0, LASTS = ENDS + (three ? 0 : 24 * 3600e3);
 const heldSince = () => Math.max(0, Math.min(Date.now(), LASTS) - Date.parse(now2().at));
-const tally = () => { tallied = performance.now(); had = plus(held1, holding(R2.map((e) => ({ who: e.who, at: Date.parse(e.at) })), Math.min(Date.now(), LASTS))); got = pointsOf([...round1, ...(moves.length ? moves : R2.map((e) => ({ who: e.who, kind: e.how === 'robbery' ? 'robbery' : 'crown' })))], had); goals = dailies(entries, Date.now(), Date.parse(ROUND2.ends)); won = dailyPoints(goals); got = plus(got, won); };
+const tally = () => { tallied = performance.now(); had = plus(pastHeld, holding(R2.map((e) => ({ who: e.who, at: Date.parse(e.at) })), Math.min(Date.now(), LASTS))); got = pointsOf([...past, ...(moves.length ? moves : R2.map((e) => ({ who: e.who, kind: e.how === 'robbery' ? 'robbery' : 'crown' })))], had); goals = dailies(entries, Date.now(), ENDS); won = dailyPoints(goals); got = plus(got, won); };
 /** As the story goes along, people pick up the gear they had by then. */
 const credit = (n, kind) => { if (!n || !kind) return; sofar[n] = (sofar[n] ?? 0) + POINTS[kind]; const p = who(n); if (p) kit(p, levelOf(sofar[n])); };
 const now2 = () => R2.at(-1), waiting2 = () => !!now2().fixBy;
@@ -324,18 +354,18 @@ let judge = null; const askJudge = (tx) => new Promise((ok) => { const id = now2
 const small = (t) => t.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase()), nextOf = (lv) => UNLOCKS.find(([n]) => n > lv), myName = () => me.login || 'You', champ = () => now2().who, mineIsUp = () => champ() === me.login;
 const count = (l, one, many = `${one}s`) => (l.length ? `${l.length} ${l.length === 1 ? one : many}` : '');
 /** What somebody has done to get where they are. */
-const record = (n) => { const all = [...round1, ...moves].filter((m) => m.who === n), of = (...k) => all.filter((m) => k.includes(m.kind)); return [count(of('crown', 'fix'), 'crown'), count(of('robbery'), 'break-in'), count(of('safe', 'unsafe', 'held'), 'near miss', 'near misses'), count(of('find'), 'bug found', 'bugs found'), count(Array(won[n] / DAILY || 0), 'daily goal'), hours(had[n]) ? `${hours(had[n])} hour${hours(had[n]) === 1 ? '' : 's'} on the crown` : ''].filter(Boolean).join(', '); };
+const record = (n) => { const all = [...past, ...moves].filter((m) => m.who === n), of = (...k) => all.filter((m) => k.includes(m.kind)); return [count(of('crown', 'fix'), 'crown'), count(of('robbery'), 'break-in'), count(of('safe', 'unsafe', 'held'), 'near miss', 'near misses'), count(of('find'), 'bug found', 'bugs found'), count(Array(won[n] / DAILY || 0), 'daily goal'), hours(had[n]) ? `${hours(had[n])} hour${hours(had[n]) === 1 ? '' : 's'} on the crown` : ''].filter(Boolean).join(', '); };
 const clockOf = (ms) => { const q = Math.floor(ms / 60e3), h = Math.floor(q / 60), d = Math.floor(h / 24); return d ? `${d}d ${h % 24}h` : h ? `${h}h ${q % 60}m` : `${q}m`; };
 /** Somebody's numbers, all from GitHub. */
-const statsOf = (n) => { const all = [...round1, ...moves].filter((m) => m.who === n), of = (...k) => all.filter((m) => k.includes(m.kind)).length, best = all.filter((m) => m.cost).sort((a, b) => a.cost - b.cost)[0]; return { crowns: of('crown', 'fix'), robberies: of('robbery'), misses: of('safe', 'unsafe', 'held'), hours: hours(had[n]), best: best?.cost ?? 0 }; };
+const statsOf = (n) => { const all = [...past, ...moves].filter((m) => m.who === n), of = (...k) => all.filter((m) => k.includes(m.kind)).length, best = all.filter((m) => m.cost).sort((a, b) => a.cost - b.cost)[0]; return { crowns: of('crown', 'fix'), robberies: of('robbery'), misses: of('safe', 'unsafe', 'held'), hours: hours(had[n]), best: best?.cost ?? 0 }; };
 const nth = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th'}`, tiles = (el, list) => { const key = list.join('|'); if (el.dataset.key === key) return; el.dataset.key = key; el.replaceChildren(...list.map(([v, l]) => { const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span'); b.textContent = v; t.textContent = l; d.append(b, t); return d; })); };
-const DID = { crown: 'took the lead', fix: 'fixed it and kept the crown', robbery: 'robbed the crown', safe: 'posted a safe one', unsafe: 'wasn’t safe', held: 'tried a robbery and missed' }, brief = (ms) => { const q = Math.max(0, Math.floor(ms / 60e3)); return q < 1 ? 'just now' : q < 60 ? `${q}m ago` : q < 48 * 60 ? `${Math.floor(q / 60)}h ago` : `${Math.floor(q / 1440)}d ago`; };
+const DID = { crown: three ? 'took a crown' : 'took the lead', fix: 'fixed it and kept the crown', robbery: 'robbed the crown', safe: three ? 'posted one that works' : 'posted a safe one', unsafe: three ? 'hit a hurdle' : 'wasn’t safe', find: 'found a bug', held: 'tried a robbery and missed' }, brief = (ms) => { const q = Math.max(0, Math.floor(ms / 60e3)); return q < 1 ? 'just now' : q < 60 ? `${q}m ago` : q < 48 * 60 ? `${Math.floor(q / 60)}h ago` : `${Math.floor(q / 1440)}d ago`; };
 /** The race right now: whoever has the crown, then everybody else with a safe contract, cheapest first. */
 const raceNow = (t = Date.now()) => { const then2 = R2.filter((e) => Date.parse(e.at) <= t), c = fieldAt(t), top1 = then2.at(-1)?.who, o = Object.keys(c).filter((n) => n !== top1).sort((a, b) => c[a] - c[b]).map((n) => ({ n, cost: c[n] })); return top1 ? [{ n: top1, cost: then2.length === R2.length && waiting2() ? 0 : then2.at(-1).cost }, ...o] : o; };
 /** What takes the lead, and how far off everybody's cheapest is, the closest first. Nothing until there's a contract to beat. */
 const chaseNow = () => {
-  const c = now2(); if (!c || waiting2() || Date.now() > Date.parse(ROUND2.ends)) return null;
-  const need = Math.floor(c.cost * .99), best = {}; for (const e of entries) if (!e.down) best[e.who] = Math.min(best[e.who] ?? Infinity, e.cost);
+  const c = now2(); if (!c || waiting2() || Date.now() > ENDS) return null;
+  const need = three ? c.cost - 1 : Math.floor(c.cost * .99), best = three ? fieldAt(Date.now()) : {}; if (!three) for (const e of entries) if (!e.down) best[e.who] = Math.min(best[e.who] ?? Infinity, e.cost);
   return { need, list: Object.keys(best).map((n) => ({ n, cost: best[n], gap: best[n] - need })).filter((x) => x.gap > 0).sort((a, b) => a.gap - b.gap) };
 };
 /** Somebody you can see through: the contract that takes the lead, out in front, and your own last best, behind you. */
@@ -344,13 +374,13 @@ const crowdT = ground0.crowdU.t, spectre = (key2, like, tint, label2, home) => {
   p.m.g.traverse((o) => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; if (o === p.m.hm) o.visible = false; } }); p.tag.style.color = tint; p.show = true; p.ghost(0); p.pos.copy(p.home); return p;
 };
 const haunt = () => {
-  const c = chaseNow(); if (!c) return; const top1 = holder; if (top1) spectre('~lead', '~lead', '#ffd66b', `${num(c.need)} takes it`, () => V(3.1, 0, 1.1));
-  const mine2 = entries.filter((e) => e.who === me.login && !e.down).map((e) => e.cost), now3 = Math.min(...mine2), old = Math.min(...mine2.filter((x) => x > now3)); if (you && Number.isFinite(old)) spectre('~you', me.login, '#ff9dbb', `Your last, ${gapOf(old - now3)}`, () => you.home.clone().add(V(you.home.x > 0 ? 1.1 : -1.1, 0, -2.3)));
+  const c = chaseNow(); if (!c) return; const top1 = holder; if (top1 && !three) spectre('~lead', '~lead', '#ffd66b', `${num(c.need)} takes it`, () => V(3.1, 0, 1.1));
+  const mine2 = entries.filter((e) => e.who === me.login && me.login && !e.down).map((e) => e.cost), now3 = Math.min(...mine2), old = Math.min(...mine2.filter((x) => x > now3)); if (you && Number.isFinite(old)) spectre('~you', me.login, '#ff9dbb', `Your last, ${gapOf(old - now3)}`, () => you.home.clone().add(V(you.home.x > 0 ? 1.1 : -1.1, 0, -2.3)));
 };
 /** How close second place is. They can be cheaper and still behind, because the lead has to be beaten by 1%. */
-const rival = (r, c) => (r.cost < c.cost ? `${num(r.cost - Math.floor(c.cost * .99))} short of taking it` : `${num(r.cost - c.cost)} behind`);
+const rival = (r, c) => (r.cost < c.cost && !three ? `${num(r.cost - Math.floor(c.cost * .99))} short of taking it` : `${num(r.cost - c.cost)} behind`);
 /** How long until it's over. Entries close first, then there's a day of robberies. */
-const finish = () => { const t = Date.now(), ends = Date.parse(ROUND2.ends); return t < ends ? `Finish line in ${clockOf(ends - t)}` : t < LASTS ? `Entries closed. Robberies for ${clockOf(LASTS - t)}` : 'It’s over'; };
+const finish = () => { const t = Date.now(), ends = ENDS, d3 = three && nextDrop(t); if (d3) return `${d3.n === 1 ? 'First' : 'Next'} contract in ${clockOf(d3.at - t)}`; return t < ends ? `Finish line in ${clockOf(ends - t)}` : t < LASTS ? `Entries closed. Robberies for ${clockOf(LASTS - t)}` : 'It’s over'; };
 /** The whole race on one line: everybody by how far they have to go, the post they have to reach, and whoever leads past it. */
 const spots = new Map(), line2 = () => {
   const all = raceNow(), box = $('vs'), W = box.clientWidth; $('fin').textContent = finish(); if (!all.length || !W) return;
@@ -365,29 +395,33 @@ const spots = new Map(), line2 = () => {
     const [i, b, t] = d.children; d.className = `r ${kind}`; i.src = (pix[n] ??= made(n)).toDataURL(); b.textContent = label; t.textContent = chip; d.style.left = `${x}px`;
   };
   let flag = box.querySelector('.post'); if (!flag) { flag = document.createElement('i'); flag.className = 'post'; box.prepend(flag); } flag.style.left = `${post}px`;
-  if (out) put(myName(), off, 'You', 'Not in yet', 'me out'); kept.forEach((r, i) => put(r.n, xs[i], r.n === me.login ? 'You' : r.n, race2 ? `+${num(r.gap)}` : num(r.cost), r.n === me.login ? 'me' : '')); put(king.n, W - 30, king.n === me.login ? 'You' : king.n, king.cost ? num(king.cost) : 'Robbed', 'king');
+  if (out) put(myName(), off, 'You', 'Not in yet', 'me out'); kept.forEach((r, i) => put(r.n, xs[i], r.n === me.login ? 'You' : nameOf(r.n), race2 ? `+${num(r.gap)}` : num(r.cost), r.n === me.login ? 'me' : '')); put(king.n, W - 30, king.n === me.login ? 'You' : nameOf(king.n), king.cost ? num(king.cost) : three ? 'Gets ready' : 'Robbed', 'king');
   for (const [n, d] of spots) if (!seen.has(n)) { d.remove(); spots.delete(n); }
 };
 /** Who's in front, and the contract that put them there. */
 const leader = () => {
   const c = now2(), up = mineIsUp(), won = Date.now() > LASTS, robbed = waiting2(), el = $('lead'), a = robbed ? `${up ? 'You' : c.who} just robbed the crown` : `${up ? 'Your' : `${c.who}’s`} Cardano contract ${won ? 'won at' : 'leads at'} ₳${(c.cost / 1e6).toFixed(6)}`, b = robbed ? `No contract yet. ${up ? 'You have' : 'They have'} until ${clock12(c.fixBy)}. ` : '', key = a + b + c.url; if (el.dataset.key === key) return; el.dataset.key = key;
+  if (three) { el.dataset.key = key; const soon = !game.levels.length, k3 = game.levels.length; el.firstChild.textContent = soon ? 'Write it in any language' : c.who === PACER ? `Nobody has beaten ours yet` : `${up ? 'You lead' : `${c.who} leads`} at ₳${(c.cost / 1e6).toFixed(6)} for ${k3} contract${k3 === 1 ? '' : 's'}`; el.lastChild.textContent = ''; el.removeAttribute('href'); return; }
   el.firstChild.textContent = a; el.lastChild.textContent = b; if (!robbed && c.url) { const u = document.createElement('u'); u.textContent = `See ${up ? 'your' : 'the'} contract`; el.lastChild.append(u); el.href = c.url; } else el.removeAttribute('href');
 };
 /** The scoreboard: what it takes, how you're doing (or whoever you've tapped), and what happened last. */
 const card = () => {
   if (performance.now() - tallied > 15_000) { const was = got[champ()]; tally(); if (started && got[champ()] > was && holder) { number(`+${got[champ()] - was}`, holder.pos.clone().add(V(0, 3.4, 0))); sfx.crown(); kit(holder, levelOf(got[champ()])); } }
   line2(); document.body.classList.toggle('notice', started && now - noticed < 5200);
-  leader(); const c = now2(), up = mineIsUp(), all = raceNow(), k = all.findIndex((r) => r.n === me.login), closed = Date.now() > Date.parse(ROUND2.ends), lastOne = all.at(-1);
+  leader(); const c = now2(), up = mineIsUp(), all = raceNow(), k = all.findIndex((r) => r.n === me.login), closed = Date.now() > ENDS, lastOne = all.at(-1);
   const race2 = chaseNow(), first = race2?.list.find((x) => x.n !== c.who), mine3 = race2?.list.find((x) => x.n === me.login);
   $('goal').textContent = Date.now() > LASTS ? `${up ? 'You' : c.who} won` : waiting2() ? 'Robbed!' : up ? 'You’re in front' : closed ? 'Last robberies' : mine3 ? `${num(mine3.gap)} to go` : `Cut it to ${num(Math.floor(c.cost * .99))}`;
-  const nextUp = k > 1 ? ` ${all[k - 1].n} is ${num(mine3.cost - all[k - 1].cost)} ahead.` : '';
+  if (three) $('goal').textContent = Date.now() > LASTS ? `${up ? 'You' : nameOf(c.who)} won` : !game.levels.length ? 'Opens soon' : up ? 'You’re in front' : mine3 ? `${num(mine3.gap)} to go` : `Beat ${num(c.cost)}`;
+  const nextUp = k > 1 ? ` ${nameOf(all[k - 1].n)} is ${num(mine3.cost - all[k - 1].cost)} ahead.` : '';
   $('goalsub').textContent = waiting2() ? 'If there’s no fix, the lead goes to the cheapest one standing.' : closed ? (Date.now() < LASTS ? `No more contracts, but ${up ? 'yours' : `${c.who}’s`} can still be robbed.` : `${c.who} won, at ${num(c.cost)}.`) : up ? `You’ve led for ${clockOf(heldSince())}.${mine3 && mine3.cost < c.cost ? ` Your ${num(mine3.cost)} is so close to a new best.` : ''}` : mine3 ? `${mine3.gap <= race2.need * .01 ? 'So close. ' : ''}You’re ${nth(k + 1)}.${nextUp || ` ${first.n === me.login ? 'You’re the closest challenger' : `${first.n} is the closest challenger`}.`}` : first ? `${first.n} is so close. ${all.length > 1 ? `Or start small: under ${num(lastOne.cost)} beats ${lastOne.n}.` : ''}` : `Any safe one under ${num(OURS.cost)} gets you racing.`;
+  if (three) $('goalsub').textContent = !game.levels.length ? 'Eight Cardano smart contracts, one a day. Get your language working on the warm-up first.' : Date.now() > LASTS ? 'Thank you for playing.' : up ? `You’ve led for ${clockOf(heldSince())}.` : mine3 ? `You’re ${nth(k + 1)}.${nextUp}` : 'One contract that beats ours puts you in the race.';
   const n = focus?.login ?? myName(), key = n === 'You' ? '' : n, b = got[key] ?? 0, lv = levelOf(b), from = LEVEL(lv), to = LEVEL(lv + 1), t = statsOf(key), self = n === myName(), next = nextOf(lv);
-  $('lw').textContent = self ? 'You' : n; $('lv').textContent = `Level ${lv}`; $('lg').textContent = !b ? 'One move gets you to level 2' : next ? `${num(to - b)} to level ${lv + 1}` : 'Top gear'; $('lb').style.width = `${((b - from) / (to - from)) * 100}%`;
+  $('lw').textContent = self ? 'You' : nameOf(n); $('lv').textContent = `Level ${lv}`; $('lg').textContent = !b ? 'One move gets you to level 2' : next ? `${num(to - b)} to level ${lv + 1}` : 'Top gear'; $('lb').style.width = `${((b - from) / (to - from)) * 100}%`;
   { const o = raceNow(), k = o.findIndex((r) => r.n === key); tiles($('tiles'), [[k < 0 ? '–' : nth(k + 1), k < 0 ? 'not racing yet' : `of ${o.length}`], [num(t.crowns), t.crowns === 1 ? 'crown' : 'crowns'], t.robberies ? [num(t.robberies), t.robberies === 1 ? 'robbery' : 'robberies'] : [num(t.misses), t.misses === 1 ? 'other try' : 'other tries'], [`${num(t.hours)}h`, 'on the crown'], [t.best ? num(t.best) : '–', 'best']]); }
   const last = moves.slice(-1), day = goals.at(-1), you2 = (x) => (x === me.login ? 'You' : x), goal = (g, t) => (g ? `${you2(g.who)}, ${t(g)}` : `nobody yet, +${DAILY}`); $('feed').hidden = false;
   tiles($('feed'), [...(day && !day.done ? [['Today’s biggest jump', goal(day.jump, (g) => `−${num(g.by)}`)], ['Today’s best newcomer', goal(day.fresh, (g) => num(g.cost))]] : []), ...last.map((m) => [`${m.who === me.login ? 'You' : m.who} ${DID[m.kind] ?? ''}${m.cost && m.kind !== 'robbery' ? `, ${num(m.cost)}` : ''}`, brief(Date.now() - Date.parse(m.at))])]);
-  const ask = invited(); $('join').textContent = 'Make it cheaper'; { const mark = champ(), off = up || waiting2() || Date.now() > LASTS; $('rob').hidden = off; $('rob').textContent = `Rob ${String(mark).length > 10 ? 'the leader' : mark}`; } $('ai').hidden = !ask;
+  if (three) tiles($('feed'), [...game.levels.map((l) => { const e = game.crowns[l.id]; return [l.name, e ? `${you2(e.login)}, ${num(e.cost)}${e.lang ? ` in ${e.lang}` : ''}` : `beat ${num(l.par)}`]; }), ...clansOf(game, game.entries).slice(0, 3).map((x, i) => [`${nth(i + 1)} clan: ${x.name}`, num(x.total)]), ...(game.firsts.length ? [['Languages', game.firsts.map((f) => f.lang).join(', ')]] : [])]);
+  const ask = invited(); $('join').textContent = three ? 'Write one' : 'Make it cheaper'; { const mark = champ(), off = up || waiting2() || Date.now() > LASTS; $('rob').hidden = off; if (three) { $('rob').hidden = Date.now() > LASTS; $('rob').textContent = 'Clans'; } else $('rob').textContent = `Rob ${String(mark).length > 10 ? 'the leader' : mark}`; } $('ai').hidden = !ask;
   committed(); if (ask) { const since = moves.filter((m) => m.who === me.login && Date.parse(m.at) > ask.at).at(-1); $('ait').textContent = since ? `Your AI’s last move: ${DID[since.kind]}, ${brief(Date.now() - Date.parse(since.at))}` : me.login ? `Waiting for ${ask.ai} to post its first move` : `Waiting for ${ask.ai}. Sign in, so its moves count as yours`; $('ai').classList.toggle('in', !!since); }
 };
 /** Whether they've taken an invite. The arena can't see their AI, only what it posts. */
@@ -412,13 +446,13 @@ const missed = async (t) => { await replay2(story().length - after(t).length); i
 /** "Since you last played": what changed while they were away. Says true if they want to watch it. */
 const since = async (from) => {
   if (!from?.at || Date.now() - from.at < AWAY || !R2.length) return false;
-  const list = after(from.at), self = from.login === me.login && me.login, was = raceNow(from.at), all = raceNow(), k0 = was.findIndex((x) => x.n === self) + 1, k1 = all.findIndex((x) => x.n === self) + 1, king = was[0]?.n, c = now2(), up = self ? mine() - from.points : 0, call = (n) => (n === me.login ? 'You' : n);
+  const list = after(from.at), self = from.login === me.login && me.login, was = raceNow(from.at), all = raceNow(), k0 = was.findIndex((x) => x.n === self) + 1, k1 = all.findIndex((x) => x.n === self) + 1, king = was[0]?.n, c = now2(), up = self ? mine() - from.points : 0, call = (n) => (n === me.login ? 'You' : nameOf(n));
   const ahead = self && k0 && k1 > k0 ? all.slice(0, k1 - 1).filter((x) => was.findIndex((y) => y.n === x.n) + 1 > k0 || !was.some((y) => y.n === x.n)).map((x) => x.n) : [];
   $('sh').textContent = self && k0 && k1 ? (k1 > k0 ? `You dropped to ${nth(k1)}` : k1 < k0 ? `You’re up to ${nth(k1)}` : k1 === 1 ? 'You’re still in front' : `You’re still ${nth(k1)}`) : list.length ? `${list.length} new move${list.length === 1 ? '' : 's'}` : 'You’ve missed nothing';
   $('sw').textContent = `Since you last played, ${brief(Date.now() - from.at)}`;
-  $('sp').textContent = [ahead.length ? `${ahead.join(' and ')} went past you.` : '', king && king !== c.who ? `${call(c.who)} took the lead from ${king === me.login ? 'you' : king}.` : c.who === me.login ? `You’ve led for ${clockOf(heldSince())}.` : `${c.who} still has the lead, ${clockOf(heldSince())} now.`, up > 0 ? `You earned ${up} point${up === 1 ? '' : 's'}.` : ''].filter(Boolean).join(' ');
+  $('sp').textContent = [ahead.length ? `${ahead.join(' and ')} went past you.` : '', king && king !== c.who ? `${call(c.who)} took the lead from ${king === me.login ? 'you' : nameOf(king)}.` : c.who === me.login ? `You’ve led for ${clockOf(heldSince())}.` : `${nameOf(c.who)} still has the lead, ${clockOf(heldSince())} now.`, up > 0 ? `You earned ${up} point${up === 1 ? '' : 's'}.` : ''].filter(Boolean).join(' ');
   tiles($('sl'), list.slice(-4).reverse().map((x) => { const e = x.m ?? R2[x.i], kind = x.m?.kind ?? (e.how === 'robbery' ? 'robbery' : 'crown'); return [`${call(e.who)} ${DID[kind]}${e.cost && kind !== 'robbery' ? `, ${num(e.cost)}` : ''}`, brief(Date.now() - Date.parse(e.at))]; })); $('sl').hidden = !list.length;
-  const next = k1 > 1 ? all[k1 - 2] : null, gap2 = chaseNow()?.list.find((x) => x.n === self); $('sn').textContent = k1 === 1 ? (all[1] ? `${all[1].n} is ${rival(all[1], c)}.` : '') : next ? k1 === 2 && gap2 ? `${num(gap2.gap)} more and the crown’s yours.` : `Get under ${num(next.cost)} to pass ${next.n}.` : ''; $('sn').hidden = !$('sn').textContent;
+  const next = k1 > 1 ? all[k1 - 2] : null, gap2 = chaseNow()?.list.find((x) => x.n === self); $('sn').textContent = k1 === 1 ? (all[1] ? `${nameOf(all[1].n)} is ${rival(all[1], c)}.` : '') : next ? k1 === 2 && gap2 ? `${num(gap2.gap)} more and the crown’s yours.` : `Get under ${num(next.cost)} to pass ${nameOf(next.n)}.` : ''; $('sn').hidden = !$('sn').textContent;
   $('watchit').hidden = !list.length; $('carry').textContent = list.length ? 'Straight to the race' : 'Back to the race'; $('carry').classList.toggle('main', !list.length); $('since').hidden = false; $('sinceIn').focus({ preventScroll: true }); sfx.crown();
   const watch = await new Promise((ok) => { $('watchit').onclick = () => ok(true); $('carry').onclick = () => ok(false); $('since').onclick = (e) => { if (e.target === $('since')) ok(false); }; });
   $('since').hidden = true; leaving(); return watch;
@@ -426,7 +460,7 @@ const since = async (from) => {
 /** They left it open, and they've come back to it. */
 const comeBack = async () => {
   if (busy || !$('since').hidden) return; busy = true; const from = lastTime();
-  try { const [{ reigns, field }, fresh] = await Promise.all([readRound(true), readMoves(true).catch(() => moves)]); if (reigns.length >= R2.length) { await faces([...reigns, ...field, ...fresh].map((e) => e.who)); R2 = reigns; entries = field; moves = fresh; tally(); } } catch { /* with what we had */ } finally { busy = false; }
+  try { const [{ reigns, field, game: g2 }, fresh] = await Promise.all([readRound(true), readMoves(true).catch(() => moves)]); if (reigns.length >= R2.length) { if (g2) game = g2; await faces([...reigns, ...field, ...fresh].map((e) => e.who)); R2 = reigns; entries = field; moves = fresh; tally(); } } catch { /* with what we had */ } finally { busy = false; }
   podium(); if (await since(from)) missed(from.at);
 };
 // The recap plays once, at a good pace, and can be skipped at any point. After that they're in the game.
@@ -435,20 +469,20 @@ const show = async () => {
   let old = false; try { old = !!localStorage.getItem(SEEN); } catch { /* play it */ }
   if (!old && !show.done) { show.done = true; await stay(3200); await tellAll(); }
 };
-const tellAll = async () => { speed = PACE; await replay1(); if (idle) return; await replay2(0); if (idle) return; shot = front; await wait(1200); recapped(); podium(); };
+const tellAll = async () => { speed = PACE; if (three && !story().length) { recapped(); podium(); return; } if (!three) { await replay1(); if (idle) return; } await replay2(0); if (idle) return; shot = front; await wait(1200); recapped(); podium(); };
 const PACE = 1.3;
 $('skip').onclick = () => { if (idle) { focus = null; tellAll(); } else { recapped(); podium(); banner('IN THE RACE', SUN); sfx.crown(); hype = 1.2; } };
 /** Waits here for a while. Longer if they're looking round. */
 const stay = async (ms) => { let until = now + ms; stay.more = (n) => { until = Math.max(until, now + n); }; while (now < until) await wait(400); };
 /** Round 2 so far, in order: everyone who took the crown, and everyone who had a go. */
-const story = () => [...R2.map((e, i) => ({ at: e.at, i, key: `${e.who} ${e.at} ${e.id}` })), ...moves.filter((m) => ['safe', 'unsafe', 'held'].includes(m.kind)).map((m) => ({ at: m.at, m, key: m.n }))].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+const story = () => [...R2.map((e, i) => ({ at: e.at, i, key: `${e.who} ${e.at} ${e.id}` })).slice(three ? 1 : 0), ...moves.filter((m) => (three ? m.kind !== 'find' && !m.leads : ['safe', 'unsafe', 'held'].includes(m.kind))).map((m) => ({ at: m.at, m, key: m.n }))].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 /*REPLAY*/
 /** The cameras for watching: from the front, from above, up close, and over your own shoulder. */
 const orbit = (t) => { if (focus && people.includes(focus)) return portrait(focus)(t); if (you && you !== holder && scene === 3) return behind(you)(t); if (you && scene === 4) return portrait(you)(t); if (scene === 2) return beside(lead2p())(t); if (scene === 1) return above(t); return front(t); };
 const lead2p = () => holder ?? people[0], ORDER = [0, 3, 1, 2, 0, 4];
 /** They run on from the back. */
 const welcome = async () => {
-  landed = false; place(); const lv = levelOf(mine()), n = me.login, k = raceNow().findIndex((r) => r.n === n) + 1; banner(n ? (n.length > 11 ? 'WELCOME' : n.toUpperCase()) : 'YOU’RE IN', '#FF9DBB'); say(myName(), n ? `You’re in, ${n}` : 'You’re in', k ? `${nth(k)} in the race, at level ${lv}.` : 'You start at the back. A safe contract moves you up.'); sfx.roar(); hype = 1.5;
+  landed = false; place(); const lv = levelOf(mine()), n = me.login, k = raceNow().findIndex((r) => r.n === n) + 1; banner(n ? (n.length > 11 ? 'WELCOME' : n.toUpperCase()) : 'YOU’RE IN', '#FF9DBB'); say(myName(), n ? `You’re in, ${n}` : 'You’re in', k ? `${nth(k)} in the race, at level ${lv}.` : 'You start at the back. One good contract moves you up.'); sfx.roar(); hype = 1.5;
   lineUp(costs, holder?.login); kit(you, lv, true); you.pos.copy(you.home).z -= 9; you.push = 1; pose(you, 'cheer'); shot = portrait(you); sfx.dash(); await wait(2200); pose(you, 'run'); scene = 3; shot = orbit; await wait(1600);
 };
 /** Where it all stands right now. */
@@ -456,7 +490,7 @@ const podium = () => {
   settle(R2.length, Date.now()); const c = now2(); idle = true; lineUp(costs, c.who, true); for (const p of people) { p.show = true; kit(p, levelOf(got[p.login] ?? 0), true); }
   run++; jobs = []; guests.clear(); document.body.classList.add('idle'); $('skip').textContent = 'From the start'; mingle(true); haunt(); status('');
   scene = 0; shot = orbit; document.body.classList.toggle('ready', !started); const all = raceNow(), over2 = Date.now() > LASTS;
-  $('gt').textContent = over2 ? `${c.who} won` : mineIsUp() ? 'You’re in front' : 'The race is on'; $('gp').textContent = over2 ? `The cheapest contract still standing, at ${num(c.cost)} lovelace a payout.` : waiting2() ? `${c.who} has just robbed the leader. New contract by ${clock12(c.fixBy)}.` : `The cheaper your Cardano smart contract, the further ahead you run. ${mineIsUp() ? 'You lead' : `${c.who} leads`}${all[1] ? `, and ${all[1].n === me.login ? 'you’re' : `${all[1].n} is`} ${rival(all[1], c)}` : ''}.`; badge(); noticed = -1e9; card(); size(); if (news) { $('gp').textContent = news; $('ns').textContent = news; news = ''; }
+  $('gt').textContent = over2 ? `${c.who} won` : mineIsUp() ? 'You’re in front' : 'The race is on'; $('gp').textContent = over2 ? `The cheapest contract still standing, at ${num(c.cost)} lovelace a payout.` : waiting2() ? `${c.who} has just robbed the leader. New contract by ${clock12(c.fixBy)}.` : `The cheaper your Cardano smart contract, the further ahead you run. ${mineIsUp() ? 'You lead' : `${c.who} leads`}${all[1] ? `, and ${all[1].n === me.login ? 'you’re' : `${all[1].n} is`} ${rival(all[1], c)}` : ''}.`; if (three) { const L = game.levels, d3 = nextDrop(); $('gt').textContent = over2 ? `${nameOf(c.who)} won` : !L.length ? 'Write it in anything' : mineIsUp() ? 'You’re in front' : 'The race is on'; $('gp').textContent = over2 ? `The lowest total for all ${L.length} contracts, at ${num(c.cost)} lovelace.` : !L.length ? `A new Cardano smart contract every evening. Write it in any language, and make it cheaper than everyone else’s. The first one opens ${dayOf(d3.at)} at ${clock12(d3.at)}.` : `A new Cardano smart contract every evening, in any language. The cheaper yours are, the further ahead you run.${c.who === PACER ? ' Nobody has beaten ours yet.' : ` ${mineIsUp() ? 'You lead' : `${c.who} leads`}.`}`; } badge(); noticed = -1e9; card(); size(); if (news) { $('gp').textContent = news; $('ns').textContent = news; news = ''; }
   let clockS = now, turn = 0, next = now + 2500;
   tick = () => { if (!idle) return; if (now > next) { next = now + rnd(3000, 6500); const p = pick(people.filter((q) => !q.ghost && !q.busyBody && q.pose === 'run')); if (p) { if (Math.random() < .5) { pose(p, 'cheer'); wait(900).then(() => { if (p.pose === 'cheer') pose(p, 'run'); }); } else p.push = Math.max(p.push, .5); } }
     if (now - clockS > 7500) { clockS = now; scene = ORDER[++turn % ORDER.length]; if (!you && scene > 2) scene = 0; } card(); };
@@ -473,19 +507,22 @@ setInterval(leaving, 20_000); setInterval(checkCommits, 60_000); addEventListene
 document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); else { settleUp(); if (started && lastTime()?.at < Date.now() - AWAY) comeBack(); else catchUp(); } });
 // ------------------------------------------------------------------ controls
 let round = 2;
-const mode = (n) => { $('who').hidden = true; $('note').hidden = false; round = n; delete $('pn').dataset.n; $('gate').hidden = $('join').hidden = n !== 2; $('note').textContent = n === 2 ? 'Test network, no real money.' : 'Round 1, while we fetch the race. Test network, no real money.'; size(); if (n !== 2) { replay1(); return; }
+const mode = (n) => { $('who').hidden = true; $('note').hidden = false; round = n; delete $('pn').dataset.n; $('gate').hidden = $('join').hidden = n !== 2; if (n !== 2) $('rob').hidden = true; $('note').textContent = n === 2 ? 'Test network, no real money.' : 'Round 1, while we fetch the race. Test network, no real money.'; size(); if (n !== 2) { replay1(); return; }
   podium(); if (landed || way) start(); if (way === 'connect') $('join').onclick(); way = ''; };
 // Connecting an AI, or trying a move by hand. The arena carries on behind it.
 const AIS = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', other: 'your AI' }; let ai = 'claude';
 const invite = () => { for (const b of document.querySelectorAll('#ais button')) b.setAttribute('aria-pressed', b.dataset.ai === ai); $('copy').textContent = 'Copy the invite'; $('s2').textContent = `Paste it into ${AIS[ai]}`; $('paste').textContent = phone ? 'Best on a computer. You’ll need a free GitHub account.' : 'You’ll need a free GitHub account.'; $('ln').textContent = ai === 'other' ? 'Your AI' : AIS[ai]; $('send').hidden = !(phone && navigator.share); };
 $('send').onclick = () => navigator.share({ title: 'Gigsy arena', text: $('prompt').textContent }).then(took).catch(() => {});
 const how = (hand) => { $('wai').hidden = hand; $('whand').hidden = !hand; $('swap').textContent = hand ? 'Connect an AI instead' : 'No AI? Try a move yourself'; $('enter').firstElementChild.scrollTop = 0; }; $('swap').onclick = () => how($('whand').hidden);
-$('rob').onclick = () => { $('join').onclick(); how(true); $('hh').textContent = $('rob').textContent; };
+const clanSheet = () => { $('join').onclick(); $('wai').hidden = true; $('wclan').hidden = false; $('swap').hidden = true; const list = clansOf(game, game.entries), mine3 = game.clans[me.login.toLowerCase()]; $('cq').textContent = mine3 ? `You’re in ${mine3}. You can change once a day.` : 'A clan’s score is the best its members have for each contract, so a small one can beat a big one.'; const names = [...new Set([...list.map((x) => x.name), ...Object.values(game.clans)])]; $('clist').replaceChildren(...names.slice(0, 6).map((n) => { const b = document.createElement('button'), t = list.find((x) => x.name === n); b.textContent = t ? `${n}, ${num(t.total)}` : n; b.onclick = () => { $('cname').value = n; $('cname').oninput(); }; return b; })); $('cname').oninput(); };
+$('cname').oninput = () => { const ok = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,18}[A-Za-z0-9]$/.test($('cname').value.trim()); $('cgo').disabled = !ok; $('cgo').textContent = ok ? `Copy /clan ${$('cname').value.trim()}` : 'Pick a clan, or name a new one'; };
+$('cgo').onclick = async () => { const t = `/clan ${$('cname').value.trim()}`; try { await navigator.clipboard.writeText(t); $('cgo').textContent = 'Copied. Now post it on the thread'; } catch { $('cgo').textContent = `Post ${t} on the thread`; } };
+$('rob').onclick = () => { if (three) { clanSheet(); return; } $('join').onclick(); how(true); $('hh').textContent = $('rob').textContent; };
 // "More info" opens the scoreboard. It stays how they left it.
 const INFO = 'gigsy-arena:info', info = (on) => { document.body.classList.toggle('more', on); $('info').setAttribute('aria-expanded', on); $('il').textContent = on ? 'Less info' : 'More info'; size(); delete line2.key; if (idle && started) card(); };
 $('again').onclick = () => $('skip').onclick(); $('info').onclick = () => { const on = !document.body.classList.contains('more'); info(on); try { localStorage.setItem(INFO, on ? '1' : ''); } catch { /* fine without */ } }; { let on = ''; try { on = localStorage.getItem(INFO); } catch { /* fine without */ } if (on) info(true); }
 const shut = () => { $('enter').hidden = true; $('join').focus({ preventScroll: true }); };
-$('join').onclick = () => { stay.more?.(20000); $('lf').src = (pix[myName()] ??= made(myName())).toDataURL(); $('lm').textContent = myName(); $('can').textContent = mineIsUp() ? 'Your AI rewrites your Cardano contract to cost even less, so it’s harder to pass.' : `Your AI rewrites ${champ()}’s Cardano smart contract so it costs less to run. You don’t need to know how.`; ai = ai || 'claude'; invite(); how(false); $('enter').hidden = false; $('sheet').focus({ preventScroll: true }); };
+$('join').onclick = () => { stay.more?.(20000); $('lf').src = (pix[myName()] ??= made(myName())).toDataURL(); $('lm').textContent = myName(); $('can').textContent = mineIsUp() ? 'Your AI rewrites your Cardano contract to cost even less, so it’s harder to pass.' : `Your AI rewrites ${champ()}’s Cardano smart contract so it costs less to run. You don’t need to know how.`; if (three) { $('enter').querySelector('#wai h2').textContent = 'Write it in anything'; $('can').textContent = game.levels.length ? 'Pick a language. Your AI writes the contract, tests it, and makes it cheaper. You don’t need to know how.' : 'Pick a language, and your AI gets it working on the warm-up, so you’re ready when the first contract opens.'; $('swap').hidden = true; } $('wclan').hidden = true; ai = ai || 'claude'; invite(); how(false); $('enter').hidden = false; $('sheet').focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll('#ais button')) b.onclick = () => { ai = b.dataset.ai; invite(); };
 $('enter').onclick = (e) => { if (e.target === $('enter')) shut(); }; $('close').onclick = shut;
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('prompt').textContent); took(); $('copy').textContent = 'Copied'; $('paste').textContent = `Now paste it into ${AIS[ai]}. When it posts, you’ll see yourself move up in here.`; } catch { $('prompt').hidden = false; getSelection().selectAllChildren($('prompt')); took(); $('copy').textContent = 'Selected, now copy it'; } };
@@ -497,19 +534,20 @@ addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('sin
 addEventListener('resize', size); new ResizeObserver(() => size()).observe($('watch').firstElementChild);
 
 // ------------------------------------------------------------------ off we go, once every face is in
-const faces = (names) => Promise.all([...new Set(names)].filter((n) => n && !heads[n]).map((n) => new Promise((done) => { const i = new Image(), t = setTimeout(done, 2500), end = () => { clearTimeout(t); done(); }; if (!COL[n]) made(n); i.crossOrigin = 'anonymous'; i.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }), q = i.width * .1; x.imageSmoothingQuality = 'high'; x.fillStyle = '#14286a'; x.fillRect(0, 0, 24, 24); x.drawImage(i, q, q * .7, i.width - q * 2, i.width - q * 2, 0, 0, 24, 24); { const d = x.getImageData(0, 0, 24, 24).data; let lo = 255, hi = 0; for (let k = 0; k < d.length; k += 4) { const l = d[k] * .3 + d[k + 1] * .6 + d[k + 2] * .1; lo = Math.min(lo, l); hi = Math.max(hi, l); } if (hi - lo < 14) { end(); return; } } /* some people's picture is just black */ heads[n] = true; const big = document.createElement('canvas'); big.width = big.height = 256; const bx = big.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(i, 0, 0, 256, 256); pix[n] = big; } catch { /* they get a made-up face */ } end(); }; i.onerror = end; i.src = picture(n); })));
+const faces = (names) => Promise.all([...new Set(names)].filter((n) => n && n !== PACER && !heads[n]).map((n) => new Promise((done) => { const i = new Image(), t = setTimeout(done, 2500), end = () => { clearTimeout(t); done(); }; if (!COL[n]) made(n); i.crossOrigin = 'anonymous'; i.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }), q = i.width * .1; x.imageSmoothingQuality = 'high'; x.fillStyle = '#14286a'; x.fillRect(0, 0, 24, 24); x.drawImage(i, q, q * .7, i.width - q * 2, i.width - q * 2, 0, 0, 24, 24); { const d = x.getImageData(0, 0, 24, 24).data; let lo = 255, hi = 0; for (let k = 0; k < d.length; k += 4) { const l = d[k] * .3 + d[k + 1] * .6 + d[k + 2] * .1; lo = Math.min(lo, l); hi = Math.max(hi, l); } if (hi - lo < 14) { end(); return; } } /* some people's picture is just black */ heads[n] = true; const big = document.createElement('canvas'); big.width = big.height = 256; const bx = big.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(i, 0, 0, 256, 256); pix[n] = big; } catch { /* they get a made-up face */ } end(); }; i.onerror = end; i.src = picture(n); })));
 const sign = (r) => r.map((e) => `${e.who} ${e.at} ${e.id} ${e.fixBy}`).join(); let busy = false;
 /** Looks at the thread again. Anything new happens in front of whoever is watching. */
 const catchUp = async (now = false) => {
   if (busy || document.hidden) return;
   busy = true;
   try {
-    const [{ reigns, field }, fresh] = await Promise.all([readRound(now), readMoves(now).catch(() => moves)]);
+    const [{ reigns, field, game: g2 }, fresh] = await Promise.all([readRound(now), readMoves(now).catch(() => moves)]);
     if (reigns.length < R2.length || !reigns.length) return;
     const old = new Set(story().map((x) => x.key)), from = R2.length, till = Math.max(0, ...story().map((x) => Date.parse(x.at))), was = sign(R2), mine0 = levelOf(mine());
-    await faces([...reigns, ...field, ...fresh].map((e) => e.who)); R2 = reigns; entries = field; moves = fresh; tally();
-    const news2 = story().filter((x) => !old.has(x.key)); if (!news2.length && sign(R2) === was) return;
+    await faces([...reigns, ...field, ...fresh].map((e) => e.who)); R2 = reigns; entries = field; moves = fresh; const opened = g2 ? g2.levels.filter((l) => !game.levels.some((x) => x.id === l.id)) : []; if (g2) game = g2; tally();
+    const news2 = story().filter((x) => !old.has(x.key)); if (!news2.length && sign(R2) === was && !opened.length) return;
     if (round !== 2) { mode(2); return; } if (!started && !idle) return;
+    if (started) for (const l of opened) await drop(l);
     if (started && from && news2.length) {
       // It happens now, whatever they were watching
       settle(from, till); document.body.classList.add('story'); status(''); sofar = { ...got }; for (const p of people) kit(p, levelOf(got[p.login] ?? 0), true); label('Live from GitHub'); shot = front; for (const p of people) p.show = true; banner('LIVE', '#7ff0b0'); sfx.crown(); sfx.roar(); hype = 1.6; say(null, 'Just posted on GitHub', 'This is happening right now.'); await wait(2200);
@@ -533,12 +571,12 @@ let way = ['go', 'connect'].find((k) => new URLSearchParams(location.search).has
 let news = trouble(), landed = came() && !news;
 // Nothing gets to keep somebody waiting. Whatever is late joins in when it's ready.
 const within = (ms, p, instead) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(instead), ms))]), tardy = setTimeout(() => { $('lt').textContent = 'Fetching the contracts from GitHub'; }, 2500);
-const reading = Promise.all([readRound(), within(6000, readMoves().catch(() => []), [])]).then(([a, m]) => { moves = m; return a; }).catch(() => ({ reigns: [], field: [] })), asking = whoAmI(), unsure = { signedIn: false, login: '', late: true };
+const reading = Promise.all([readRound(), within(6000, readMoves().catch(() => []), [])]).then(([a, m]) => { moves = m; if (a.game) game = a.game; return a; }).catch(() => ({ reigns: [], field: [] })), asking = whoAmI(), unsure = { signedIn: false, login: '', late: true };
 const [opening, someone] = await Promise.all([within(9000, reading, { reigns: [], field: [] }), within(landed ? 8000 : 3000, asking, unsure)]); clearTimeout(tardy); R2 = opening.reigns; entries = opening.field; me = someone; tally();
 if (me.late) asking.then(async (m) => { me = m; badge(); if (!m.login) return; await faces([m.login]); await settleUp(); if (idle) { podium(); if (started) show(); } }); landed &&= !!me.login; badge();
 await faces([...EVENTS, ...R2, ...entries, ...moves].map((e) => e.who).concat(me.login));
 if (R2.length) { await Promise.race([settleUp(), new Promise((ok) => setTimeout(ok, 1200))]); } else { reading.then(async ({ reigns, field }) => { if (!reigns.length) return; await faces([...reigns, ...field].map((e) => e.who)); R2 = reigns; entries = field; tally(); mode(2); }); }
-if (Date.now() > Date.parse(ROUND2.ends) + 24 * 3600e3) $('join').hidden = true;
+if (Date.now() > LASTS) $('join').hidden = true;
 size(); mode(R2.length ? 2 : 1); requestAnimationFrame(frame); $('load').classList.add('off'); setInterval(catchUp, 31_000); // Gigsy's copy is kept for a minute, so this is never more than about 90 seconds behind
 setInterval(() => catchUp(true), 150_000 + Math.random() * 60_000); // and GitHub's own answer now and then. The first to see something new tells everyone else.
 { let miss = 0; const beat = async () => { if (!document.hidden) miss = (await settleUp()) ? 0 : Math.min(miss + 1, 8); setTimeout(beat, 4000 * 1.5 ** miss); }; setTimeout(beat, 4000); }

@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 const at = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url)), out = process.env.ARENA_OUT ?? at('build'), require = createRequire(import.meta.url);
 const read = (p) => readFileSync(at(p), 'utf8'), page = read('src/pages/Round2Page.tsx'), { validators } = JSON.parse(read('bounty/round-2/plutus.json'));
-const { REPO_URL, ROUND2 } = await import('../src/config/challenge.ts');
-const prompt = /const PROMPT = `([\s\S]*?)`;/.exec(page)?.[1];
-if (!prompt) throw new Error("Round 2's prompt has moved out of Round2Page.tsx");
+const { REPO_URL, ROUND2, ROUND3 } = await import('../src/config/challenge.ts');
+const three = ROUND3.on, live = three ? ROUND3 : ROUND2, prompt = /const PROMPT = `([\s\S]*?)`;/.exec(three ? read('src/pages/Round3Page.tsx') : page)?.[1];
+if (!prompt) throw new Error("The prompt has moved out of its page");
 
 const shims = { name: 'shims', setup(b) {
   b.onResolve({ filter: /^node:(crypto|fs)$/ }, (a) => ({ path: at(`arena/shims/${a.path.slice(5)}.js`) }));
@@ -21,5 +21,5 @@ const outputs = Object.assign({}, ...(await Promise.all([build({ ...common, form
 const file = (name) => `/static/arena/${Object.keys(outputs).map((f) => f.split('/').pop()).find((f) => f.startsWith(`${name}-`) && f.endsWith('.js'))}`;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 mkdirSync(out, { recursive: true });
-writeFileSync(`${out}/arena.html`, read('arena/page.html').replaceAll('@@PROMPT@@', () => esc(prompt.replaceAll('${REPO_URL}', REPO_URL).replaceAll('${ROUND2.thread}', ROUND2.thread))).replaceAll('@@THREAD@@', `${REPO_URL}/issues/${ROUND2.thread}`).replaceAll('@@REPO@@', REPO_URL).replaceAll('@@ATTACKER@@', file('attacker')).replaceAll('@@APP@@', file('arena')));
+writeFileSync(`${out}/arena.html`, read('arena/page.html').replaceAll('@@PROMPT@@', () => esc(prompt.replaceAll('${REPO_URL}', REPO_URL).replaceAll('${ROUND2.thread}', ROUND2.thread).replaceAll('${ROUND3.thread}', ROUND3.thread))).replaceAll(...(three ? ['card-round-2.png', 'card-round-3.png'] : ['@@none@@', ''])).replaceAll(...(three ? ['Get robbed? Rob it back. A gold crown under a spotlight.', 'Write it in anything. Racers sprinting towards a giant ADA coin.'] : ['@@none@@', ''])).replaceAll('@@THREAD@@', `${REPO_URL}/issues/${live.thread}`).replaceAll('@@REPO@@', REPO_URL).replaceAll('@@GUIDE@@', three ? 'ANY-LANGUAGE.md' : 'CHEAPER.md').replaceAll('@@ATTACKER@@', file('attacker')).replaceAll('@@APP@@', file('arena')));
 console.log(`Arena: ${Object.entries(outputs).map(([f, o]) => `${f.split('/').pop()} ${Math.round(o.bytes / 1024)} KB`).join(', ')}`);

@@ -1,0 +1,39 @@
+name: Challenge 3
+
+# Answers /cheaper, /clan and /bug on Challenge 3's thread, and opens a new contract every evening.
+# Comments are read through the API as data, and each contract runs only in an evaluator, in a process
+# that can't see the token. It does nothing until ROUND3.thread is set in src/config/challenge.ts.
+on:
+  issue_comment:
+    types: [created]
+  # GitHub can be late with these, so a contract may be announced a few minutes after it opens.
+  schedule:
+    - cron: '1,16,31,46 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# One at a time. Each run answers every comment it hasn't seen, so a skipped run loses nothing.
+concurrency:
+  group: round-3
+
+jobs:
+  bot:
+    if: >-
+      github.repository == 'Ennyw/Gigsy' && (github.event_name != 'issue_comment' ||
+      (contains(github.event.issue.labels.*.name, 'round-3') && github.event.comment.user.type != 'Bot'
+      && (contains(github.event.comment.body, '/cheaper') || contains(github.event.comment.body, '/clan') || contains(github.event.comment.body, '/bug'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --no-warnings --import ./scripts/ts-hooks.mjs scripts/round3/bot.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

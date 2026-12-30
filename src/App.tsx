@@ -1,4 +1,5 @@
 // Remove WASM loader imports - let Lucid Evolution handle WASM internally
+import { ROUND3 } from './config/challenge';
 import React, { Suspense, lazy } from 'react';
 import { Center, ChakraProvider, Spinner } from '@chakra-ui/react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
@@ -33,6 +34,7 @@ import Footer from './components/layout/Footer';
 // The challenges, loaded only when someone opens them.
 const Round1Page = lazy(() => import('./pages/Round1Page'));
 const Round2Page = lazy(() => import('./pages/Round2Page'));
+const Round3Page = lazy(() => import('./pages/Round3Page'));
 const PostChallengePage = lazy(() => import('./pages/PostChallengePage'));
 const ChallengePage = lazy(() => import('./pages/ChallengePage'));
 const PersonPage = lazy(() => import('./pages/PersonPage'));
@@ -73,9 +75,9 @@ function App() {
               <Route path="/post-project" element={posting(<PostProjectPage />, '/projects')} />
               <Route path="/post-grant" element={posting(<PostGrantPage />, '/grants')} />
               <Route path="/post-hackathon" element={posting(<PostHackathonPage />, '/hackathons')} />
-              <Route path="/challenges" element={later(<Round2Page />)} />
+              <Route path="/challenges" element={later(ROUND3.on ? <Round3Page /> : <Round2Page />)} />
               <Route path="/round-1" element={later(<Round1Page />)} />
-              <Route path="/round-2" element={<Navigate to="/challenges" replace />} />
+              <Route path="/round-2" element={ROUND3.on ? later(<Round2Page />) : <Navigate to="/challenges" replace />} />
               {['/break-our-escrow', '/make-it-cheaper', '/try-to-break-it'].map((p) => <Route key={p} path={p} element={<Navigate to="/round-1" replace />} />)}
               <Route path="/arena" element={<Arena />} />
               <Route path="/challenges/new" element={later(<PostChallengePage />)} />

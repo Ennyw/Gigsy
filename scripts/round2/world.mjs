@@ -49,7 +49,7 @@ const NAME = /^(script:)?([\w-]{1,64})(\*|\+(script:)?([\w-]{1,64}))?$/;
  *   script:bob   a script, whose hash happens to be the same as bob's key
  *   script:lock  the contract itself
  */
-const who = (name) => {
+export const who = (name) => {
   const m = (typeof name === 'string' && NAME.exec(name)) || no(`"${String(name).slice(0, 80)}" isn't a name. Use letters, like "bob".`);
   const cred = C(m[1] ? 1 : 0, B(keyOf(m[2])));
   const stake = m[3] === '*' ? null : m[3] ? [m[4], m[5]] : m[1] ? null : [null, `${m[2]}'s stake`];
@@ -57,7 +57,7 @@ const who = (name) => {
 };
 
 // ---- How much. An amount is ADA, or { ada, tokens: { name: 5 } }.
-const lovelace = (ada) => {
+export const lovelace = (ada) => {
   const m = /^(\d{1,11})(?:\.(\d{1,6}))?$/.exec(String(ada)) ?? no(`"${String(ada).slice(0, 40)}" isn't an amount of ADA. Use a number, with up to 6 decimal places.`);
   return BigInt(m[1]) * 1_000_000n + BigInt((m[2] ?? '').padEnd(6, '0'));
 };
@@ -118,9 +118,16 @@ const attached = (x) => {
   const datum = x.datum ?? x.datumHash;
   return { datum: datum === undefined ? null : raw(datum), hashed: x.datumHash !== undefined };
 };
-const input = (x) => {
+const input = (x, free = false) => {
   if (!x || typeof x !== 'object') no('Each thing you spend is a lock, a wallet or a script.');
-  only(x, KNOWN.in, 'something you spend');
+  if (!free) only(x, KNOWN.in, 'something you spend');
+  // Challenge 3's contracts each have a datum of their own, so there a lock says all of it.
+  if (free && 'lock' in x) {
+    only({ ...x, hashed: undefined }, [...KNOWN.in, 'hashed'], 'something you spend');
+    const value = holds({ ada: x.lock, tokens: x.tokens }), datum = x.datum === undefined ? null : raw(x.datum);
+    if (value.get('') < least(value, true)) no('A lock has to hold about 1.5 ADA or more.');
+    return { ours: true, runs: true, address: who(x.stake ? `${LOCK}+${x.stake}` : LOCK), value, datum, hashed: datum !== null && x.hashed === true, do: x.do ?? 0, says: x };
+  }
   if ('lock' in x) {
     if ('datumHash' in x) no('For a lock, write "datum": "hash".');
     const value = holds({ ada: x.lock, tokens: x.tokens });
@@ -131,6 +138,7 @@ const input = (x) => {
     if (value.get('') < least(value, true)) no('A lock has to hold about 1.5 ADA or more.');
     return { ours: true, runs: true, address, value, datum, hashed: x.datum === 'hash', poster: x.poster === undefined ? null : keyOf(String(x.poster)), deadline, do: x.do };
   }
+  if (free) only(x, KNOWN.in, 'something you spend');
   if (x.multisig !== undefined) return { ...input({ script: x.multisig, ada: x.ada, tokens: x.tokens, ...(x.datum !== undefined && { datum: x.datum }), ...(x.datumHash !== undefined && { datumHash: x.datumHash }) }), runs: false };
   const name = x.wallet ?? (x.script === undefined ? no('Each thing you spend is a "lock", a "wallet", a "script" or a "multisig".') : (typeof x.script === 'string' ? `script:${x.script}` : x.script));
   const address = who(name), value = holds({ ada: x.ada, tokens: x.tokens });
@@ -148,11 +156,11 @@ const payment = ([name, x]) => {
 };
 
 /** Works out the whole transaction. Throws Impossible if the network would never accept it, whatever the contract says. */
-export const build = (tx) => {
+export const build = (tx, free = false) => {
   if (!tx || typeof tx !== 'object' || Array.isArray(tx)) no('A transaction is written as { "spend": [...], "pay": [...], "signed": [...] }.');
   only(tx, KNOWN.tx, 'a transaction');
   // Whoever is spending can pick which of their coins to use, so they can have any order they like.
-  const ins = array(tx.spend, 12, 'spend').map(input), look = array(tx.look, 6, 'look').map(input);
+  const ins = array(tx.spend, 12, 'spend').map((x) => input(x, free)), look = array(tx.look, 6, 'look').map((x) => input(x, free));
   const mint = tx.mint ? holds({ tokens: tx.mint }) : new Map();
   const also = array(tx.also, 3, 'also').map((a) => ({ as: ['mint', 'withdraw'].includes(a?.as) ? a.as : no('"also" can run a contract to "mint" or "withdraw".'), by: a.by === undefined ? null : who(`script:${a.by}`).key, do: a.by === undefined ? a.do : 0 }));
   if (also.some((a) => a.by === keyOf('lock'))) no('Leave out "by" to use the contract itself.');
