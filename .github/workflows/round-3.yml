@@ -1,12 +1,12 @@
 name: Challenge 3
 
-# Answers /cheaper, /clan and /bug on Challenge 3's thread, and opens a new contract every evening.
+# Answers /cheaper, /clan and /bug on Challenge 3's thread, and opens the contracts on time.
 # Comments are read through the API as data, and each contract runs only in an evaluator, in a process
 # that can't see the token. It does nothing until ROUND3.thread is set in src/config/challenge.ts.
 on:
   issue_comment:
     types: [created]
-  # GitHub can be late with these, so a contract may be announced a few minutes after it opens.
+  # GitHub can be late with these, so the contracts may be announced a few minutes after they open.
   schedule:
     - cron: '1,16,31,46 * * * *'
   workflow_dispatch:

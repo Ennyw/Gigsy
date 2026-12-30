@@ -8,8 +8,8 @@ import { useCommunity } from '../utils/community';
 import { COUNT, ENDS, nextDrop, num, useRound3, type Racer3 } from '../utils/round3Board';
 
 const THREAD = `${REPO_URL}/issues/${ROUND3.thread}`;
-const PROMPT = `Help me in an open challenge on GitHub. A new Cardano smart contract opens every evening.
-I can write it in any language that compiles to Plutus V3. Whoever's version is cheapest to run holds its crown.
+const PROMPT = `Help me in an open challenge on GitHub. There are eight small Cardano smart contracts to write.
+I can use any language that compiles to Plutus V3. Whoever's version is cheapest to run holds its crown.
 
 In a new folder, run:
   git clone ${REPO_URL}
@@ -17,12 +17,12 @@ In a new folder, run:
   npm ci
   npm run any
 
-That lists the contracts that are open. Read ANY-LANGUAGE.md first. Its rules are required.
+That lists the contracts, once they're open. Read ANY-LANGUAGE.md first. Its rules are required.
 Then ask me which language I want to use: Aiken, Python, TypeScript, Rust, or anything else you can get working.
 
 Start with the warm-up. It isn't scored, and there are working examples in bounty/round-3/starters.
   npm run any -- warm-up my-contract.txt
-Then write the newest contract that's open, test it, and make it cheaper:
+Then show me what the eight contracts do, and ask which I want. Write it, test it, and make it cheaper:
   npm run any -- 1 my-contract.txt
 Keep every safety check, and tell me each result, including what failed.
 
@@ -48,16 +48,16 @@ const useNow = () => {
 };
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** Counts down to the next contract, then to the end. */
+/** Counts down to the contracts opening, then to the end. */
 const Bar = ({ now }: { now: number }) => {
-  const next = nextDrop(now), over = now >= ENDS, s = Math.max(0, Math.floor(((next?.at ?? ENDS) - now) / 1000)), d = Math.floor(s / 86400), [top, setTop] = useState(0);
+  const next = nextDrop(now), over = now >= ENDS, s = Math.max(0, Math.floor(((next ?? ENDS) - now) / 1000)), d = Math.floor(s / 86400), [top, setTop] = useState(0);
   useEffect(() => {
     const header = document.querySelector('header'); if (!header) return undefined;
     const watch = new ResizeObserver(() => setTop(header.getBoundingClientRect().height)); watch.observe(header); return () => watch.disconnect();
   }, []);
   return (
     <Flex data-round position="sticky" top={`${top}px`} zIndex={20} bg="sun" color="navy" px={{ base: 4, md: 14 }} minH={{ base: '46px', md: '54px' }} align="center" gap={{ base: 3, md: 5 }}>
-      <Text fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} whiteSpace="nowrap">{over ? 'It’s over. Thank you for playing.' : next ? `Contract ${next.n} opens in` : 'It ends in'}</Text>
+      <Text fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} whiteSpace="nowrap">{over ? 'It’s over. Thank you for playing.' : next ? 'All eight open in' : 'It ends in'}</Text>
       {!over && <Text role="timer" fontFamily="heading" fontWeight={900} fontSize={{ base: 'md', md: 'xl' }} letterSpacing="-0.03em" whiteSpace="nowrap" sx={{ fontVariantNumeric: 'tabular-nums' }}>{d ? `${d}d ` : ''}{two(Math.floor(s / 3600) % 24)}h {two(Math.floor(s / 60) % 60)}m {two(s % 60)}s</Text>}
       <Link href={THREAD} isExternal ml="auto" color="navy" fontWeight={700} fontSize={{ base: 'sm', md: 'md' }} textDecoration="underline" whiteSpace="nowrap" display={{ base: 'none', sm: 'block' }}>The thread</Link>
     </Flex>
@@ -88,7 +88,7 @@ const Table = ({ title, bg, empty, rows, people }: { title: string; bg: string; 
 const TINTS = ['sun', 'sky', 'mint', 'blush'];
 const STEPS = [
   { bg: 'sun', title: 'Pick a language', body: 'Rust, Python, TypeScript, Aiken, or one you made up. If it compiles for Cardano, it counts. The first to finish in a new one claims it.' },
-  { bg: 'sky', title: 'Write the contract', body: 'A new one opens every evening at 6pm UK, and nobody can see it early. Bring your AI if you like. It can write the code.' },
+  { bg: 'sky', title: 'Pick a contract', body: 'All eight open together, and nobody can see them early. Do one, or do them all. Bring your AI if you like. It can write the code.' },
   { bg: 'mint', title: 'Make it cheaper', body: 'The cheapest version of each contract holds its crown. The less all of yours cost, the further ahead you run.' },
 ];
 
@@ -99,7 +99,7 @@ const Round3Page = () => {
     <Box bg="navy" mb="-1px">
       <Bar now={now} />
       <Stage title="Write it in" hot="anything." over={over} second="Connect your AI" who={leads?.name}
-        says={leads ? <>{over ? 'won' : 'leads'}, at <b>{num(leads.total)}</b> lovelace for {board!.levels.length} {board!.levels.length === 1 ? 'contract' : 'contracts'}.</> : 'A new Cardano smart contract every evening. Any language. Cheapest wins.'} />
+        says={leads ? <>{over ? 'won' : 'leads'}, at <b>{num(leads.total)}</b> lovelace for {board!.levels.length} {board!.levels.length === 1 ? 'contract' : 'contracts'}.</> : 'Eight Cardano smart contracts. Any language. Cheapest wins.'} />
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 10, md: 16 }} pb={{ base: 14, md: 24 }}>
         <Box as="section" color="white" mb={{ base: 14, md: 24 }}>
           <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={{ base: 6, md: 9 }}>How to play</Heading>
@@ -120,7 +120,7 @@ const Round3Page = () => {
                 </Flex>
               ) : (
                 <Flex key={i} direction="column" bg="#14286A" borderRadius="2xl" p={{ base: 4, md: 6 }} minH={{ base: '150px', md: '250px' }}>
-                  <Heading as="h3" color="white" fontSize="2xl">{i + 1}</Heading><Text mt="auto" pt={5} color="whiteAlpha.900">{next && i === next.n - 1 ? <b>Opens next, </b> : 'Opens '}{new Date(Date.parse(ROUND3.opens) + i * 86_400_000).toLocaleString('en-GB', { weekday: 'long', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/:00| /g, (m) => (m === ' ' ? ' ' : '')).replace(/ ([ap]m)/i, '$1')}</Text>
+                  <Heading as="h3" color="white" fontSize="2xl">{i + 1}</Heading><Text mt="auto" pt={5} color="whiteAlpha.900">{now < Date.parse(ROUND3.opens) ? 'Locked' : 'Opening now'}</Text>
                 </Flex>
               );
             })}

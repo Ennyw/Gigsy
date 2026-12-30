@@ -1,5 +1,5 @@
 // Challenge 3's thread: its text, and what the bot remembers, hidden at the end.
-import { clans, crown, empty, isOpen, opensAt, phase, players } from './game.mjs';
+import { clans, crown, empty, isOpen, phase, players } from './game.mjs';
 import { COUNT, LEVELS } from './levels.mjs';
 
 const REPO = 'https://github.com/Ennyw/Gigsy/blob/main', SITE = 'https://gigsy-demo.vercel.app/arena';
@@ -15,17 +15,17 @@ export const when = (at) => new Date(at).toLocaleString('en-GB', { timeZone: 'Eu
 const link = (login) => `[${login}](https://github.com/${login})`;
 
 const text = (s, round, par, at) => {
-  const open = LEVELS.filter((_, i) => isOpen(round, i, at)), ids = open.map((l) => l.id), all = players(s, ids, par), teams = clans(s, ids, par), over = phase(round, at) === 'over', start = ids.reduce((n, id) => n + par[id], 0);
-  const flags = Object.values(s.firsts), next = Array.from({ length: COUNT }, (_, i) => i).find((i) => !isOpen(round, i, at)) ?? -1;
-  return `**A new Cardano smart contract every evening. Write it in any language you like, then make it cheaper than everyone else's.**
+  const open = (isOpen(round, at) ? LEVELS : []), ids = open.map((l) => l.id), all = players(s, ids, par), teams = clans(s, ids, par), over = phase(round, at) === 'over', start = ids.reduce((n, id) => n + par[id], 0);
+  const flags = Object.values(s.firsts);
+  return `**Eight small Cardano smart contracts. Write them in any language you like, then make them cheaper than everyone else's.**
 
-${over ? `**It's over.** ${all[0] ? `${link(all[0].name)} won, with ${num(all[0].total)} lovelace for all ${ids.length}.` : ''}${teams[0] ? ` The best clan was **${teams[0].name}**.` : ''}` : next < 0 ? 'Every contract is open now.' : `${open.length ? `${open.length} of ${COUNT} are open. ` : ''}**The ${open.length ? 'next' : 'first'} one opens on ${when(opensAt(round, next))} UK time.**`} ${over ? '' : `It all ends on ${when(round.ends)}.`}
+${over ? `**It's over.** ${all[0] ? `${link(all[0].name)} won, with ${num(all[0].total)} lovelace for all ${ids.length}.` : ''}${teams[0] ? ` The best clan was **${teams[0].name}**.` : ''}` : open.length ? `**All ${COUNT} are open.** Do one, or do them all.` : `**All ${COUNT} open together on ${when(round.opens)} UK time.**`} ${over ? '' : `It all ends on ${when(round.ends)}.`}
 
 **This is just for fun.** It's all on Cardano's test network, so there's no real money to win, only bragging rights. Nothing here has been audited, so please don't use any of it for real.
 
 ## The contracts
 
-${open.length ? `| | Contract | What it does | Ours costs | Crown |\n| --- | --- | --- | --- | --- |\n${open.map((l, i) => { const c = crown(s, l.id, par); return `| ${i + 1} | **${l.name}** | ${l.does} | ${num(par[l.id])} | ${c ? `${link(c.login)}, [${num(c.cost)}](${c.url})${c.lang ? ` in ${c.lang}` : ''}` : 'Nobody yet'} |`; }).join('\n')}\n\nCosts are in lovelace, a millionth of an ADA: what the contract adds to the fee each time it's used.` : 'The first one is still locked.'}
+${open.length ? `| | Contract | What it does | Ours costs | Crown |\n| --- | --- | --- | --- | --- |\n${open.map((l, i) => { const c = crown(s, l.id, par); return `| ${i + 1} | **${l.name}** | ${l.does} | ${num(par[l.id])} | ${c ? `${link(c.login)}, [${num(c.cost)}](${c.url})${c.lang ? ` in ${c.lang}` : ''}` : 'Nobody yet'} |`; }).join('\n')}\n\nCosts are in lovelace, a millionth of an ADA: what the contract adds to the fee each time it's used.` : 'They\'re locked until then, so nobody gets a head start. You can get your language working on the warm-up now.'}
 
 ## Enter
 
@@ -37,7 +37,7 @@ your compiled contract, which is one long line of numbers and letters
 - **1 is the contract's number.** Its name works too.
 - **Any language that compiles to Plutus V3 counts.** Leave out "in Rust" if you'd rather not say.
 - **Share your source** in the same comment, or link to it, so others can learn from it.
-- Your number is what all the open contracts cost you, added up. One you haven't done yet counts at our price. **Lowest wins.**
+- Your number is what all eight contracts cost you, added up. One you haven't done yet counts at our price. **Lowest wins.**
 - The cheapest version of each contract holds its crown.
 - [How to write one, and test it first](${REPO}/ANY-LANGUAGE.md)
 
