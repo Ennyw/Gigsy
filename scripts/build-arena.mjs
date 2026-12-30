@@ -14,7 +14,7 @@ const shims = { name: 'shims', setup(b) {
   b.onResolve({ filter: /^node:(crypto|fs)$/ }, (a) => ({ path: at(`arena/shims/${a.path.slice(5)}.js`) }));
   b.onResolve({ filter: /^buffer$/ }, () => ({ path: require.resolve('buffer/') }));
 } };
-const env = Object.fromEntries(['REACT_APP_SUPABASE_URL', 'REACT_APP_SUPABASE_ANON_KEY', 'REACT_APP_ROUND2_THREAD'].map((k) => [`process.env.${k}`, process.env[k] === undefined ? 'undefined' : JSON.stringify(process.env[k])]));
+const env = Object.fromEntries(['REACT_APP_SUPABASE_URL', 'REACT_APP_SUPABASE_ANON_KEY', 'REACT_APP_ROUND2_THREAD', 'REACT_APP_ROUND3_THREAD'].map((k) => [`process.env.${k}`, process.env[k] === undefined ? 'undefined' : JSON.stringify(process.env[k])]));
 const common = { outdir: `${out}/static/arena`, entryNames: '[name]-[hash]', bundle: true, minify: true, target: 'es2022', metafile: true, legalComments: 'none', logLevel: 'warning', plugins: [shims], inject: [at('arena/shims/globals.js')],
   define: { ...env, 'import.meta.url': '"https://gigsy-demo.vercel.app/"', OURS_HEX: JSON.stringify(validators.find((v) => v.title === 'escrow.escrow.else').compiledCode) } };
 const outputs = Object.assign({}, ...(await Promise.all([build({ ...common, format: 'esm', entryPoints: { arena: at('arena/app.js') } }), build({ ...common, format: 'iife', entryPoints: { attacker: at('arena/attacker.js') } })])).map((r) => r.metafile.outputs));
