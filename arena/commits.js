@@ -23,5 +23,5 @@ export const readCommits = async (login) => {
     ask(`search/commits?q=author:${n}+user:${n}&sort=committer-date&order=desc&per_page=5`).then((d) => d.items, () => null),
     copy ? ask(`repos/${n}/Gigsy/commits?author=${n}&per_page=5`).catch((e) => { if (e.message === '404') noCopy = true; return null; }) : null,
   ]);
-  return all || ours ? mineOnly(login, [...(all ?? []), ...(ours ?? [])]) : null;
+  return all || ours ? mineOnly(login, [all, ours].filter(Array.isArray).flat()) : null;
 };
