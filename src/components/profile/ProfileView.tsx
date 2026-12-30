@@ -132,7 +132,7 @@ const ProfileView = ({ profile: p, login, edit, children }: { profile: Profile; 
             </SimpleGrid>
           ) : (
             <Flex border="3px dashed" borderColor="line" borderRadius="xl" p={5} gap={4} align={{ md: 'center' }} justify="space-between" direction={{ base: 'column', md: 'row' }}>
-              <Text maxW="46ch">{login ? "Nothing yet. Take the crown, or rob it, and it'll be pinned up here." : 'Connect GitHub and everything you win in the challenges gets pinned up here.'}</Text>
+              <Text maxW="46ch">{login ? "Nothing yet. Win something in the challenges, and it'll be pinned up here." : 'Connect GitHub and everything you win in the challenges gets pinned up here.'}</Text>
               <Button as={To} to="/challenges" flexShrink={0} alignSelf="flex-start">Take on a challenge</Button>
             </Flex>
           )}

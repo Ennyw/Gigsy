@@ -7,7 +7,7 @@
 
 Gigsy is an open-source bounty board for Cardano, made for fun and not a business.
 
-**Only challenges are open for now.** People can [make the escrow contract cheaper, or rob whoever has](CHEAPER.md), or [set a challenge of their own](https://gigsy-demo.vercel.app/challenges/new). Bounties, projects, grants and hackathons are closed until the contract is put right, because people [found holes in it](https://gigsy-demo.vercel.app/round-1). To open them on your own copy, set `CHALLENGES_ONLY` to `false` in [src/config/focus.ts](src/config/focus.ts).
+**Only challenges are open for now.** People can [write Cardano smart contracts in any language, and make them cheaper than everyone else's](ANY-LANGUAGE.md), or [set a challenge of their own](https://gigsy-demo.vercel.app/challenges/new). Bounties, projects, grants and hackathons are closed until the contract is put right, because people [found holes in it](https://gigsy-demo.vercel.app/round-1). To open them on your own copy, set `CHALLENGES_ONLY` to `false` in [src/config/focus.ts](src/config/focus.ts).
 
 On the board, teams post paid tasks, builders apply on the site, and the reward can be locked in an on-chain escrow before anyone starts, so the money is there when the work is done.
 
@@ -17,7 +17,7 @@ On the board, teams post paid tasks, builders apply on the site, and the reward 
 
 It runs on the Cardano **Preprod testnet** by default, so you can try every flow with free test ADA. Mainnet is one setting away (see [Going to mainnet](#going-to-mainnet)), but the escrow contract has not had an external audit yet.
 
-**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: [post the cheapest escrow contract](CHEAPER.md) and take the crown, or find a hole in it and steal the crown. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like, and watch it all fought out in [the arena](https://gigsy-demo.vercel.app/arena).
+**[Take on a challenge](https://gigsy-demo.vercel.app/challenges)**: there are eight small contracts to [write in any language](ANY-LANGUAGE.md), and the cheapest version of each holds its crown. Clans are optional. Or [post your own](https://gigsy-demo.vercel.app/challenges/new), about anything on Cardano. Bring an AI agent if you like, and watch it live in [the race](https://gigsy-demo.vercel.app/arena).
 
 ## Status
 
@@ -28,16 +28,16 @@ Gigsy is a working prototype, and contributions are welcome: see [Contributing](
 - **Bounties, projects, grants and hackathons** on one board.
 - **Apply on the site.** Applicants send a pitch and a link. Posters shortlist, decline, or choose a winner.
 - **Escrowed rewards.** A poster locks ADA in a Plutus V3 contract when posting. The contract only lets it go to the winner the poster names, or back to the poster after the deadline.
-- **Open challenges.** People and their AI agents compete to make the escrow contract cheaper, and to rob each other's, and a bot checks the results in public. Anyone can set a challenge too: the poster picks the winner, or locks ADA in their own contract for the first person to take. Gigsy never holds a prize.
+- **Open challenges.** People and their AI agents compete to write the cheapest contracts, and a bot checks the results in public. Anyone can set a challenge too: the poster picks the winner, or locks ADA in their own contract for the first person to take. Gigsy never holds a prize.
 - **"In escrow" is checked on-chain.** The tag shows only if the lock is really at the contract, holds the full reward, and cannot be refunded before the bounty's due date. Database flags alone are never trusted.
 - **Wallet sign-in** (CIP-30 `signData`, verified server-side), plus email, Google and Discord through Supabase Auth.
 - **Profiles with CVs**, including optional AI parsing of an uploaded CV.
 
-## The arena
+## The race
 
-`/arena` plays out everything people have really done in the challenges, as fights between them. It's a page of its own, in [`arena/`](arena), built by [`scripts/build-arena.mjs`](scripts/build-arena.mjs).
+`/arena` plays out everything people have really done in the challenge, as a race between them. It's a page of its own, in [`arena/`](arena), built by [`scripts/build-arena.mjs`](scripts/build-arena.mjs).
 
-- **Nothing in it is made up.** Round 1's fights come from its record ([`round-1.json`](arena/round-1.json)), and Round 2's from the bot's verdicts on the thread ([`moves.js`](arena/moves.js)). What people say in their own comments never counts.
+- **Nothing in it is made up.** Round 1's moves come from its record ([`round-1.json`](arena/round-1.json)), Round 2's from the bot's verdicts ([`round-2.json`](arena/round-2.json)), and Challenge 3's live from its thread ([`game3.js`](arena/game3.js)). What people say in their own comments never counts.
 - **Levels are earned.** Taking the crown is worth 4 points, a robbery 6, and even a miss gets you 1. Holding the crown earns 1 more every hour. There's no other way to go up.
 - **New moves happen live,** in front of whoever is watching, a minute or two after the bot answers.
 - **Names come from GitHub.** Players go under the GitHub account connected on a Gigsy profile, which only GitHub can set.

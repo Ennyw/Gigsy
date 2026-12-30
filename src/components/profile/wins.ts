@@ -11,8 +11,8 @@ export const winsOf = (login: string, now: Round2Board | null, set: Community[] 
   const wins: Win[] = [];
   if (now) {
     const at = now.cheapest.findIndex((e) => same(e.login, login)), thief = now.thieves.find((t) => same(t.login, login)), holds = same(now.crown?.login, login);
-    if (holds || at >= 0) wins.push({ id: 'cheap', big: holds ? '♛' : nth(at + 1), title: holds ? 'Has the crown' : 'Round 2, cheapest', says: at >= 0 ? `${ada(now.cheapest[at].award)} a payout` : 'Just robbed it', to: '/challenges' });
-    if (thief) wins.push({ id: 'thief', big: `${thief.n}×`, title: 'Robbed the crown', says: `${thief.n} ${thief.n === 1 ? 'robbery' : 'robberies'} in Round 2`, to: '/challenges' });
+    if (holds || at >= 0) wins.push({ id: 'cheap', big: holds ? '♛' : nth(at + 1), title: holds ? 'Has the crown' : 'Round 2, cheapest', says: at >= 0 ? `${ada(now.cheapest[at].award)} a payout` : 'Just robbed it', to: '/round-2' });
+    if (thief) wins.push({ id: 'thief', big: `${thief.n}×`, title: 'Robbed the crown', says: `${thief.n} ${thief.n === 1 ? 'robbery' : 'robberies'} in Round 2`, to: '/round-2' });
   }
   const place = PLACES.findIndex((e) => same(e.login, login)), close = CLOSE.find((e) => same(e.login, login));
   if (place >= 0) wins.push({ id: 'round1', big: place ? nth(place + 1) : '♛', title: place ? 'Made escrow cheaper' : 'Won Round 1', says: `${ada(PLACES[place].award)} a payout, ${off(PLACES[place].award)} off`, to: '/round-1' });

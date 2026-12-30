@@ -101,6 +101,12 @@ const Round3Page = () => {
       <Stage title="Write it in" hot="anything." over={over} second="Connect your AI" who={leads?.name}
         says={leads ? <>{over ? 'won' : 'leads'}, at <b>{num(leads.total)}</b> lovelace for {board!.levels.length} {board!.levels.length === 1 ? 'contract' : 'contracts'}.</> : 'Eight Cardano smart contracts. Any language. Cheapest wins.'} />
       <Container maxW="1200px" px={{ base: 4, md: 8 }} pt={{ base: 10, md: 16 }} pb={{ base: 14, md: 24 }}>
+        {now < Date.parse(ROUND3.opens) && (
+          <Flex as="section" bg="#0052FF" color="white" borderRadius="2xl" p={{ base: 6, md: 10 }} gap={{ base: 6, md: 10 }} mb={{ base: 14, md: 24 }} direction={{ base: 'column', md: 'row' }} align={{ md: 'center' }}>
+            <Box flex="1"><Heading as="h2" color="white" fontSize={{ base: '3xl', md: '5xl' }}>Get ready now</Heading><Text mt={4} fontSize={{ base: 'md', md: 'lg' }} lineHeight="1.5" maxW="56ch">Get your language working on the <Link href="#start" color="white" textDecoration="underline">warm-up</Link>, or start a clan on <Link href={THREAD} isExternal color="white" textDecoration="underline">the thread</Link>. Then you’re ready when all eight open.</Text></Box>
+            <Box flex="1"><Text fontWeight={700} fontSize={{ base: 'lg', md: 'xl' }}>Still playing Round 2?</Text><Text mt={2} lineHeight="1.5" maxW="52ch">You made that one so cheap that it’s almost impossible to beat, so it closes early, when this opens. <Link href="/round-2" color="white" textDecoration="underline">Get your last entry in</Link>.</Text></Box>
+          </Flex>
+        )}
         <Box as="section" color="white" mb={{ base: 14, md: 24 }}>
           <Heading as="h2" color="white" fontSize={{ base: '4xl', md: '6xl' }} mb={{ base: 6, md: 9 }}>How to play</Heading>
           <SimpleGrid as="ol" listStyleType="none" columns={{ base: 1, md: 3 }} spacing={{ base: 4, md: 6 }}>

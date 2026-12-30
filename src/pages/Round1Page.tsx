@@ -65,7 +65,7 @@ const Round1Page = () => {
           </Box>
           <Text mt={5} maxW="72ch" lineHeight="1.55"><b>Please don't use any Round 1 contract for real.</b> The entries had to behave just like the old one, so they have the same holes.</Text>
           <Flex gap={3} mt={{ base: 6, md: 8 }} flexWrap="wrap" align="center">
-            {!!ROUND2.thread && <TakeIt as={RouterLink} to="/challenges" _hover={{ bg: 'navy', color: 'white' }}>Play Round 2</TakeIt>}
+            {!!ROUND2.thread && <TakeIt as={RouterLink} to="/challenges" _hover={{ bg: 'navy', color: 'white' }}>Play the latest one</TakeIt>}
             <Text>Read it all: <Link href={CHEAPER_THREAD} isExternal textDecoration="underline">making it cheaper</Link>, <Link href={BREAK_THREAD} isExternal textDecoration="underline">breaking it</Link>, and <Link href={`${REPO_URL}/blob/main/bounty/round-2/validators/escrow.ak`} isExternal textDecoration="underline">the new contract</Link>.</Text>
           </Flex>
         </Box>
