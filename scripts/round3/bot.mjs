@@ -11,6 +11,8 @@ import { COUNT, LEVELS } from './levels.mjs';
 import { BUG, CLAN, ENTER, clanName, language, which } from './words.mjs';
 
 const SITE = 'https://gigsy-demo.vercel.app';
+/** Set the challenge, and plays for fun, so the win goes to the best of everybody else. */
+const HOST = 'Ennyw';
 const { ROUND3 } = await import('../../src/config/challenge.ts');
 
 // Only there to stop spam.
@@ -95,7 +97,7 @@ export const run = async ({ gh, number, judge = judgeApart, tryOn = tryApart, ro
     if (page === 1 && list.length && !more) s.since = list[list.length - 1].created_at;
   }
   if (phase(round, now()) === 'over' && !s.announced.includes('over')) {
-    s.announced.push('over'); const ids = LEVELS.map((l) => l.id), [best] = players(s, ids, par), [team] = clans(s, ids, par);
+    s.announced.push('over'); const ids = LEVELS.map((l) => l.id), [best] = players(s, ids, par).filter((p) => !same(p.name, HOST)), [team] = clans(s, ids, par);
     await post(`# That's it\n\n${best ? `**${best.name}** won, with ${num(best.total)} lovelace for all ${ids.length} contracts.` : 'Nobody finished a contract.'}${team ? ` The best clan was **${team.name}**, at ${num(team.total)}.` : ''}\n\nThank you to everyone who played.`);
   }
   await save(); console.log(`${handled} answered`);
