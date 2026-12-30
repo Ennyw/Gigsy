@@ -54,7 +54,7 @@ const TILE = HALF * 2; lines.repeat.set(1, LONG / TILE); grain.repeat.set(3, LON
 const ground = mesh(new T.PlaneGeometry(HALF * 2, LONG), M('#5f7fe0', { map: grain, metalness: .35, roughness: .5, envMapIntensity: .5, emissive: '#fff', emissiveMap: lines, emissiveIntensity: 1.25 }), { rx: -Math.PI / 2, get: true, at: [0, 0, AHEAD - LONG / 2] });
 mesh(new T.PlaneGeometry(90, LONG), M('#081238', { roughness: .9 }), { rx: -Math.PI / 2, at: [0, -.06, AHEAD - LONG / 2] });
 // Boards along both sides
-const boards = paint(2048, 128, (x, w, h) => { x.fillStyle = '#0c2170'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd66b'; x.fillRect(0, 0, w, 7); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 54px Inter, system-ui, sans-serif'; [['CARDANO SMART CONTRACTS', .24], ['MAKE IT CHEAPER', .65], ['ROB IT', .91]].forEach(([t, at2], i) => { x.fillStyle = i % 2 ? '#ffd66b' : '#ffffff'; x.fillText(t, w * at2, h / 2 + 5); }); }), boards2 = boards.clone();
+const boards = paint(2048, 128, (x, w, h) => { x.fillStyle = '#0c2170'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd66b'; x.fillRect(0, 0, w, 7); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 54px Inter, system-ui, sans-serif'; [['₳  CARDANO SMART CONTRACTS', .24], ['MAKE IT CHEAPER', .65], ['ROB IT', .91]].forEach(([t, at2], i) => { x.fillStyle = i % 2 ? '#ffd66b' : '#ffffff'; x.fillText(t, w * at2, h / 2 + 5); }); }), boards2 = boards.clone();
 boards.repeat.set(LONG / 22, 1); boards2.repeat.set(LONG / 22, 1);
 for (const [s, map] of [[-1, boards], [1, boards2]]) { const w = mesh(new T.PlaneGeometry(LONG, 1.2), new T.MeshBasicMaterial({ map, color: '#b9c6ff' }), { at: [s * (HALF + .55), .6, AHEAD - LONG / 2] }); w.rotation.y = -s * Math.PI / 2; w.renderOrder = -1; mesh(new T.BoxGeometry(.1, .07, LONG), glow(s < 0 ? '#2f7bff' : '#ff6fa8', 2.3), { at: [s * (HALF + .55), 1.24, AHEAD - LONG / 2] }); }
 // Gates overhead
@@ -68,7 +68,9 @@ mesh(new T.CylinderGeometry(12.4, 12.4, 1.6, 96), dark, { rx: Math.PI / 2, to: d
 for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; mesh(new T.CylinderGeometry(.42, .42, .9, 12), steel, { rx: Math.PI / 2, to: spin1, at: [Math.cos(a) * 9.4, Math.sin(a) * 9.4, 1.1] }); }
 mesh(new T.TorusGeometry(7.7, .5, 14, 100), steel, { to: spin1, at: [0, 0, 1] }); mesh(new T.TorusGeometry(6.8, .1, 8, 100), far(SUN, 2), { to: spin1, at: [0, 0, 1.2] });
 for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, s = mesh(new T.CapsuleGeometry(.4, 5, 6, 12), steel, { to: spin2, at: [Math.cos(a) * 2.9, Math.sin(a) * 2.9, 1.8] }); s.rotation.z = a - Math.PI / 2; mesh(new T.SphereGeometry(.75, 20, 14), far('#ffb52e', 1.1), { to: spin2, at: [Math.cos(a) * 5.7, Math.sin(a) * 5.7, 1.8] }); }
-mesh(new T.SphereGeometry(1.5, 32, 20), far('#ffb52e', 1.2), { to: spin2, at: [0, 0, 1.6] });
+// What they're racing for: a big ADA coin in the middle of it.
+{ const face = paint(512, 512, (x, n) => { x.fillStyle = '#ffc94d'; x.fillRect(0, 0, n, n); x.strokeStyle = '#ffe9ae'; x.lineWidth = 18; x.beginPath(); x.arc(n / 2, n / 2, n * .43, 0, 7); x.stroke(); x.strokeStyle = '#0B1B4D'; adaSign(x, n / 2, n / 2, n * .24); });
+  mesh(new T.CylinderGeometry(4.700, 4.700, 1, 72), solid('#d9931a', { metalness: .7, roughness: .3 }), { rx: Math.PI / 2, to: door, at: [0, 0, 2.200] }); mesh(new T.CircleGeometry(4.600, 72), new T.MeshBasicMaterial({ map: face, fog: false, toneMapped: false }), { to: door, at: [0, 0, 2.750] }); }
 // An ADA moon behind them, and stars
 { const t = paint(1024, 1024, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, n * .1, n / 2, n / 2, n * .5); g.addColorStop(0, '#ffe7a6'); g.addColorStop(.82, '#ffb347'); g.addColorStop(.86, 'rgba(255,140,90,.32)'); g.addColorStop(1, 'rgba(255,110,140,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); x.strokeStyle = 'rgba(196,96,30,.62)'; adaSign(x, n / 2, n / 2, n * .24); });
   mesh(new T.PlaneGeometry(62, 62), new T.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false, toneMapped: false }), { at: [0, 17, -150] }).renderOrder = -3;
@@ -428,7 +430,7 @@ const spots = new Map(), line2 = () => {
 };
 /** Who's in front, and the contract that put them there. */
 const leader = () => {
-  const c = now2(), up = mineIsUp(), won = Date.now() > LASTS, robbed = waiting2(), el = $('lead'), a = robbed ? `${up ? 'You' : c.who} just robbed the crown` : `${up ? 'Your' : `${c.who}’s`} Cardano contract ${won ? 'won' : 'leads'} at ${num(c.cost)}`, b = robbed ? `No contract yet. ${up ? 'You have' : 'They have'} until ${clock12(c.fixBy)}. ` : '', key = a + b + c.url; if (el.dataset.key === key) return; el.dataset.key = key;
+  const c = now2(), up = mineIsUp(), won = Date.now() > LASTS, robbed = waiting2(), el = $('lead'), a = robbed ? `${up ? 'You' : c.who} just robbed the crown` : `${up ? 'Your' : `${c.who}’s`} Cardano contract ${won ? 'won at' : 'leads at'} ₳${(c.cost / 1e6).toFixed(6)}`, b = robbed ? `No contract yet. ${up ? 'You have' : 'They have'} until ${clock12(c.fixBy)}. ` : '', key = a + b + c.url; if (el.dataset.key === key) return; el.dataset.key = key;
   el.firstChild.textContent = a; el.lastChild.textContent = b; if (!robbed && c.url) { const u = document.createElement('u'); u.textContent = `See ${up ? 'your' : 'the'} contract`; el.lastChild.append(u); el.href = c.url; } else el.removeAttribute('href');
 };
 /** The scoreboard: what it takes, how you're doing (or whoever you've tapped), and what happened last. */
