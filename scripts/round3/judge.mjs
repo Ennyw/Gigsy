@@ -30,7 +30,11 @@ const CHANGES = [
   (tx, { pick, roll }) => { const n = locksIn(tx)[0].datum?.fields?.[1]?.time ?? 0; tx.from = pick([undefined, n + roll(3) - 1, 0, 60, -60, 999]); },
   (tx, { pick }) => { tx.until = pick([undefined, -60, 0, 60, 5000]); },
   (tx, { pick }) => { pick(locksIn(tx)).do = pick([...ODD, ...PIECES.map((the) => ({ the })), 'refund', { award: pick(NAMES) }, { word: 'gigsy' }, { word: 'Gigsy' }]); },
+  // An answer that spells out the payment, with something on the end that matches what's wrong with it. ramosn found this one.
+  (tx, { pick, roll }) => { const p = pick(tx.pay); if (!p) return; const x = pick(ODD), hashed = roll(2); if (roll(2)) p[0] = pick(places(pick(NAMES))); p[1] = { ...rich(p[1]), datum: undefined, datumHash: undefined, [hashed ? 'datumHash' : 'datum']: x }; const fields = [{ address: p[0] }, ...(roll(4) ? [hashed ? { hash: x } : x] : [])]; pick(locksIn(tx)).do = { constr: pick([0, 0, 0, 1]), fields: pick([fields, fields, [...fields, 0]]) }; },
   (tx, { pick, roll }) => { tx.spend.splice(roll(tx.spend.length + 1), 0, structuredClone(pick(locksIn(tx)))); },
+  // Two people who turn out to be the same person, like somebody paying themselves
+  (tx, { pick }) => { const a = pick(NAMES), b = pick(NAMES), one = JSON.parse(JSON.stringify(tx).replaceAll(new RegExp(`\\b${b}\\b`, 'g'), a)); one.signed = [...new Set(one.signed)]; Object.assign(tx, one); },
   // Another lock like this one, with somebody else's datum
   (tx, d) => { const other = d.level.good(d); tx.spend.splice(d.roll(tx.spend.length + 1), 0, other.spend[0]); if (d.roll(2)) tx.pay.push(...(other.pay ?? [])); if (other.mint) tx.mint = { ...tx.mint, ...other.mint }; },
   (tx, d) => { const other = d.level.good(d); d.pick(locksIn(tx)).datum = other.spend[0].datum; },
@@ -50,8 +54,10 @@ export function* randomly(level, seed) {
   const d = { ...dice(`${level.id} ${seed}`), level };
   for (;;) {
     // A quarter of them start as one of the scored transactions, so a contract can't just say yes to anything that looks like one.
-    const scored = !d.roll(4), tx = structuredClone({ pay: [], signed: [], ...(scored ? d.pick(level.score) : level.good(d)) }); if (!scored) tx.spend.splice(d.roll(2), 0, { wallet: d.pick(NAMES), ada: 300 });
+    const scored = !d.roll(4); let tx = structuredClone({ pay: [], signed: [], ...(scored ? d.pick(level.score) : level.good(d)) }); if (!scored) tx.spend.splice(d.roll(2), 0, { wallet: d.pick(NAMES), ada: 300 });
     for (let n = d.pick([scored ? 1 : 0, 1, 1, 1, 2, 2, 3, 4]); n > 0; n--) d.pick(CHANGES)(tx, d);
+    // Different people half the time. Signers are always in order of their keys, so with the same few names somebody who isn't involved would never come first. ramosn found this one too.
+    if (d.roll(2)) { const who = d.roll(1e6); tx = JSON.parse(JSON.stringify(tx).replace(/\b(alice|bob|carol|dave|eve)\b/g, (n) => `${n}${who}`)); if (!d.roll(3)) (tx.signed ??= []).push(...['x', 'y'].slice(d.roll(2)).map((n) => `${n}${who}`)); }
     let t; try { t = make(tx); } catch (e) { if (!(e instanceof Impossible)) throw e; continue; }
     if (sensible(level, t)) yield { tx, t };
   }
