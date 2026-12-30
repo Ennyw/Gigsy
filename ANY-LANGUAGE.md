@@ -43,7 +43,7 @@ your compiled contract, which is one long line of numbers and letters
 
 ## No peeking
 
-The contracts are already in this repository, but they're locked with [drand](https://drand.love), a public clock that releases a new key every three seconds. The key doesn't exist until they open, so nobody can read ahead. Then `npm run any` unlocks them for you and puts our own Aiken versions in `.round3/`. We wrote them, so we don't play.
+The contracts are already in this repository, but they're locked with [drand](https://drand.love), a public clock that releases a new key every three seconds. The key doesn't exist until they open, so nobody can read ahead. Then `npm run any` unlocks them for you and puts our own Aiken versions in `.round3/`. Ennyw set this challenge and saw the contracts before they opened. He's playing too, just for fun. If he's in front at the end, the win goes to the next person.
 
 ## Scoring
 
