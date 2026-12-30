@@ -397,13 +397,13 @@ const finish = () => { const t = Date.now(), ends = ENDS, d3 = three && nextDrop
 // Challenge 3's is a plain leaderboard: the first few, and always you.
 const ranks = () => {
   $('fin').textContent = finish(); const box = $('ranks'), all = raceNow().filter((r) => r.n !== PACER), W = box.clientWidth; if (!W) return;
-  const held = {}; for (const e of Object.values(game.crowns)) if (e) held[e.login] = (held[e.login] ?? 0) + 1;
+  const held = {}, done = {}; for (const e of Object.values(game.crowns)) if (e) held[e.login] = (held[e.login] ?? 0) + 1; for (const l of game.levels) for (const n of new Set(game.entries.filter((e) => e.id === l.id).map((e) => e.login))) done[n] = (done[n] ?? 0) + 1;
   const fits = Math.max(3, Math.min(6, Math.floor(W / 72))), self = all.findIndex((r) => r.n === me.login), list = all.slice(0, fits).map((r, i) => ({ ...r, i })); if (self >= fits) list[fits - 1] = { ...all[self], i: self }; else if (self < 0) { if (list.length === fits) list.pop(); list.push({ n: myName(), i: -1 }); }
-  const key = JSON.stringify([list.map((r) => [r.n, r.cost, held[r.n], !!pix[r.n]]), me.login]); if (ranks.key === key) return; ranks.key = key;
+  const key = JSON.stringify([list.map((r) => [r.n, r.cost, held[r.n], done[r.n], !!pix[r.n]]), me.login]); if (ranks.key === key) return; ranks.key = key;
   box.replaceChildren(...list.map((r) => {
     const d = document.createElement('li'), f = document.createElement('i'), p = document.createElement('img'), k = document.createElement('u'), n = document.createElement('b'), t = document.createElement('span'), h = document.createElement('em'), c = held[r.n] ?? 0, out = r.i < 0;
     d.className = `${r.i === 0 ? 'top' : ''} ${out || r.n === me.login ? 'me' : ''} ${out ? 'out' : ''}`; p.alt = ''; p.src = (pix[r.n] ??= made(r.n)).toDataURL(); f.append(p); if (!out) { k.textContent = r.i + 1; f.append(k); }
-    n.textContent = out || r.n === me.login ? 'You' : nameOf(r.n); t.textContent = out ? 'Not in yet' : num(r.cost); h.textContent = out ? '' : `${c} crown${c === 1 ? '' : 's'}`; d.append(f, n, t, h); return d;
+    n.textContent = out || r.n === me.login ? 'You' : nameOf(r.n); t.textContent = out ? 'Not in yet' : num(r.cost); h.textContent = out ? '' : `${c} crown${c === 1 ? '' : 's'}`; d.append(f, n, t, h); const left = game.levels.length - (done[r.n] ?? 0); if (!out && left > 0) { const q = document.createElement('em'); q.className = 'left'; q.textContent = `${left} left`; d.append(q); } return d;
   }));
 };
 const spots = new Map(), line2 = () => {
@@ -437,7 +437,7 @@ const eights = (shown = holding8 ?? game.levels.length) => {
 /** Who's in front, and the contract that put them there. */
 const leader = () => {
   const c = now2(), up = mineIsUp(), won = Date.now() > LASTS, robbed = waiting2(), el = $('lead'), a = robbed ? `${up ? 'You' : c.who} just robbed the crown` : `${up ? 'Your' : `${c.who}’s`} Cardano contract ${won ? 'won at' : 'leads at'} ₳${(c.cost / 1e6).toFixed(6)}`, b = robbed ? `No contract yet. ${up ? 'You have' : 'They have'} until ${clock12(c.fixBy)}. ` : '', key = a + b + c.url; if (el.dataset.key === key) return; el.dataset.key = key;
-  if (three) { el.dataset.key = key; const soon = !game.levels.length, k3 = game.levels.length; el.firstChild.textContent = soon ? 'Write it in any language' : c.who === PACER ? `Nobody has beaten ours yet` : `Lowest total for all ${k3} wins`; el.lastChild.textContent = ''; el.removeAttribute('href'); return; }
+  if (three) { el.dataset.key = key; const soon = !game.levels.length, k3 = game.levels.length; el.firstChild.textContent = soon ? 'Write it in any language' : c.who === PACER ? `Nobody has beaten ours yet` : `Lowest total for all ${k3} wins. Any not done count at full price`; el.lastChild.textContent = ''; el.removeAttribute('href'); return; }
   el.firstChild.textContent = a; el.lastChild.textContent = b; if (!robbed && c.url) { const u = document.createElement('u'); u.textContent = `See ${up ? 'your' : 'the'} contract`; el.lastChild.append(u); el.href = c.url; } else el.removeAttribute('href');
 };
 /** The scoreboard: what it takes, how you're doing (or whoever you've tapped), and what happened last. */
