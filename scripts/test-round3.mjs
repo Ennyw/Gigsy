@@ -51,7 +51,7 @@ has(await post('bob', `/cheaper alpha in opshin\n${made.python}`), 'already ente
 has(await post('bob', `/cheaper alpha in TypeScript\n${made.typescript}`), 'first TypeScript contract');
 has(await post('bob', '/cheaper something\nab'), 'which contract is that for?');
 has(await post('cat', '/clan snakes'), 'welcome to **Snakes**'); has(await post('ann', '/clan leave'), 'only change clans once a day'); has(await post('cat', '/clan <b>'), 'letters and numbers');
-has(await post('cat', `/cheaper alpha in Rust\n${other(1)}`, costs(P - 294)), '# New crown', 'The alpha is yours', 'number 1 in the race');
+has(await post('cat', `/cheaper alpha in Rust\n${other(1)}`, costs(P - 294)), '# New crown','/win/cat/alpha', 'The alpha is yours', 'number 1 in the race');
 has(await post('dan', `/cheaper alpha\n${other(2)}`, costs(P - 295)), '# New crown', 'taken from cat', '@cat (by 1)');
 has(await post('cat', `/cheaper alpha in Blood\n${other(3)}`, costs(P - 100)), 'your best is already');
 { const s = read(issue); assert.deepEqual(players(s, ['alpha'], PAR).map((p) => [p.name, p.total]), [['dan', P - 295], ['cat', P - 294], ['ann', P], ['bob', P]]); assert.deepEqual(clans(s, ['alpha'], PAR).map((c) => [c.name, c.total, c.members]), [['Snakes', P - 294, 2]]); assert.deepEqual(s.levels[0], { ...s.levels[0], id: 'alpha', par: P }); }

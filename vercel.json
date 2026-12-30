@@ -13,10 +13,15 @@
       "REACT_APP_CARDANO_NETWORK": "Preprod"
     }
   },
+  "functions": {
+    "api/card.mjs": { "includeFiles": "{api/_fonts/*,node_modules/@resvg/**}" }
+  },
   "rewrites": [
+    { "source": "/win/:who", "destination": "/api/win?who=:who" },
+    { "source": "/win/:who/:what", "destination": "/api/win?who=:who&what=:what" },
     { "source": "/:page(challenges|round-1|arena)", "destination": "/:page.html" },
     { "source": "/challenges/:rest*", "destination": "/challenges.html" },
-    { "source": "/((?!static/).*)", "destination": "/index.html" }
+    { "source": "/((?!static/|api/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
